@@ -217,6 +217,21 @@ static func _first_button(node: Node) -> Button:
 
 
 ## Fond de ciel etoile plein ecran (shader de Save The Sheep)
+## Numero de version du projet (application/config/version), ex. "v0.2.0"
+static func version_text() -> String:
+	return "v" + str(ProjectSettings.get_setting("application/config/version", ""))
+
+
+## Petit numero de version en bas a gauche d'un ecran
+static func version_label(parent: Node) -> Label:
+	var l := label(version_text(), 8, COLOR_DIM)
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.position = Vector2(6, SCREEN.y - 14)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
 static func sky(parent: Node, show_moon := true, moon_position := Vector2(0.06, 0.12)) -> ColorRect:
 	var mat := ShaderMaterial.new()
 	mat.shader = SKY_SHADER

@@ -14,6 +14,7 @@ var _sound_button: Button
 var _difficulty_button: Button
 var _language_button: Button
 var _layout_button: Button
+var _touch_button: Button
 var _keys_label: Label
 var _controls: ControlsScreen
 var _howto: VBoxContainer
@@ -27,9 +28,7 @@ func _ready() -> void:
 	_build_options()
 	_build_howto()
 
-	var version := Ui.label("v" + str(ProjectSettings.get_setting("application/config/version", "")), 8, Ui.COLOR_DIM)
-	version.position = Vector2(6, 256)
-	add_child(version)
+	Ui.version_label(self)
 
 	GlobalAudio.play_music("menu")
 	_play_button.grab_focus()
@@ -146,6 +145,12 @@ func _build_options() -> void:
 	_layout_button.pressed.connect(func(): GlobalInput.next_layout(); _layout_button.text = GlobalInput.get_layout_name())
 	_layout_button.text = GlobalInput.get_layout_name()
 
+	# Joystick et boutons a l'ecran (actifs d'office sur telephone / tablette)
+	_touch_button = _option_row("CONTROLS_TOUCH")
+	_touch_button.pressed.connect(GlobalInput.toggle_touch_mode)
+	GlobalInput.touch_mode_changed.connect(func(_on): _refresh_touch())
+	_refresh_touch()
+
 	_sound_button = _option_row("OPTIONS_SOUND")
 	_sound_button.expand_icon = false
 	_sound_button.pressed.connect(GlobalAudio.toggle_sound)
@@ -178,6 +183,10 @@ func _refresh_language() -> void:
 
 func _refresh_difficulty() -> void:
 	_difficulty_button.text = GlobalGame.get_difficulty_name()
+
+
+func _refresh_touch() -> void:
+	_touch_button.text = "OPTIONS_ON" if GlobalInput.is_touch_mode() else "OPTIONS_OFF"
 
 
 func _refresh_sound() -> void:

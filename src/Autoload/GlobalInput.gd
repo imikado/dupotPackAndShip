@@ -10,8 +10,10 @@ extends Node
 
 ## Dernier peripherique utilise : les aides affichent ses touches
 signal device_changed(device: int)
+## Controles tactiles a l'ecran affiches (true) ou caches (false)
+signal touch_mode_changed(enabled: bool)
 
-enum Device { KEYBOARD, GAMEPAD }
+enum Device { KEYBOARD, GAMEPAD, TOUCH }
 
 const PATH_CONFIG := "user://controls.cfg"
 const ACTIONS := ["move_up", "move_down", "move_left", "move_right", "action", "dash", "throw"]
@@ -45,6 +47,12 @@ const BUTTON_NAMES := {
 	JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3",
 }
 const DEADZONE := 0.5
+# Controles tactiles (fixes) : joystick a gauche, boutons a droite
+const TOUCH_LABELS := {
+	"move_up": "CONTROLS_JOYSTICK", "move_down": "CONTROLS_JOYSTICK",
+	"move_left": "CONTROLS_JOYSTICK", "move_right": "CONTROLS_JOYSTICK",
+	"action": "TOUCH_HAND", "dash": "TOUCH_RUN", "throw": "TOUCH_ARROW",
+}
 
 const LAYOUTS := ["qwerty", "azerty"]
 const LAYOUT_NAMES := {"qwerty": "QWERTY", "azerty": "AZERTY"}
@@ -60,6 +68,7 @@ var keys := {}
 var buttons := {}
 var last_device: int = Device.KEYBOARD
 var layout := "qwerty"
+var _touch_mode := false
 # false pendant les captures d'ecran : la config du joueur n'est pas ecrasee
 var save_enabled := true
 # Evenements des actions tels que definis dans project.godot
@@ -71,9 +80,12 @@ func _ready() -> void:
 	for action in ACTIONS:
 		_project_events[action] = InputMap.action_get_events(action).map(func(event): return event.duplicate())
 	layout = _detect_layout()
+	_touch_mode = is_mobile()
 	reset()
 	load_config()
 	apply()
+	if _touch_mode:
+		last_device = Device.TOUCH
 
 
 func _input(event: InputEvent) -> void:
@@ -84,9 +96,40 @@ func _input(event: InputEvent) -> void:
 		device = Device.GAMEPAD
 	elif event is InputEventJoypadMotion and absf(event.axis_value) > DEADZONE:
 		device = Device.GAMEPAD
+	elif event is InputEventScreenTouch and event.pressed and _touch_mode:
+		device = Device.TOUCH
 	if device >= 0 and device != last_device:
 		last_device = device
 		device_changed.emit(device)
+
+
+# Controles tactiles, comme Save The Sheep : reglage sauve (TACTILE dans les
+# OPTIONS et l'ecran TOUCHES), actif par defaut sur telephone / tablette
+func is_mobile() -> bool:
+	if OS.has_feature("firetv"):
+		return false
+	return OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")
+
+
+func is_touch_mode() -> bool:
+	return _touch_mode
+
+
+func set_touch_mode(enabled: bool) -> void:
+	enabled = enabled and !OS.has_feature("firetv")
+	if enabled == _touch_mode:
+		return
+	_touch_mode = enabled
+	save_config()
+	touch_mode_changed.emit(enabled)
+	var device := Device.TOUCH if enabled else Device.KEYBOARD
+	if device != last_device:
+		last_device = device
+		device_changed.emit(device)
+
+
+func toggle_touch_mode() -> void:
+	set_touch_mode(!_touch_mode)
 
 
 func reset() -> void:
@@ -167,6 +210,8 @@ func button_label(button: int) -> String:
 
 
 func action_label(action: String, device: int) -> String:
+	if device == Device.TOUCH:
+		return tr(TOUCH_LABELS[action])
 	if device == Device.KEYBOARD:
 		return key_label(keys[action])
 	if GAMEPAD_REMAPPABLE.has(action):
@@ -177,7 +222,9 @@ func action_label(action: String, device: int) -> String:
 ## Aide des touches pour le peripherique utilise en dernier
 func hint_text() -> String:
 	var move := tr("CONTROLS_STICK")
-	if last_device == Device.KEYBOARD:
+	if last_device == Device.TOUCH:
+		move = tr("CONTROLS_JOYSTICK")
+	elif last_device == Device.KEYBOARD:
 		var names := []
 		var short := true
 		for action in ["move_up", "move_left", "move_down", "move_right"]:
@@ -280,6 +327,7 @@ func save_config() -> void:
 	config.set_value("controls", "keys", keys)
 	config.set_value("controls", "buttons", buttons)
 	config.set_value("controls", "layout", layout)
+	config.set_value("controls", "touch", _touch_mode)
 	config.save(PATH_CONFIG)
 
 
@@ -290,6 +338,9 @@ func load_config() -> void:
 	var saved_layout = config.get_value("controls", "layout", layout)
 	if LAYOUTS.has(saved_layout):
 		layout = saved_layout
+	var touch = config.get_value("controls", "touch", _touch_mode)
+	if touch is bool:
+		_touch_mode = touch and !OS.has_feature("firetv")
 	var saved_keys = config.get_value("controls", "keys", {})
 	if saved_keys is Dictionary:
 		for action in ACTIONS:

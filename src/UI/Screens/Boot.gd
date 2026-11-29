@@ -5,7 +5,7 @@ extends Control
 
 func _ready() -> void:
 	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.03, 0.10)
+	bg.color = Color8(238, 95, 0)  # orange du logo dupot
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var logo := TextureRect.new()

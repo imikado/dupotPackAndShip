@@ -18,7 +18,7 @@ const BELT_TILE := 16.0
 const ROLLER_FRAMES := 4
 const PLATE_FRAME := 4
 const PLATE_TILES := 3
-const CANON_POS := Vector2(16, 247)
+const CANON_POS := Vector2(16, 240)
 # Carton tire a LAUNCH_SPEED, freine jusqu'a ROLL_SPEED (px/s) puis roule
 # jusqu'au carton precedent ; les rouleaux dessous tournent a ROLLER_FPS
 const LAUNCH_SPEED := 300.0
@@ -142,6 +142,8 @@ func _ready() -> void:
 	_build_world()
 	_build_hud()
 	_build_pause()
+	# Joystick et boutons a l'ecran en mode tactile
+	add_child(TouchControls.new())
 	GlobalAudio.play_music("level")
 	_start()
 
@@ -383,6 +385,10 @@ func _build_pause() -> void:
 	var menu := Ui.big_button("BUTTON_MENU")
 	menu.pressed.connect(func(): GlobalTransition.change_scene("res://src/UI/Screens/Menu.tscn"))
 	_pause_panel.add_child(menu)
+	var version := Ui.label(Ui.version_text(), 8, Ui.COLOR_DIM)
+	version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_pause_panel.add_child(version)
 
 
 # --- deroulement ------------------------------------------------------------------

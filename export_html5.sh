@@ -8,7 +8,9 @@ cd "$(dirname "$0")"
 GODOT="${GODOT:-$(command -v godot || echo "$HOME/apps/Godot_v4.7.2-stable_linux.x86_64")}"
 PRESET="Web"
 EXPORT_DIR="export/html5"
-ZIP_NAME="dupotPackAndShip-html5.zip"
+# Version du jeu : application/config/version de project.godot
+VERSION="$(sed -n 's/^config\/version="\(.*\)"/\1/p' project.godot)"
+ZIP_NAME="dupotPackAndShip-${VERSION}-html5.zip"
 
 if [ ! -x "$GODOT" ]; then
 	echo "Godot introuvable ($GODOT) : définir la variable GODOT" >&2
@@ -44,5 +46,6 @@ mkdir -p "$EXPORT_DIR"
 # le zip est rangé avec l'export, sans s'inclure lui-même
 (cd "$EXPORT_DIR" && rm -f "$ZIP_NAME" && zip -r -q "$ZIP_NAME" . -x "*.import" "$ZIP_NAME")
 
+echo "Version: $VERSION"
 echo "Export : $EXPORT_DIR"
 echo "Zip    : $EXPORT_DIR/$ZIP_NAME ($(du -h "$EXPORT_DIR/$ZIP_NAME" | cut -f1))"

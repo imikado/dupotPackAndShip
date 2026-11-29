@@ -2,8 +2,9 @@ class_name ControlsScreen
 extends CanvasLayer
 
 ## Ecran TOUCHES, passage oblige apres JOUER comme dans Save The Sheep et
-## Beat and Match to Pass : une colonne CLAVIER et une colonne MANETTE, et une
-## zone de test (ControlsTestArea). Seuls les boutons du bas sont
+## Beat and Match to Pass : colonnes CLAVIER, MANETTE et TACTILE (fixe :
+## toucher la colonne active / coupe les controles a l'ecran), et une
+## zone de test (ControlsTestArea, avec joystick et boutons en mode tactile). Seuls les boutons du bas sont
 ## selectionnables : JOUER, MODIFIER (choisir une case puis appuyer sur la
 ## nouvelle touche), TESTER, DEFAUT, AZERTY / QWERTY (disposition du clavier,
 ## pour nommer les touches), RETOUR.
@@ -19,14 +20,23 @@ const HIGHLIGHT_OFFSET_Y := 4.0
 const COLOR_HIGHLIGHT := Color(1.0, 0.83, 0.3, 0.18)
 const HIGHLIGHT_TIME := 0.08
 
-const TABLE_RECT := Rect2(56, 22, 368, 116)
-const NAME_X := 68.0
-const NAME_WIDTH := 120.0
-const COLUMN_X := [190.0, 300.0]
-const COLUMN_WIDTH := 110.0
-# GlobalInput.Device.KEYBOARD, GlobalInput.Device.GAMEPAD
-const DEVICES := [0, 1]
-const DEVICE_TITLES := ["CONTROLS_KEYBOARD", "CONTROLS_GAMEPAD"]
+const TABLE_RECT := Rect2(36, 22, 408, 116)
+const NAME_X := 44.0
+const NAME_WIDTH := 112.0
+const COLUMN_X := [156.0, 252.0, 348.0]
+const COLUMN_WIDTH := 92.0
+# GlobalInput.Device.KEYBOARD, GlobalInput.Device.GAMEPAD, GlobalInput.Device.TOUCH
+const DEVICES := [0, 1, 2]
+const COL_TOUCH := 2
+const DEVICE_TITLES := ["CONTROLS_KEYBOARD", "CONTROLS_GAMEPAD", "CONTROLS_TOUCH"]
+# Joystick et boutons dans la zone de test (TEST_AREA), consigne a gauche
+const TEST_JOY_ZONE := Rect2(12, 155, 300, 81)
+const TEST_JOY_REST := Vector2(44, 206)
+const TEST_BUTTONS := {
+	"action": ["Action", Vector2(444, 212), 2.0],
+	"throw": ["Arrow", Vector2(408, 220), 1.75],
+	"dash": ["Jump", Vector2(444, 176), 1.75],
+}
 
 const Y_TITLE := 1.0
 const Y_HEADER := 24.0
@@ -62,13 +72,15 @@ var _root: Control
 var _highlight: Panel
 var _highlight_tween: Tween
 # [colonne][ligne] -> Label
-var _values: Array = [[], []]
+var _values: Array = [[], [], []]
 var _names: Array = []
 var _pad_label: Label
 var _message: Label
 var _buttons: Array = []
 var _message_tween: Tween
 var _test_area: ControlsTestArea
+var _touch: TouchControls
+var _headers: Array = []
 
 
 ## with_play : ecran ouvert par JOUER, avec le bouton JOUER en premier
@@ -85,6 +97,11 @@ func _ready() -> void:
 	_build_ui()
 	_test_area = ControlsTestArea.new(TEST_AREA)
 	_root.add_child(_test_area)
+	_touch = TouchControls.new(TEST_JOY_ZONE, TEST_JOY_REST, TEST_BUTTONS)
+	_touch.layer = layer + 1
+	_touch.active = false
+	add_child(_touch)
+	GlobalInput.touch_mode_changed.connect(func(_on): refresh())
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	refresh()
 	# Taille reelle des boutons connue apres la mise en page
@@ -115,7 +132,12 @@ func _clickable(label: Label, row: int, col: int) -> void:
 	label.mouse_filter = Control.MOUSE_FILTER_STOP
 	label.gui_input.connect(func(event: InputEvent):
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and !_capturing and !_leaving:
-			if _testing or !GlobalInput.is_remappable(GlobalInput.ACTIONS[row], DEVICES[col]):
+			if _testing:
+				return
+			if col == COL_TOUCH:
+				_toggle_touch()
+				return
+			if !GlobalInput.is_remappable(GlobalInput.ACTIONS[row], DEVICES[col]):
 				return
 			_editing = true
 			_row = row
@@ -159,6 +181,9 @@ func _build_ui() -> void:
 	for col in DEVICES.size():
 		var header := _label(DEVICE_TITLES[col], Vector2(COLUMN_X[col], Y_HEADER), COLUMN_WIDTH, HORIZONTAL_ALIGNMENT_CENTER)
 		header.add_theme_color_override("font_color", Ui.COLOR_GOLD)
+		_headers.append(header)
+		if col == COL_TOUCH:
+			_clickable(header, 0, col)
 
 	for row in GlobalInput.ACTIONS.size():
 		var y := Y_FIRST_ROW + ROW_HEIGHT * row
@@ -206,6 +231,13 @@ func set_testing(enabled: bool) -> void:
 	_capturing = false
 	_testing = enabled
 	_test_area.set_active(enabled)
+	_touch.active = enabled
+	refresh()
+
+
+func _toggle_touch() -> void:
+	GlobalInput.toggle_touch_mode()
+	GlobalAudio.play_sfx("ui_select")
 	refresh()
 
 
@@ -223,8 +255,16 @@ func refresh() -> void:
 			else:
 				label.text = GlobalInput.action_label(action, device)
 			var editable := GlobalInput.is_remappable(action, device)
-			var error: bool = key_conflicts.has(GlobalInput.keys[action]) if device == GlobalInput.Device.KEYBOARD else button_conflicts.has(action)
+			if device == GlobalInput.Device.TOUCH:
+				editable = GlobalInput.is_touch_mode()
+			var error: bool = key_conflicts.has(GlobalInput.keys[action]) if device == GlobalInput.Device.KEYBOARD \
+				else device == GlobalInput.Device.GAMEPAD and button_conflicts.has(action)
 			_set_color(label, selected, Ui.COLOR_RED if error else (Ui.COLOR_TEXT if editable else Ui.COLOR_DIM))
+
+	var touch_header: Label = _headers[COL_TOUCH]
+	touch_header.text = "%s %s" % [tr("CONTROLS_TOUCH"), tr("OPTIONS_ON" if GlobalInput.is_touch_mode() else "OPTIONS_OFF")]
+	touch_header.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	touch_header.add_theme_color_override("font_color", Ui.COLOR_GOLD if GlobalInput.is_touch_mode() else Ui.COLOR_DIM)
 
 	var pad_name := GlobalInput.gamepad_name()
 	_pad_label.text = pad_name if pad_name != "" else tr("CONTROLS_NO_GAMEPAD")
@@ -236,13 +276,15 @@ func refresh() -> void:
 		_message.text = "CONTROLS_MSG_CAPTURE_KEY" if keyboard else "CONTROLS_MSG_CAPTURE_BUTTON"
 		color = Ui.COLOR_GOLD
 	elif _testing:
-		_message.text = "CONTROLS_MSG_TEST"
+		_message.text = "CONTROLS_MSG_TEST_TOUCH" if GlobalInput.is_touch_mode() else "CONTROLS_MSG_TEST"
 		color = Ui.COLOR_GOLD
 	elif error_key != "":
 		_message.text = error_key
 		color = Ui.COLOR_RED
 	elif _editing:
 		_message.text = "CONTROLS_MSG_EDIT"
+	elif GlobalInput.is_touch_mode():
+		_message.text = "CONTROLS_MSG_IDLE_TOUCH"
 	else:
 		_message.text = "CONTROLS_MSG_IDLE"
 	_message.add_theme_color_override("font_color", color)
@@ -288,6 +330,8 @@ func _place_highlight(instant := false) -> void:
 func selectable_rows() -> Array:
 	if !_editing:
 		return [ROW_BUTTONS]
+	if DEVICES[_col] == GlobalInput.Device.TOUCH:
+		return [0]
 	var rows := []
 	for row in GlobalInput.ACTIONS.size():
 		if GlobalInput.is_remappable(GlobalInput.ACTIONS[row], DEVICES[_col]):
@@ -316,7 +360,8 @@ func _input(event: InputEvent) -> void:
 		# le test (pas ui_cancel : le bouton B de la manette est le dash)
 		if _is_escape(event) or _is_pad_cancel(event):
 			set_testing(false)
-		get_viewport().set_input_as_handled()
+		if !(event is InputEventScreenTouch or event is InputEventScreenDrag or event is InputEventMouse):
+			get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("ui_up"):
@@ -396,6 +441,9 @@ func _horizontal(direction: int) -> void:
 
 func activate() -> void:
 	if _row != ROW_BUTTONS:
+		if DEVICES[_col] == GlobalInput.Device.TOUCH:
+			_toggle_touch()
+			return
 		if GlobalInput.is_remappable(GlobalInput.ACTIONS[_row], DEVICES[_col]):
 			_capturing = true
 			GlobalAudio.play_sfx("ui_move")

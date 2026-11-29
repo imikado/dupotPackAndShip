@@ -1,10 +1,10 @@
-[gd_resource type="Theme" format=3]
+[gd_resource type="Theme" format=3 uid="uid://be6fkjkacbhf3"]
 
-[ext_resource type="FontFile" path="res://src/UI/Controls/Shared/Pixeled.ttf" id="1_qyltp"]
-[ext_resource type="Texture2D" path="res://src/UI/Controls/Shared/button.png" id="2_btn"]
-[ext_resource type="Texture2D" path="res://src/UI/Controls/Shared/buttonPressed.png" id="3_btnp"]
-[ext_resource type="Texture2D" path="res://src/UI/Controls/Shared/buttonHover.png" id="4_btnh"]
-[ext_resource type="Texture2D" path="res://src/UI/Controls/Shared/panel.png" id="5_panel"]
+[ext_resource type="FontFile" uid="uid://b7tgoso3d7wdb" path="res://src/UI/Controls/Shared/Pixeled.ttf" id="1_qyltp"]
+[ext_resource type="Texture2D" uid="uid://bdswlccsyog55" path="res://src/UI/Controls/Shared/button.png" id="2_btn"]
+[ext_resource type="Texture2D" uid="uid://bqqf8dk4gru1l" path="res://src/UI/Controls/Shared/buttonPressed.png" id="3_btnp"]
+[ext_resource type="Texture2D" uid="uid://dg2wubhkg2y21" path="res://src/UI/Controls/Shared/buttonHover.png" id="4_btnh"]
+[ext_resource type="Texture2D" uid="uid://cgedfqdipv2qo" path="res://src/UI/Controls/Shared/panel.png" id="5_panel"]
 
 [sub_resource type="FontVariation" id="FontVariation_menu"]
 base_font = ExtResource("1_qyltp")
