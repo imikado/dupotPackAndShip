@@ -20,8 +20,6 @@ const TOSS_TIME := 0.4
 const SCREEN_W := 480.0
 # Cartons visibles lances par armoire (le reste est sous-entendu)
 const MAX_TOSSED := 2
-# Avant du chariot par rapport aux pieds du T-Rex
-const CART_X := 26.0
 
 var kind := "coffee"
 var direction := 1.0
@@ -30,19 +28,20 @@ var floor_clamp: Callable
 ## Reassort : [{x, target (Vector2, global), count, done (Callable)}]
 var deliveries: Array = []
 
-var _trex: Sprite2D
-var _cart: Node2D
+const SCENE := "res://src/Actors/Props/TRex.tscn"
+
 var _load: Array[Sprite2D] = []
 var _anim_time := 0.0
 var _dropped := false
 var _restock := false
 
+@onready var _trex: Sprite2D = $TRex
+@onready var _cart: Node2D = $Cart
+@onready var _cart_body: Sprite2D = $Cart/Body
 
-class Shadow extends Node2D:
-	func _draw() -> void:
-		var c := Color(0.03, 0.04, 0.12, 0.38)
-		Ui.draw_pixel_ellipse(self, Vector2(-14, -1), 18.0, 3.0, c)
-		Ui.draw_pixel_ellipse(self, Vector2(26, -1), 13.0, 2.5, c)
+
+static func create() -> TRex:
+	return load(SCENE).instantiate()
 
 
 func _ready() -> void:
@@ -50,19 +49,6 @@ func _ready() -> void:
 	_restock = !deliveries.is_empty()
 	# armoires dans l'ordre de passage
 	deliveries.sort_custom(func(a, b): return a.x * direction < b.x * direction)
-	add_child(Shadow.new())
-	_trex = Sprite2D.new()
-	_trex.texture = load("res://src/Actors/Props/TRex/trex-idle.png")
-	_trex.hframes = 4
-	# pieds du sprite en bas du cadre, museau vers x = +28
-	_trex.offset = Vector2(-1, -32)
-	_trex.position = Vector2(-14, 0)
-	_trex.material = Ui.actor_outline()
-	add_child(_trex)
-
-	_cart = Node2D.new()
-	_cart.position = Vector2(CART_X, 0)
-	add_child(_cart)
 	var visible_count := LOAD.size()
 	if _restock:
 		visible_count = 0
@@ -78,12 +64,9 @@ func _ready() -> void:
 		# au retour (scale.x = -1) les objets restent lisibles
 		item.scale.x = direction
 		_cart.add_child(item)
+		# derriere la caisse du chariot
+		_cart.move_child(item, _cart_body.get_index())
 		_load.append(item)
-	var body := Sprite2D.new()
-	body.texture = load("res://src/Actors/Props/TRex/cart.png")
-	body.offset = Vector2(0, -9)
-	body.material = Ui.actor_outline()
-	_cart.add_child(body)
 
 
 # Bonus : son icone ; reassort : un petit carton du produit
@@ -103,7 +86,7 @@ func _process(delta: float) -> void:
 	# roues sur le carrelage : le chariot vibre un peu
 	_cart.position.y = -1.0 if int(_anim_time * 12.0) % 2 == 0 else 0.0
 	if _restock:
-		if !deliveries.is_empty() and (position.x + direction * CART_X - deliveries[0].x) * direction >= 0.0:
+		if !deliveries.is_empty() and (position.x + direction * _cart.position.x - deliveries[0].x) * direction >= 0.0:
 			_deliver(deliveries.pop_front())
 	elif !_dropped and (position.x - drop_x) * direction >= 0.0:
 		_dropped = true

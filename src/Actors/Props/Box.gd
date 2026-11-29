@@ -14,9 +14,7 @@ const FRAME_FULL := 1
 const FRAME_CLOSED := 2
 const FRAME_FAILED := 3
 const ICON_STEP := 15
-const TEX_NORMAL := "res://src/Actors/Props/Box/box.png"
 const TEX_GOLD := "res://src/Actors/Props/Box/box-gold.png"
-const TEX_FRAGILE := "res://src/Actors/Props/Box/fragile.png"
 const COLOR_FROZEN := Color(0.6, 0.85, 1.4)
 const GIANT_SCALE := 1.2
 
@@ -29,53 +27,27 @@ var state := State.WAITING
 var arrived := false
 var kind: int = GlobalGame.OrderKind.NORMAL
 
-var _body: Node2D
-var _sprite: Sprite2D
-var _bubble: Node2D
-var _bubble_shape: Bubble
+const SCENE := "res://src/Actors/Props/Box.tscn"
+
 var _icons: Array[Sprite2D] = []
-var _bar: PixelBar
 var _last_tick := -1
 var _rest_border := Ui.COLOR_OUTLINE
 var _frozen := false
 
+# Noeuds de Box.tscn ; le corps tremble sans gener l'avancee sur le tapis
+@onready var _body: Node2D = $Body
+@onready var _shadow: Node2D = $Body/Shadow
+@onready var _sprite: Sprite2D = $Body/Sprite
+@onready var _fragile: Sprite2D = $Body/Fragile
+@onready var _bubble: Node2D = $Body/Bubble
+@onready var _bubble_shape: Node2D = $Body/Bubble/Shape
+@onready var _bar: PixelBar = $Body/Bar
+@onready var _number: Label = $Body/Number
 
-class BoxShadow extends Node2D:
-	func _draw() -> void:
-		var c := Color(0.0, 0.0, 0.04, 0.6)
-		draw_rect(Rect2(-9, 8, 22, 4), c)
-		draw_rect(Rect2(-7, 12, 18, 2), c)
 
-
-# Bulle blanche a la largeur de la commande, avec sa pointe
-class Bubble extends Node2D:
-	var width := 20
-	var border := Ui.COLOR_OUTLINE:
-		set(value):
-			border = value
-			queue_redraw()
-
-	# Corps arrondi (contour 1 px, coins coupes) et pointe centree en
-	# escalier 5-3-1 ; largeur impaire pour que la pointe tombe au milieu
-	func _draw() -> void:
-		var w := width | 1
-		var x := -(w - 1) / 2
-		var dark := border
-		var shade := Color(0.86, 0.89, 0.94)
-		draw_rect(Rect2(x + 1, -19, w - 2, 1), dark)
-		draw_rect(Rect2(x, -18, 1, 16), dark)
-		draw_rect(Rect2(x + w - 1, -18, 1, 16), dark)
-		draw_rect(Rect2(x + 1, -2, w - 2, 1), dark)
-		draw_rect(Rect2(x + 1, -18, w - 2, 16), Color.WHITE)
-		draw_rect(Rect2(x + 1, -3, w - 2, 1), shade)
-		# pointe : remplace le bas du contour sur 5 px, puis 3, puis 1
-		for k in 3:
-			var half := 2 - k
-			var y := -2 + k
-			draw_rect(Rect2(-half, y, half * 2 + 1, 1), shade)
-			draw_rect(Rect2(-half - 1, y, 1, 1), dark)
-			draw_rect(Rect2(half + 1, y, 1, 1), dark)
-		draw_rect(Rect2(0, 1, 1, 1), dark)
+## Carton pret a ajouter a la scene (appeler setup avant add_child)
+static func create() -> Box:
+	return load(SCENE).instantiate()
 
 
 func setup(order_items: Array, order_number: int, order_kind: int = GlobalGame.OrderKind.NORMAL) -> void:
@@ -87,40 +59,18 @@ func setup(order_items: Array, order_number: int, order_kind: int = GlobalGame.O
 
 
 func _ready() -> void:
-	# Le corps tremble sans gener l'avancee du carton sur le tapis
-	_body = Node2D.new()
-	add_child(_body)
-
-	# Ombre sur le tapis, sous le carton
-	var shadow := BoxShadow.new()
-	_body.add_child(shadow)
-
-	_sprite = Sprite2D.new()
-	var tex_path := TEX_GOLD if kind == GlobalGame.OrderKind.GOLD and ResourceLoader.exists(TEX_GOLD) else TEX_NORMAL
-	_sprite.texture = load(tex_path)
-	_sprite.hframes = 4
-	_sprite.frame = FRAME_OPEN
-	if kind == GlobalGame.OrderKind.GOLD and tex_path == TEX_NORMAL:
-		_sprite.modulate = Color(1.4, 1.15, 0.5)
-	if kind == GlobalGame.OrderKind.GIANT:
-		_sprite.scale = Vector2(GIANT_SCALE, GIANT_SCALE)
-		_sprite.position.y = -2
-		shadow.scale = Vector2(GIANT_SCALE, 1.0)
-	_body.add_child(_sprite)
-
-	if kind == GlobalGame.OrderKind.FRAGILE:
-		_add_fragile_label()
 	if kind == GlobalGame.OrderKind.GOLD:
+		_sprite.texture = load(TEX_GOLD)
 		_rest_border = Ui.COLOR_GOLD
 		_start_sparkle()
+	if kind == GlobalGame.OrderKind.GIANT:
+		_sprite.scale = Vector2(GIANT_SCALE, GIANT_SCALE)
+		_sprite.position.y -= 2
+		_shadow.scale = Vector2(GIANT_SCALE, 1.0)
+	_fragile.visible = kind == GlobalGame.OrderKind.FRAGILE
 
-	_bubble = Node2D.new()
-	_bubble.position = Vector2(0, -10)
-	_body.add_child(_bubble)
-	_bubble_shape = Bubble.new()
 	_bubble_shape.width = 6 + items.size() * ICON_STEP
 	_bubble_shape.border = _rest_border
-	_bubble.add_child(_bubble_shape)
 	var start_x := -(items.size() - 1) * ICON_STEP / 2.0
 	for i in items.size():
 		var icon := Sprite2D.new()
@@ -129,47 +79,11 @@ func _ready() -> void:
 		_bubble.add_child(icon)
 		_icons.append(icon)
 
-	_bar = PixelBar.new()
 	_bar.max_value = time_total
 	_bar.value = time_total
-	_bar.segment_size = 5.0
-	_bar.show_numbers = false
-	_bar.low_ratio = 0.3
-	_bar.size = Vector2(28, 5)
-	_bar.position = Vector2(-14, -35)
-	_body.add_child(_bar)
-
-	var label := Ui.label("#%d" % number, 8, Ui.COLOR_TEXT)
-	label.add_theme_color_override("font_shadow_color", Ui.COLOR_DARK)
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.size = Vector2(32, 10)
-	label.position = Vector2(-16, 7)
-	_body.add_child(label)
+	_number.text = "#%d" % number
 
 	Ui.pop(_bubble, 1.5, 0.3)
-
-
-# Etiquette FRAGILE collee sur le flanc du carton
-func _add_fragile_label() -> void:
-	if ResourceLoader.exists(TEX_FRAGILE):
-		var sticker := Sprite2D.new()
-		sticker.texture = load(TEX_FRAGILE)
-		sticker.position = Vector2(0, 4)
-		_body.add_child(sticker)
-		return
-	# Repli : etiquette dessinee
-	var tag := ColorRect.new()
-	tag.color = Color(0.85, 0.15, 0.2)
-	tag.size = Vector2(12, 6)
-	tag.position = Vector2(-6, 1)
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_body.add_child(tag)
-	var stripe := ColorRect.new()
-	stripe.color = Color.WHITE
-	stripe.size = Vector2(8, 2)
-	stripe.position = Vector2(2, 2)
-	stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag.add_child(stripe)
 
 
 # Petites etoiles qui scintillent sur le carton dore

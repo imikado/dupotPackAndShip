@@ -11,13 +11,16 @@ signal finished
 const RADIUS := Vector2(18, 7)
 const FADE := 0.4
 
+const SCENE := "res://src/Levels/Puddle.tscn"
+
 var _done := false
 
 
+static func create() -> Puddle:
+	return load(SCENE).instantiate()
+
+
 func _ready() -> void:
-	var sprite := Sprite2D.new()
-	sprite.texture = load("res://src/Levels/Warehouse/puddle.png")
-	add_child(sprite)
 	modulate.a = 0.0
 	scale = Vector2(0.4, 0.4)
 	var tween := create_tween()

@@ -33,9 +33,6 @@ const SLIP_MAX_FACTOR := 1.35
 const SLIP_MIN_SPEED := 55.0
 const SLIP_AFTER := 0.7
 const SLIP_WOBBLE := 0.22
-# Ecart vertical entre deux produits portes
-const CARRY_Y := -36.0
-const CARRY_STACK := 10.0
 
 ## Produit du dessus ("" si rien) ; carried_list contient toute la pile
 var carried := ""
@@ -61,70 +58,29 @@ var _ghost_timer := 0.0
 var _charging := false
 var throw_charge := 0.0
 
-var _sprite: AnimatedSprite2D
-var _carry: Sprite2D
-var _carry_top: Sprite2D
-var _carry_tween: Tween
+const SCENE := "res://src/Actors/Players/Gordon.tscn"
+
 var _boost_trail := 0.0
-var _gauge: ThrowGauge
+var _carry_tween: Tween
+# Hauteur du produit porte (position de Carry dans la scene)
+var _carry_y := 0.0
+
+# Noeuds de Gordon.tscn (origine aux pieds : le tri en Y se fait sur les pieds)
+@onready var _sprite: AnimatedSprite2D = $Sprite
+@onready var _carry: Sprite2D = $Carry
+# Second produit, pose sur le premier
+@onready var _carry_top: Sprite2D = $Carry/CarryTop
+@onready var _gauge: Node2D = $ThrowGauge
 
 
-# Jauge au-dessus de la tete et point de chute au sol pendant la charge
-class ThrowGauge extends Node2D:
-	var gordon: Gordon
-
-	func _draw() -> void:
-		if !gordon._charging:
-			return
-		var charge := gordon.throw_charge
-		var color := Ui.COLOR_GOLD.lerp(Ui.COLOR_RED, charge)
-		# Point de chute
-		var target := gordon.facing * gordon.get_throw_distance()
-		Ui.draw_pixel_ellipse(self, target, 5.0, 3.0, color, true)
-		# Jauge
-		var rect := Rect2(-10, -50, 20, 4)
-		draw_rect(rect.grow(1), Ui.COLOR_OUTLINE)
-		draw_rect(rect, Ui.COLOR_DARK)
-		draw_rect(Rect2(rect.position, Vector2(rect.size.x * charge, rect.size.y)), color)
+## Gordon pret a ajouter a la scene
+static func create() -> Gordon:
+	return load(SCENE).instantiate()
 
 
 func _ready() -> void:
-	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-
-	var shadow := Sprite2D.new()
-	shadow.texture = load("res://src/Actors/Players/Gordon/shadow.png")
-	# Centree sur le bas des pieds : elle deborde autour et dessous
-	shadow.position = Vector2(0, 0)
-	add_child(shadow)
-
-	# Origine aux pieds : le tri en Y de l'entrepot se fait sur les pieds
-	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = Ui.gordon_frames()
-	_sprite.position = Vector2(0, -15)
+	_carry_y = _carry.position.y
 	_sprite.play("idle")
-	add_child(_sprite)
-
-	_carry = Sprite2D.new()
-	_carry.position = Vector2(0, CARRY_Y)
-	_carry.visible = false
-	add_child(_carry)
-	# Second produit (gants), pose sur le premier
-	_carry_top = Sprite2D.new()
-	_carry_top.position = Vector2(0, -CARRY_STACK)
-	_carry_top.visible = false
-	_carry.add_child(_carry_top)
-
-	_gauge = ThrowGauge.new()
-	_gauge.gordon = self
-	_gauge.z_index = 30
-	add_child(_gauge)
-
-	var shape := CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(12, 6)
-	shape.shape = rect
-	shape.position = Vector2(0, -3)
-	add_child(shape)
 
 
 func _physics_process(delta: float) -> void:
@@ -367,10 +323,10 @@ func get_carry_position() -> Vector2:
 func _start_bob() -> void:
 	if _carry_tween:
 		_carry_tween.kill()
-	_carry.position.y = CARRY_Y
+	_carry.position.y = _carry_y
 	_carry_tween = create_tween().set_loops()
-	_carry_tween.tween_property(_carry, "position:y", CARRY_Y - 1.0, 0.3).set_trans(Tween.TRANS_SINE)
-	_carry_tween.tween_property(_carry, "position:y", CARRY_Y + 1.0, 0.3).set_trans(Tween.TRANS_SINE)
+	_carry_tween.tween_property(_carry, "position:y", _carry_y - 1.0, 0.3).set_trans(Tween.TRANS_SINE)
+	_carry_tween.tween_property(_carry, "position:y", _carry_y + 1.0, 0.3).set_trans(Tween.TRANS_SINE)
 
 
 # Teinte doree tant que le cafe agit, sinon normale

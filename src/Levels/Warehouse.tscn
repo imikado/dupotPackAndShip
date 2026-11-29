@@ -1,6 +1,609 @@
 [gd_scene format=3 uid="uid://cw2sxnnot4fxp"]
 
-[ext_resource type="Script" uid="uid://dtwkco5r3gmyc" path="res://src/Levels/Warehouse.gd" id="1"]
+[ext_resource type="Script" path="res://src/Levels/Warehouse.gd" id="1"]
+[ext_resource type="Texture2D" path="res://src/Levels/Warehouse/floor.png" id="2"]
+[ext_resource type="Texture2D" path="res://src/Levels/Warehouse/wall.png" id="3"]
+[ext_resource type="Texture2D" path="res://src/Levels/Warehouse/hazard.png" id="4"]
+[ext_resource type="Texture2D" path="res://src/Levels/Warehouse/belt.png" id="5"]
+[ext_resource type="PackedScene" path="res://src/Actors/Props/CanonRex.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://src/Actors/Props/Shelf.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://src/Actors/Players/Gordon.tscn" id="8"]
+[ext_resource type="Texture2D" path="res://src/Levels/Warehouse/arrow.png" id="9"]
+[ext_resource type="Texture2D" path="res://src/Actors/Players/Gordon/Player-idle.png" id="10"]
+[ext_resource type="Texture2D" path="res://src/UI/Hud/heart-full.png" id="11"]
+[ext_resource type="Texture2D" path="res://src/Actors/Props/Box/box.png" id="12"]
+[ext_resource type="Script" path="res://src/Levels/Warehouse/PauseListener.gd" id="13"]
+[ext_resource type="Script" path="res://src/UI/Controls/TouchControls.gd" id="14"]
 
-[node name="Warehouse" type="Node2D" unique_id=291342079]
+[sub_resource type="Gradient" id="Gradient_wall"]
+colors = PackedColorArray(0.02, 0.03, 0.1, 0.45, 0.02, 0.03, 0.1, 0)
+
+[sub_resource type="GradientTexture2D" id="Shade_wall"]
+gradient = SubResource("Gradient_wall")
+width = 1
+height = 10
+fill_to = Vector2(0, 1)
+
+[sub_resource type="Gradient" id="Gradient_belt"]
+colors = PackedColorArray(0.02, 0.03, 0.1, 0, 0.02, 0.03, 0.1, 0.25)
+
+[sub_resource type="GradientTexture2D" id="Shade_belt"]
+gradient = SubResource("Gradient_belt")
+width = 1
+height = 6
+fill_to = Vector2(0, 1)
+
+[sub_resource type="RectangleShape2D" id="Rect_BackWall"]
+size = Vector2(520, 44)
+
+[sub_resource type="RectangleShape2D" id="Rect_BeltEdge"]
+size = Vector2(520, 60)
+
+[sub_resource type="RectangleShape2D" id="Rect_CanonRexBlock"]
+size = Vector2(62, 60)
+
+[sub_resource type="RectangleShape2D" id="Rect_LeftSide"]
+size = Vector2(22, 270)
+
+[sub_resource type="RectangleShape2D" id="Rect_RightSide"]
+size = Vector2(22, 270)
+
+[sub_resource type="AtlasTexture" id="Atlas_portrait"]
+atlas = ExtResource("10")
+region = Rect2(8, 2, 18, 16)
+
+[sub_resource type="AtlasTexture" id="Atlas_box"]
+atlas = ExtResource("12")
+region = Rect2(48, 2, 24, 22)
+
+[node name="Warehouse" type="Node2D"]
 script = ExtResource("1")
+
+[node name="Camera" type="Camera2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(240, 135)
+process_callback = 0
+
+[node name="Floor" type="TextureRect" parent="."]
+offset_left = 0.0
+offset_top = 40.0
+offset_right = 480.0
+offset_bottom = 270.0
+mouse_filter = 2
+texture = ExtResource("2")
+expand_mode = 1
+stretch_mode = 1
+texture_repeat = 2
+
+[node name="Wall" type="TextureRect" parent="."]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 480.0
+offset_bottom = 40.0
+mouse_filter = 2
+texture = ExtResource("3")
+expand_mode = 1
+stretch_mode = 1
+texture_repeat = 2
+
+[node name="Hazard" type="TextureRect" parent="."]
+offset_left = 0.0
+offset_top = 218.0
+offset_right = 480.0
+offset_bottom = 222.0
+mouse_filter = 2
+texture = ExtResource("4")
+expand_mode = 1
+stretch_mode = 1
+texture_repeat = 2
+
+[node name="WallShade" type="TextureRect" parent="."]
+offset_left = 0.0
+offset_top = 40.0
+offset_right = 480.0
+offset_bottom = 50.0
+mouse_filter = 2
+texture = SubResource("Shade_wall")
+expand_mode = 1
+
+[node name="BeltShade" type="TextureRect" parent="."]
+offset_left = 0.0
+offset_top = 212.0
+offset_right = 480.0
+offset_bottom = 218.0
+mouse_filter = 2
+texture = SubResource("Shade_belt")
+expand_mode = 1
+
+[node name="Bounds" type="StaticBody2D" parent="."]
+
+[node name="BackWall" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(240, 22)
+shape = SubResource("Rect_BackWall")
+
+[node name="BeltEdge" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(240, 250)
+shape = SubResource("Rect_BeltEdge")
+
+[node name="CanonRexBlock" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(11, 230)
+shape = SubResource("Rect_CanonRexBlock")
+
+[node name="LeftSide" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(-9, 135)
+shape = SubResource("Rect_LeftSide")
+
+[node name="RightSide" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(489, 135)
+shape = SubResource("Rect_RightSide")
+
+[node name="Belt" type="Node2D" parent="."]
+
+[node name="Plate" type="Node2D" parent="Belt"]
+
+[node name="Rollers" type="Node2D" parent="Belt"]
+unique_name_in_owner = true
+
+
+[node name="Tile00" type="Sprite2D" parent="Belt/Plate"]
+position = Vector2(0, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+frame = 4
+
+[node name="Tile01" type="Sprite2D" parent="Belt/Plate"]
+position = Vector2(16, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+frame = 4
+
+[node name="Tile02" type="Sprite2D" parent="Belt/Plate"]
+position = Vector2(32, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+frame = 4
+
+[node name="Tile03" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(48, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile04" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(64, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile05" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(80, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile06" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(96, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile07" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(112, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile08" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(128, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile09" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(144, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile10" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(160, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile11" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(176, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile12" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(192, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile13" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(208, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile14" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(224, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile15" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(240, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile16" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(256, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile17" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(272, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile18" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(288, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile19" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(304, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile20" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(320, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile21" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(336, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile22" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(352, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile23" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(368, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile24" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(384, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile25" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(400, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile26" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(416, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile27" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(432, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile28" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(448, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="Tile29" type="Sprite2D" parent="Belt/Rollers"]
+position = Vector2(464, 222)
+texture = ExtResource("5")
+centered = false
+hframes = 5
+
+[node name="BoxesLayer" type="Node2D" parent="."]
+unique_name_in_owner = true
+z_index = 5
+physics_interpolation_mode = 2
+
+[node name="CanonRex" parent="BoxesLayer" instance=ExtResource("6")]
+unique_name_in_owner = true
+position = Vector2(16, 240)
+
+[node name="FloorLayer" type="Node2D" parent="."]
+unique_name_in_owner = true
+
+
+[node name="World" type="Node2D" parent="."]
+unique_name_in_owner = true
+y_sort_enabled = true
+
+[node name="ShelfCameraTop" parent="World" instance=ExtResource("7")]
+position = Vector2(80, 100)
+row = 0
+start_product = "camera"
+
+[node name="ShelfUsbkeyTop" parent="World" instance=ExtResource("7")]
+position = Vector2(200, 100)
+row = 0
+start_product = "usbkey"
+
+[node name="ShelfTabletTop" parent="World" instance=ExtResource("7")]
+position = Vector2(320, 100)
+row = 0
+start_product = "tablet"
+
+[node name="ShelfCameraBottom" parent="World" instance=ExtResource("7")]
+position = Vector2(80, 180)
+row = 1
+start_product = "camera"
+
+[node name="ShelfUsbkeyBottom" parent="World" instance=ExtResource("7")]
+position = Vector2(200, 180)
+row = 1
+start_product = "usbkey"
+
+[node name="ShelfTabletBottom" parent="World" instance=ExtResource("7")]
+position = Vector2(320, 180)
+row = 1
+start_product = "tablet"
+
+[node name="ShelfHeadphones" parent="World" instance=ExtResource("7")]
+position = Vector2(440, 100)
+reserved = "headphones"
+
+[node name="Gordon" parent="World" instance=ExtResource("8")]
+unique_name_in_owner = true
+position = Vector2(240, 140)
+
+[node name="Marker" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 20
+texture = ExtResource("9")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Root" type="Control" parent="Hud"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="LivesPanel" type="PanelContainer" parent="Hud/Root"]
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 4.0
+offset_bottom = 4.0
+
+[node name="Row" type="HBoxContainer" parent="Hud/Root/LivesPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="Portrait" type="TextureRect" parent="Hud/Root/LivesPanel/Row"]
+layout_mode = 2
+texture = SubResource("Atlas_portrait")
+
+[node name="Heart1" type="TextureRect" parent="Hud/Root/LivesPanel/Row"]
+layout_mode = 2
+pivot_offset = Vector2(5, 5)
+texture = ExtResource("11")
+stretch_mode = 3
+
+[node name="Heart2" type="TextureRect" parent="Hud/Root/LivesPanel/Row"]
+layout_mode = 2
+pivot_offset = Vector2(5, 5)
+texture = ExtResource("11")
+stretch_mode = 3
+
+[node name="Heart3" type="TextureRect" parent="Hud/Root/LivesPanel/Row"]
+layout_mode = 2
+pivot_offset = Vector2(5, 5)
+texture = ExtResource("11")
+stretch_mode = 3
+
+[node name="ScorePanel" type="PanelContainer" parent="Hud/Root"]
+offset_left = 194.0
+offset_top = 4.0
+offset_right = 286.0
+offset_bottom = 4.0
+custom_minimum_size = Vector2(92, 0)
+
+[node name="Row" type="HBoxContainer" parent="Hud/Root/ScorePanel"]
+layout_mode = 2
+custom_minimum_size = Vector2(80, 0)
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="ScoreLabel" type="Label" parent="Hud/Root/ScorePanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Label16"
+theme_override_colors/font_color = Color(1, 0.839216, 0.360784, 1)
+text = "0"
+horizontal_alignment = 1
+auto_translate_mode = 2
+
+[node name="ComboLabel" type="Label" parent="Hud/Root"]
+unique_name_in_owner = true
+offset_left = 180.0
+offset_top = 36.0
+offset_right = 300.0
+offset_bottom = 48.0
+pivot_offset = Vector2(60, 6)
+theme_type_variation = &"Title8"
+horizontal_alignment = 1
+auto_translate_mode = 2
+
+[node name="BonusLabel" type="Label" parent="Hud/Root"]
+unique_name_in_owner = true
+offset_left = 6.0
+offset_top = 30.0
+offset_right = 6.0
+offset_bottom = 30.0
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+auto_translate_mode = 2
+
+[node name="InfoPanel" type="PanelContainer" parent="Hud/Root"]
+offset_left = 364.0
+offset_top = 4.0
+offset_right = 476.0
+offset_bottom = 4.0
+custom_minimum_size = Vector2(112, 0)
+
+[node name="Row" type="HBoxContainer" parent="Hud/Root/InfoPanel"]
+layout_mode = 2
+theme_override_constants/separation = 3
+alignment = 1
+
+[node name="LevelTitle" type="Label" parent="Hud/Root/InfoPanel/Row"]
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "HUD_LEVEL"
+
+[node name="LevelLabel" type="Label" parent="Hud/Root/InfoPanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(10, 0)
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(1, 0.839216, 0.360784, 1)
+text = "1"
+horizontal_alignment = 1
+auto_translate_mode = 2
+
+[node name="BoxIcon" type="TextureRect" parent="Hud/Root/InfoPanel/Row"]
+layout_mode = 2
+texture = SubResource("Atlas_box")
+stretch_mode = 3
+
+[node name="ShippedLabel" type="Label" parent="Hud/Root/InfoPanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(18, 0)
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "0"
+auto_translate_mode = 2
+
+[node name="Hint" type="Label" parent="Hud/Root"]
+unique_name_in_owner = true
+offset_left = 0.0
+offset_top = 256.0
+offset_right = 480.0
+offset_bottom = 268.0
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+horizontal_alignment = 1
+auto_translate_mode = 2
+
+[node name="PauseLayer" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 20
+
+[node name="Root" type="Control" parent="PauseLayer"]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 480.0
+offset_bottom = 270.0
+mouse_filter = 2
+
+[node name="Overlay" type="Control" parent="PauseLayer/Root"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="PauseLayer/Root/Overlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.1, 0.75)
+
+[node name="Center" type="CenterContainer" parent="PauseLayer/Root/Overlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="PauseLayer/Root/Overlay/Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(180, 0)
+
+[node name="Column" type="VBoxContainer" parent="PauseLayer/Root/Overlay/Center/Panel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Title" type="Label" parent="PauseLayer/Root/Overlay/Center/Panel/Column"]
+layout_mode = 2
+theme_type_variation = &"Title16"
+text = "PAUSE_TITLE"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="PauseLayer/Root/Overlay/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "PAUSE_RESUME"
+
+[node name="MenuButton" type="Button" parent="PauseLayer/Root/Overlay/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "BUTTON_MENU"
+
+[node name="Version" type="Label" parent="PauseLayer/Root/Overlay/Center/Panel/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "v0.1.0"
+horizontal_alignment = 1
+auto_translate_mode = 2
+
+[node name="PauseListener" type="Node" parent="."]
+unique_name_in_owner = true
+process_mode = 3
+script = ExtResource("13")
+
+[node name="TouchControls" type="CanvasLayer" parent="."]
+script = ExtResource("14")

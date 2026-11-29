@@ -1,0 +1,37 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/Actors/Players/Gordon.gd" id="1"]
+[ext_resource type="Texture2D" path="res://src/Actors/Players/Gordon/shadow.png" id="2"]
+[ext_resource type="SpriteFrames" path="res://src/Actors/Players/Gordon/gordon_frames.tres" id="3"]
+[ext_resource type="Script" path="res://src/Actors/Players/Gordon/ThrowGauge.gd" id="4"]
+
+[sub_resource type="RectangleShape2D" id="Shape_feet"]
+size = Vector2(12, 6)
+
+[node name="Gordon" type="CharacterBody2D"]
+motion_mode = 1
+script = ExtResource("1")
+
+[node name="Shadow" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+position = Vector2(0, -15)
+sprite_frames = ExtResource("3")
+animation = &"idle"
+
+[node name="Carry" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -36)
+
+[node name="CarryTop" type="Sprite2D" parent="Carry"]
+visible = false
+position = Vector2(0, -10)
+
+[node name="ThrowGauge" type="Node2D" parent="."]
+z_index = 30
+script = ExtResource("4")
+
+[node name="Collision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -3)
+shape = SubResource("Shape_feet")

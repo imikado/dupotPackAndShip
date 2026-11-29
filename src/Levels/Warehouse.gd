@@ -14,11 +14,8 @@ const BOX_Y := BELT_Y + 6.0
 const BOX_SPACING := 72.0
 const BOX_FIRST_X := 440.0
 const BELT_TILE := 16.0
-# Cadres de belt.png : 0-3 rouleaux qui tournent, 4 plaque
+# Cadres de belt.png qui tournent (0-3) ; le 4 est la plaque (noeud Belt/Plate)
 const ROLLER_FRAMES := 4
-const PLATE_FRAME := 4
-const PLATE_TILES := 3
-const CANON_POS := Vector2(16, 240)
 # Carton tire a LAUNCH_SPEED, freine jusqu'a ROLL_SPEED (px/s) puis roule
 # jusqu'au carton precedent ; les rouleaux dessous tournent a ROLLER_FPS
 const LAUNCH_SPEED := 300.0
@@ -35,12 +32,6 @@ const THROW_TIME := 0.35
 const RESTOCK_DELAY := 0.5
 # Allee du milieu, entre les deux rangees d'armoires : le T-Rex du reassort
 const RESTOCK_LANE := 122.0
-
-# Etageres : 3 colonnes de 2, chaque colonne garnie d'un produit au depart
-const SHELF_COLUMNS := [80.0, 200.0, 320.0]
-const SHELF_ROWS := [100.0, 180.0]
-# Armoire du casque, vide jusqu'au niveau HEADPHONES_LEVEL
-const RESERVED_SHELF_POS := Vector2(440, 100)
 # Bonus et flaques : distance a laquelle Gordon les ramasse / y marche
 const POWERUP_REACH := 12.0
 # Musique plus rapide quand il ne reste qu'un coeur
@@ -48,20 +39,22 @@ const DANGER_TEMPO := 1.12
 const COLOR_CAN := Color.WHITE
 const COLOR_CANNOT := Color(1, 0.35, 0.35)
 
-var _gordon: Gordon
-var _world: Node2D
-var _boxes_layer: Node2D
-var _shelves: Array[Shelf] = []
-var _headphones_shelf: Shelf
-var _boxes: Array[Box] = []
-var _marker: Sprite2D
-var _camera: Camera2D
+# Noeuds de Warehouse.tscn (tout se regle dans l'editeur : decor, tapis,
+# armoires du dossier World, HUD, pause)
+@onready var _gordon: Gordon = %Gordon
+@onready var _world: Node2D = %World
+@onready var _boxes_layer: Node2D = %BoxesLayer
+@onready var _floor_layer: Node2D = %FloorLayer
+@onready var _marker: Sprite2D = %Marker
+@onready var _camera: Camera2D = %Camera
+@onready var _canon: CanonRex = %CanonRex
 # Troncons de rouleaux (sans la plaque) et leur rotation (en cadres)
 var _belt_sprites: Array[Sprite2D] = []
 var _belt_phase: Array[float] = []
+var _shelves: Array[Shelf] = []
+var _boxes: Array[Box] = []
 # Vitesse de chaque carton qui roule (carton -> px/s)
 var _box_speed := {}
-var _canon: CanonRex
 
 var _spawn_timer := 1.0
 var _order_number := 0
@@ -75,7 +68,6 @@ var _playing := false
 # Serie de colis expedies sans en rater un (multiplicateur de points)
 var _combo := 0
 # Bonus au sol et evenements d'entrepot
-var _floor_layer: Node2D
 var _powerups: Array[PowerUp] = []
 var _powerup_timer := GlobalGame.POWERUP_FIRST_DELAY
 var _puddles: Array[Puddle] = []
@@ -91,44 +83,14 @@ var _banner_showing := false
 
 # HUD
 var _hearts: Array[TextureRect] = []
-var _score_label: Label
-var _level_label: Label
-var _shipped_label: Label
-var _combo_label: Label
-var _bonus_label: Label
-var _hint: Label
-var _pause_layer: CanvasLayer
-var _pause_panel: VBoxContainer
-var _resume_button: Button
-
-# Ecoute la touche pause meme quand l'arbre est en pause
-class PauseListener extends Node:
-	signal toggled
-
-	func _ready() -> void:
-		process_mode = Node.PROCESS_MODE_ALWAYS
-
-	func _unhandled_input(event: InputEvent) -> void:
-		if event.is_action_pressed("pause"):
-			get_viewport().set_input_as_handled()
-			toggled.emit()
-
-
-# Produit pose ou lance par terre, a ramasser plus tard
-class FloorItem extends Node2D:
-	var product := ""
-	var icon: Sprite2D
-
-	func _init(p: String) -> void:
-		product = p
-		icon = Sprite2D.new()
-		icon.texture = Ui.product_texture(p)
-		icon.position = Vector2(0, -6)
-		add_child(icon)
-
-	func _draw() -> void:
-		Ui.draw_pixel_ellipse(self, Vector2(0, -1), 6.0, 2.5, Color(0, 0, 0, 0.35))
-
+@onready var _score_label: Label = %ScoreLabel
+@onready var _level_label: Label = %LevelLabel
+@onready var _shipped_label: Label = %ShippedLabel
+@onready var _combo_label: Label = %ComboLabel
+@onready var _bonus_label: Label = %BonusLabel
+@onready var _hint: Label = %Hint
+@onready var _pause_panel: VBoxContainer = %Column
+@onready var _resume_button: Button = %ResumeButton
 
 var _heart_full: Texture2D = preload("res://src/UI/Hud/heart-full.png")
 var _heart_empty: Texture2D = preload("res://src/UI/Hud/heart-empty.png")
@@ -137,258 +99,41 @@ var _heart_empty: Texture2D = preload("res://src/UI/Hud/heart-empty.png")
 func _ready() -> void:
 	GlobalGame.reset_game()
 	_level = GlobalGame.get_level()
-	_build_room()
-	_build_belt()
-	_build_world()
-	_build_hud()
-	_build_pause()
-	# Joystick et boutons a l'ecran en mode tactile
-	add_child(TouchControls.new())
-	GlobalAudio.play_music("level")
-	_start()
-
-
-# --- construction ---------------------------------------------------------------
-
-func _tiled(path: String, rect: Rect2) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = load(path)
-	tr.stretch_mode = TextureRect.STRETCH_TILE
-	tr.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	tr.position = rect.position
-	tr.size = rect.size
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(tr)
-	return tr
-
-
-# Degrade sombre vertical (vers le bas si down, sinon vers le haut)
-func _shade(rect: Rect2, alpha: float, down: bool) -> void:
-	var tint := Color(0.02, 0.03, 0.1)
-	var tr := TextureRect.new()
-	tr.texture = Ui.pixel_gradient(rect.size, Color(tint, alpha if down else 0.0), Color(tint, 0.0 if down else alpha))
-	tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.position = rect.position
-	tr.size = rect.size
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(tr)
-
-
-func _build_room() -> void:
-	_camera = Camera2D.new()
-	# Interpolation physique du projet : la camera suit en mode physique
-	_camera.process_callback = Camera2D.CAMERA2D_PROCESS_PHYSICS
-	_camera.position = SCREEN / 2
-	add_child(_camera)
-
-	_tiled("res://src/Levels/Warehouse/floor.png", Rect2(0, WALL_H, SCREEN.x, SCREEN.y - WALL_H))
-	_tiled("res://src/Levels/Warehouse/wall.png", Rect2(0, 0, SCREEN.x, WALL_H))
-	_tiled("res://src/Levels/Warehouse/hazard.png", Rect2(0, BELT_Y - 4, SCREEN.x, 4))
-	# Ombre du mur sur le haut du sol, et du rebord du tapis
-	_shade(Rect2(0, WALL_H, SCREEN.x, 10), 0.45, true)
-	_shade(Rect2(0, BELT_Y - 10, SCREEN.x, 6), 0.25, false)
-
-	# Murs invisibles autour de la zone de marche
-	var bounds := StaticBody2D.new()
-	add_child(bounds)
-	for r in [
-		Rect2(-20, 0, SCREEN.x + 40, WALL_H + 4),           # mur du fond
-		Rect2(-20, BELT_Y - 2, SCREEN.x + 40, 60),          # tapis
-		Rect2(-20, CANON_POS.y - 40, 62, 60),              # Canon Rex
-		Rect2(-20, 0, 22, SCREEN.y),                        # gauche
-		Rect2(SCREEN.x - 2, 0, 22, SCREEN.y),               # droite
-	]:
-		var shape := CollisionShape2D.new()
-		var rect := RectangleShape2D.new()
-		rect.size = r.size
-		shape.shape = rect
-		shape.position = r.position + r.size / 2
-		bounds.add_child(shape)
-
-
-func _build_belt() -> void:
-	var tex: Texture2D = load("res://src/Levels/Warehouse/belt.png")
-	var x := 0.0
-	while x < SCREEN.x:
-		var s := Sprite2D.new()
-		s.texture = tex
-		s.hframes = ROLLER_FRAMES + 1
-		s.centered = false
-		s.position = Vector2(x, BELT_Y)
-		add_child(s)
-		if x < PLATE_TILES * BELT_TILE:
-			s.frame = PLATE_FRAME
-		else:
-			_belt_sprites.append(s)
-			_belt_phase.append(0.0)
-		x += BELT_TILE
-	_boxes_layer = Node2D.new()
-	_boxes_layer.z_index = 5
-	# les cartons avancent dans _process, au meme rythme que les rouleaux :
-	# sans interpolation (sinon ils ont une image de retard)
-	_boxes_layer.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(_boxes_layer)
-	_canon = CanonRex.new()
-	_canon.position = CANON_POS
-	_boxes_layer.add_child(_canon)
-
-
-func _build_world() -> void:
-	_floor_layer = Node2D.new()
-	add_child(_floor_layer)
-	_world = Node2D.new()
-	_world.y_sort_enabled = true
-	add_child(_world)
-
-	for row in SHELF_ROWS:
-		for column in SHELF_COLUMNS.size():
-			var product: String = GlobalGame.PRODUCTS[column]
-			var shelf := Shelf.new()
-			shelf.position = Vector2(SHELF_COLUMNS[column], row)
-			_world.add_child(shelf)
-			var top: bool = row == SHELF_ROWS[0]
-			shelf.set_slot(0, product, GlobalGame.STOCK_TOP if top else GlobalGame.STOCK_BOTTOM)
-			_shelves.append(shelf)
-
-	_headphones_shelf = Shelf.new()
-	_headphones_shelf.reserved = GlobalGame.HEADPHONES
-	_headphones_shelf.capacity = GlobalGame.HEADPHONES_CAPACITY
-	_headphones_shelf.position = RESERVED_SHELF_POS
-	_world.add_child(_headphones_shelf)
-	_shelves.append(_headphones_shelf)
-
-	_gordon = Gordon.new()
-	_gordon.position = Vector2(240, 140)
+	# BoxesLayer est sans interpolation physique dans la scene : les cartons
+	# avancent dans _process, au meme rythme que les rouleaux (sinon une
+	# image de retard)
+	_belt_sprites.assign(%Rollers.get_children())
+	_belt_phase.resize(_belt_sprites.size())
+	_belt_phase.fill(0.0)
+	# Coeurs : les noeuds Heart* de la rangee des vies
+	for child in %Row.get_children():
+		if child.name.begins_with("Heart"):
+			_hearts.append(child)
+	for child in _world.get_children():
+		if child is Shelf:
+			_shelves.append(child)
+			child.fill_start()
 	_gordon.throw_released.connect(_throw)
-	_world.add_child(_gordon)
 
-	_marker = Sprite2D.new()
-	_marker.texture = load("res://src/Levels/Warehouse/arrow.png")
-	_marker.z_index = 20
-	_marker.visible = false
-	add_child(_marker)
 	var bob := _marker.create_tween().set_loops()
 	bob.tween_property(_marker, "offset:y", -2.0, 0.25).set_trans(Tween.TRANS_SINE)
 	bob.tween_property(_marker, "offset:y", 1.0, 0.25).set_trans(Tween.TRANS_SINE)
 
-
-func _hud_panel(parent: Control, pos: Vector2) -> HBoxContainer:
-	var panel := PanelContainer.new()
-	panel.position = pos
-	parent.add_child(panel)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 3)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	panel.add_child(row)
-	return row
-
-
-func _build_hud() -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 10
-	add_child(layer)
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(root)
-
-	# Vies, comme la jauge de Gordon dans Save The Sheep
-	var lives := _hud_panel(root, Vector2(4, 4))
-	var portrait := TextureRect.new()
-	var atlas := AtlasTexture.new()
-	atlas.atlas = load("res://src/Actors/Players/Gordon/Player-idle.png")
-	atlas.region = Rect2(8, 2, 18, 16)
-	portrait.texture = atlas
-	lives.add_child(portrait)
-	for i in GlobalGame.START_LIVES:
-		var heart := TextureRect.new()
-		heart.texture = _heart_full
-		heart.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		heart.pivot_offset = Vector2(5, 5)
-		lives.add_child(heart)
-		_hearts.append(heart)
-
-	# Score au centre
-	var score_row := _hud_panel(root, Vector2(0, 4))
-	score_row.custom_minimum_size = Vector2(80, 0)
-	_score_label = Ui.label("0", 16, Ui.COLOR_GOLD)
-	_score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	score_row.add_child(_score_label)
-	var score_panel := score_row.get_parent() as Control
-	score_panel.position.x = (SCREEN.x - 92) / 2
-	score_panel.custom_minimum_size = Vector2(92, 0)
-
-	_combo_label = Ui.title("", 8, Ui.COLOR_GOLD)
-	_combo_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_combo_label.size = Vector2(120, 12)
-	_combo_label.position = Vector2((SCREEN.x - 120) / 2, 36)
-	_combo_label.pivot_offset = Vector2(60, 6)
-	root.add_child(_combo_label)
-
-	_bonus_label = Ui.label("", 8, Ui.COLOR_TEXT)
-	_bonus_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_bonus_label.add_theme_color_override("font_shadow_color", Ui.COLOR_DARK)
-	_bonus_label.position = Vector2(6, 30)
-	root.add_child(_bonus_label)
-
-	# Niveau et colis expedies a droite
-	var info := _hud_panel(root, Vector2(0, 4))
-	info.add_child(Ui.label("HUD_LEVEL", 8, Ui.COLOR_DIM))
-	_level_label = Ui.label("1", 8, Ui.COLOR_GOLD)
-	# Le 1 de Pixeled est un simple trait : on lui garde de la place
-	_level_label.custom_minimum_size = Vector2(10, 0)
-	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	info.add_child(_level_label)
-	var box_icon := TextureRect.new()
-	var box_atlas := AtlasTexture.new()
-	box_atlas.atlas = load("res://src/Actors/Props/Box/box.png")
-	box_atlas.region = Rect2(48, 2, 24, 22)
-	box_icon.texture = box_atlas
-	box_icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	info.add_child(box_icon)
-	_shipped_label = Ui.label("0", 8, Ui.COLOR_TEXT)
-	_shipped_label.custom_minimum_size = Vector2(18, 0)
-	info.add_child(_shipped_label)
-	var info_panel := info.get_parent() as Control
-	info_panel.custom_minimum_size = Vector2(112, 0)
-	info_panel.position.x = SCREEN.x - 112 - 4
-
-	_hint = Ui.label(GlobalInput.hint_text(), 8, Ui.COLOR_TEXT)
-	_hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_hint.add_theme_color_override("font_shadow_color", Ui.COLOR_DARK)
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.size = Vector2(SCREEN.x, 12)
-	_hint.position = Vector2(0, SCREEN.y - 14)
-	root.add_child(_hint)
-
+	_hint.text = GlobalInput.hint_text()
 	_refresh_hud()
+	_setup_pause()
+	GlobalAudio.play_music("level")
+	_start()
 
 
-func _build_pause() -> void:
-	_pause_layer = CanvasLayer.new()
-	_pause_layer.layer = 20
-	_pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
-	add_child(_pause_layer)
-	var listener := PauseListener.new()
-	listener.toggled.connect(_on_pause_toggled)
-	add_child(listener)
-
-	var root := Control.new()
-	root.size = SCREEN
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_pause_layer.add_child(root)
-	_pause_panel = Ui.overlay_panel(root, "PAUSE_TITLE", 180)
-	_resume_button = Ui.big_button("PAUSE_RESUME")
+func _setup_pause() -> void:
+	Ui.register_overlay(_pause_panel)
+	%PauseListener.toggled.connect(_on_pause_toggled)
+	for b: Button in [_resume_button, %MenuButton]:
+		Ui.smooth_button(b)
 	_resume_button.pressed.connect(_set_paused.bind(false))
-	_pause_panel.add_child(_resume_button)
-	var menu := Ui.big_button("BUTTON_MENU")
-	menu.pressed.connect(func(): GlobalTransition.change_scene("res://src/UI/Screens/Menu.tscn"))
-	_pause_panel.add_child(menu)
-	var version := Ui.label(Ui.version_text(), 8, Ui.COLOR_DIM)
-	version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	version.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_pause_panel.add_child(version)
+	%MenuButton.pressed.connect(func(): GlobalTransition.change_scene("res://src/UI/Screens/Menu.tscn"))
+	%Version.text = Ui.version_text()
 
 
 # --- deroulement ------------------------------------------------------------------
@@ -471,7 +216,7 @@ func _spawn_order() -> Array:
 			items = GlobalGame.giant_items()
 		else:
 			kind = GlobalGame.OrderKind.NORMAL
-	var box := Box.new()
+	var box := Box.create()
 	box.setup(items, _order_number, kind)
 	_launch_box(box)
 	_boxes.append(box)
@@ -679,7 +424,7 @@ func _drop_on_floor(pos: Vector2) -> void:
 
 
 func _spawn_floor_item(product: String, pos: Vector2) -> void:
-	var item := FloorItem.new(product)
+	var item := FloorItem.create(product)
 	item.position = _clamp_to_floor(pos)
 	_world.add_child(item)
 	_floor_items.append(item)
@@ -794,14 +539,14 @@ func _check_restock(product: String) -> void:
 	# haut, au hasard (une armoire ne porte qu'un produit ; rangee pleine :
 	# n'importe quelle armoire vide)
 	if plan.is_empty():
-		for part in [[SHELF_ROWS[1], GlobalGame.STOCK_BOTTOM], [SHELF_ROWS[0], GlobalGame.STOCK_TOP]]:
+		for part in [[Shelf.Row.BOTTOM, GlobalGame.STOCK_BOTTOM], [Shelf.Row.TOP, GlobalGame.STOCK_TOP]]:
 			var empty_row: Array[Shelf] = []
 			var empty_any: Array[Shelf] = []
 			for shelf in _shelves:
 				if shelf.broken or !shelf.allows(product) or shelf.get_product() != "" or plan.has(shelf):
 					continue
 				empty_any.append(shelf)
-				if is_equal_approx(shelf.position.y, part[0]):
+				if shelf.row == part[0]:
 					empty_row.append(shelf)
 			var choices: Array[Shelf] = empty_row if !empty_row.is_empty() else empty_any
 			if !choices.is_empty():
@@ -818,7 +563,7 @@ func _check_restock(product: String) -> void:
 
 # T-Rex de reassort : entre du cote le plus proche des armoires a livrer
 func _send_restock(product: String, plan: Dictionary) -> void:
-	var trex := TRex.new()
+	var trex := TRex.create()
 	trex.kind = product
 	var mean_x := 0.0
 	# les lambdas capturent par valeur : compteur partage dans un dictionnaire
@@ -826,10 +571,9 @@ func _send_restock(product: String, plan: Dictionary) -> void:
 	for shelf: Shelf in plan:
 		shelf.incoming = product
 		mean_x += shelf.position.x / plan.size()
-		var slot: Vector2 = Shelf.SLOT_OFFSETS[0]
 		trex.deliveries.append({
 			"x": shelf.position.x,
-			"target": shelf.global_position + slot + Vector2(5, 5),
+			"target": shelf.get_slot_position(0) + Vector2(5, 5),
 			"count": plan[shelf],
 			"done": func():
 				shelf.incoming = ""
@@ -1095,7 +839,7 @@ func _update_powerups(delta: float) -> void:
 
 
 func _spawn_powerup(kind: String, pos: Vector2) -> void:
-	var powerup := PowerUp.new(kind)
+	var powerup := PowerUp.create(kind)
 	powerup.position = pos
 	powerup.expired.connect(func(): _powerups.erase(powerup))
 	_world.add_child(powerup)
@@ -1105,7 +849,7 @@ func _spawn_powerup(kind: String, pos: Vector2) -> void:
 
 # Le T-Rex traverse une allee avec son chariot ; un objet en tombe
 func _spawn_trex(kind: String) -> void:
-	var trex := TRex.new()
+	var trex := TRex.create()
 	trex.kind = kind
 	trex.direction = 1.0 if randf() < 0.5 else -1.0
 	var lane: float = GlobalGame.TREX_LANES.pick_random()
@@ -1171,7 +915,7 @@ func _start_event(event: String) -> void:
 	match event:
 		"puddle":
 			# le mouton vient faire pipi dans une allee : la flaque glisse
-			var sheep := Sheep.new()
+			var sheep := Sheep.create()
 			sheep.pee_mode = true
 			sheep.target = _sheep_spot()
 			sheep.position = Vector2(-20.0 if sheep.target.x < SCREEN.x / 2.0 else SCREEN.x + 20.0, sheep.target.y)
@@ -1201,7 +945,7 @@ func _start_event(event: String) -> void:
 
 
 func _spawn_puddle(pos: Vector2) -> void:
-	var puddle := Puddle.new()
+	var puddle := Puddle.create()
 	puddle.position = pos
 	puddle.finished.connect(func(): _puddles.erase(puddle))
 	_floor_layer.add_child(puddle)
@@ -1210,7 +954,7 @@ func _spawn_puddle(pos: Vector2) -> void:
 
 # Le mouton entre par le cote le plus proche de sa place, le long de l'allee
 func _spawn_sheep() -> void:
-	var sheep := Sheep.new()
+	var sheep := Sheep.create()
 	sheep.target = _sheep_spot()
 	var from_left := sheep.target.x < SCREEN.x / 2.0
 	sheep.position = Vector2(-20.0 if from_left else SCREEN.x + 20.0, sheep.target.y)

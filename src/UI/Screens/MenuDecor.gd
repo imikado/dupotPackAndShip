@@ -39,7 +39,7 @@ func _ready() -> void:
 	_tiled(backdrop, "res://src/Levels/Warehouse/floor.png", Rect2(0, WALL_H, SCREEN.x, SCREEN.y - WALL_H))
 	_tiled(backdrop, "res://src/Levels/Warehouse/wall.png", Rect2(0, 0, SCREEN.x, WALL_H))
 	for i in SHELF_XS.size():
-		var shelf := Shelf.new()
+		var shelf := Shelf.create()
 		# Etageres serrees du decor : pas de panneau
 		shelf.show_sign = false
 		shelf.position = Vector2(SHELF_XS[i], SHELF_Y)

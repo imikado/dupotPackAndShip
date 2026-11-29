@@ -9,40 +9,30 @@ signal expired
 
 const BLINK_TIME := 3.0
 
+const SCENE := "res://src/Actors/Props/PowerUp.tscn"
+
 var kind := ""
-var _icon: Sprite2D
-var _halo: Halo
 var _life := 0.0
 var _collected := false
 
-
-# Halo dore pulse derriere l'icone et ombre au sol
-class Halo extends Node2D:
-	var pulse := 0.0
-
-	func _draw() -> void:
-		Ui.draw_pixel_ellipse(self, Vector2(0, -1), 6.0, 2.5, Color(0, 0, 0, 0.35))
-		var r := roundf(9.0 + pulse)
-		Ui.draw_pixel_ellipse(self, Vector2(0, -11), r - 1.0, r - 1.0, Color(Ui.COLOR_GOLD, 0.18))
-		Ui.draw_pixel_ellipse(self, Vector2(0, -11), r, r, Color(Ui.COLOR_GOLD, 0.5), true)
+@onready var _halo: Node2D = $Halo
+@onready var _icon: Sprite2D = $Icon
 
 
-func _init(k: String) -> void:
-	kind = k
+## Bonus pret a ajouter a la scene (k = coffee, clock, heart)
+static func create(k: String) -> PowerUp:
+	var powerup: PowerUp = load(SCENE).instantiate()
+	powerup.kind = k
+	return powerup
 
 
 func _ready() -> void:
 	_life = GlobalGame.POWERUP_LIFETIME
-	_halo = Halo.new()
-	add_child(_halo)
-	_icon = Sprite2D.new()
 	_icon.texture = load("res://src/Actors/Props/PowerUp/powerup-%s.png" % kind)
-	_icon.position = Vector2(0, -11)
-	_icon.material = Ui.actor_outline("pickup")
-	add_child(_icon)
+	var rest := _icon.position.y
 	var bob := _icon.create_tween().set_loops()
-	bob.tween_property(_icon, "position:y", -14.0, 0.4).set_trans(Tween.TRANS_SINE)
-	bob.tween_property(_icon, "position:y", -11.0, 0.4).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(_icon, "position:y", rest - 3.0, 0.4).set_trans(Tween.TRANS_SINE)
+	bob.tween_property(_icon, "position:y", rest, 0.4).set_trans(Tween.TRANS_SINE)
 	Ui.pop(_icon, 1.8, 0.35)
 
 
@@ -51,7 +41,6 @@ func _process(delta: float) -> void:
 		return
 	_life -= delta
 	_halo.pulse = sin(_life * 6.0) * 1.5
-	_halo.queue_redraw()
 	# Petit eclat blanc regulier sur l'icone
 	_icon.modulate = Color(1.6, 1.6, 1.6) if fmod(_life, 1.2) < 0.08 else Color.WHITE
 	if _life < BLINK_TIME:

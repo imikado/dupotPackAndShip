@@ -1,0 +1,57 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://src/Actors/Props/Shelf.gd" id="1"]
+[ext_resource type="Script" path="res://src/Actors/Props/Shelf/ShelfShadow.gd" id="2"]
+[ext_resource type="Texture2D" path="res://src/Actors/Props/Shelf/shelf.png" id="3"]
+[ext_resource type="Texture2D" path="res://src/Actors/Props/Shelf/broken-tape.png" id="4"]
+[ext_resource type="Script" path="res://src/Actors/Props/Shelf/ContentSign.gd" id="5"]
+[ext_resource type="Texture2D" path="res://src/Actors/Props/Shelf/crates-camera.png" id="6"]
+
+[sub_resource type="RectangleShape2D" id="Shape_base"]
+size = Vector2(64, 22)
+
+[node name="Shelf" type="StaticBody2D"]
+script = ExtResource("1")
+
+[node name="Shadow" type="Node2D" parent="."]
+script = ExtResource("2")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0, -24)
+texture = ExtResource("3")
+
+[node name="Crates1" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(-26, -34)
+texture = ExtResource("6")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 50, 10)
+
+[node name="Crates2" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(-26, -16)
+texture = ExtResource("6")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 50, 10)
+
+[node name="Sign" type="Node2D" parent="."]
+position = Vector2(-41, 0)
+script = ExtResource("5")
+count = 0
+
+[node name="Icon1" type="Sprite2D" parent="Sign"]
+visible = false
+
+[node name="Icon2" type="Sprite2D" parent="Sign"]
+visible = false
+
+[node name="Tape" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(0, -24)
+texture = ExtResource("4")
+
+[node name="Collision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -11)
+shape = SubResource("Shape_base")

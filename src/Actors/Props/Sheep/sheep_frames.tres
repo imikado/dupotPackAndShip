@@ -1,0 +1,101 @@
+[gd_resource type="SpriteFrames" load_steps=12 format=3]
+
+[ext_resource type="Texture2D" path="res://src/Actors/Props/Sheep/sheep.png" id="1"]
+
+[sub_resource type="AtlasTexture" id="Atlas_walk_0"]
+atlas = ExtResource("1")
+region = Rect2(0, 0, 32, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_walk_1"]
+atlas = ExtResource("1")
+region = Rect2(32, 0, 32, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_sit_2"]
+atlas = ExtResource("1")
+region = Rect2(64, 0, 32, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_sit_3"]
+atlas = ExtResource("1")
+region = Rect2(96, 0, 32, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_sit_4"]
+atlas = ExtResource("1")
+region = Rect2(128, 0, 32, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_sleep_5"]
+atlas = ExtResource("1")
+region = Rect2(160, 0, 32, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_walk_down_6"]
+atlas = ExtResource("1")
+region = Rect2(192, 0, 32, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_walk_down_7"]
+atlas = ExtResource("1")
+region = Rect2(224, 0, 32, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_walk_up_8"]
+atlas = ExtResource("1")
+region = Rect2(256, 0, 32, 24)
+
+[sub_resource type="AtlasTexture" id="Atlas_walk_up_9"]
+atlas = ExtResource("1")
+region = Rect2(288, 0, 32, 24)
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_walk_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_walk_1")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_sit_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_sit_3")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_sit_4")
+}],
+"loop": false,
+"name": &"sit",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_sleep_5")
+}],
+"loop": false,
+"name": &"sleep",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_walk_down_6")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_walk_down_7")
+}],
+"loop": true,
+"name": &"walk_down",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_walk_up_8")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_walk_up_9")
+}],
+"loop": true,
+"name": &"walk_up",
+"speed": 6.0
+}]

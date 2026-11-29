@@ -38,51 +38,25 @@ var pee_mode := false
 var _route: Array[Vector2] = []
 var _naps_left := 0
 
-var _sprite: AnimatedSprite2D
-var _shape: CollisionShape2D
 var _sleep_left := 0.0
 var _z_timer := 0.0
 var _pee_left := 0.0
 var _drop_timer := 0.0
 
+const SCENE := "res://src/Actors/Props/Sheep.tscn"
 
-# Ombre pixel sous le mouton
-class SheepShadow extends Node2D:
-	func _draw() -> void:
-		Ui.draw_pixel_ellipse(self, Vector2(0, -1), 11.0, 2.5, Color(0.03, 0.04, 0.12, 0.38))
+@onready var _sprite: AnimatedSprite2D = $Sprite
+@onready var _shape: CollisionShape2D = $Collision
+
+
+static func create() -> Sheep:
+	return load(SCENE).instantiate()
 
 
 func _ready() -> void:
-	add_child(SheepShadow.new())
-	var sheet: Texture2D = load("res://src/Actors/Props/Sheep/sheep.png")
-	var frames := SpriteFrames.new()
-	frames.remove_animation("default")
-	for anim in [["walk", [0, 1], 6.0, true], ["sit", [2, 3, 4], 6.0, false], ["sleep", [5], 1.0, false],
-			["walk_down", [6, 7], 6.0, true], ["walk_up", [8, 9], 6.0, true]]:
-		frames.add_animation(anim[0])
-		frames.set_animation_speed(anim[0], anim[2])
-		frames.set_animation_loop(anim[0], anim[3])
-		for i in anim[1]:
-			var atlas := AtlasTexture.new()
-			atlas.atlas = sheet
-			atlas.region = Rect2(i * 32, 0, 32, 24)
-			frames.add_frame(anim[0], atlas)
-	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = frames
-	_sprite.offset = Vector2(0, -12)
-	_sprite.material = Ui.actor_outline()
 	_sprite.animation_finished.connect(_on_animation_finished)
-	add_child(_sprite)
-
-	# pas d'obstacle tant qu'il marche
+	# pas d'obstacle tant qu'il marche (collision_layer = 0 dans la scene)
 	collision_layer = 0
-	_shape = CollisionShape2D.new()
-	var rect := RectangleShape2D.new()
-	rect.size = BODY
-	_shape.shape = rect
-	_shape.position = Vector2(0, -BODY.y / 2)
-	add_child(_shape)
-
 	_naps_left = 1 if pee_mode else GlobalGame.SHEEP_NAPS
 	_walk_to(target)
 	modulate.a = 0.0

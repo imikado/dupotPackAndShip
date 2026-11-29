@@ -46,7 +46,7 @@ func _ready() -> void:
 	_add_wall(Rect2(area.position.x - 20, walk_top - 20, 20, area.size.y + 40))
 	_add_wall(Rect2(area.end.x, walk_top - 20, 20, area.size.y + 40))
 
-	_shelf = Shelf.new()
+	_shelf = Shelf.create()
 	_shelf.position = Vector2(area.position.x + 60, area.end.y - 26)
 	_world.add_child(_shelf)
 	_shelf.set_slot(0, GlobalGame.PRODUCTS[0])
@@ -62,7 +62,7 @@ func _ready() -> void:
 	_box_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_box_label.add_theme_color_override("font_color", Ui.COLOR_GOLD)
 
-	_gordon = Gordon.new()
+	_gordon = Gordon.create()
 	_gordon.frozen = true
 	_gordon.position = Vector2(area.get_center().x, area.end.y - 16)
 	_gordon.throw_released.connect(_throw)

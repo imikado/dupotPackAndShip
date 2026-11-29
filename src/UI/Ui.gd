@@ -1,3 +1,4 @@
+@tool
 class_name Ui
 extends RefCounted
 
@@ -161,7 +162,6 @@ static func overlay_panel(parent: Node, title_key: String, width: float) -> VBox
 	overlay.add_child(center)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(width, 0)
-	panel.resized.connect(func(): panel.pivot_offset = panel.size / 2)
 	center.add_child(panel)
 	var column := VBoxContainer.new()
 	column.add_theme_constant_override("separation", 6)
@@ -171,10 +171,19 @@ static func overlay_panel(parent: Node, title_key: String, width: float) -> VBox
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(heading)
 
+	register_overlay(column)
+	return column
+
+
+## Branche un overlay construit dans l'editeur (Overlay > Dim + Center >
+## PanelContainer > VBoxContainer) sur show_overlay / is_overlay_open
+static func register_overlay(column: VBoxContainer) -> void:
+	var panel := column.get_parent() as Control
+	var overlay := panel.get_parent().get_parent() as Control
+	panel.resized.connect(func(): panel.pivot_offset = panel.size / 2)
 	overlay.set_meta("panel", panel)
 	overlay.set_meta("column", column)
 	column.set_meta("overlay", overlay)
-	return column
 
 
 ## Ouverture / fermeture animee d'un overlay_panel ; a l'ouverture, focus sur
@@ -274,14 +283,7 @@ static func add_strip(frames: SpriteFrames, anim: String, path: String, frame_si
 
 
 static func gordon_frames() -> SpriteFrames:
-	var frames := SpriteFrames.new()
-	frames.remove_animation(&"default")
-	var dir := "res://src/Actors/Players/Gordon/"
-	add_strip(frames, "idle", dir + "Player-idle.png", Vector2i(32, 32), 3.0)
-	add_strip(frames, "walk_down", dir + "Player-walking-down.png", Vector2i(32, 32), 10.0)
-	add_strip(frames, "walk_right", dir + "Player-walking-right.png", Vector2i(32, 32), 10.0)
-	add_strip(frames, "walk_up", dir + "Player-walking-up.png", Vector2i(32, 32), 10.0)
-	return frames
+	return load("res://src/Actors/Players/Gordon/gordon_frames.tres")
 
 
 static func product_texture(product: String) -> Texture2D:

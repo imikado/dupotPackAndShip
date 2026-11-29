@@ -13,27 +13,18 @@ const MUZZLE := Vector2(26, -32)
 const SHOT_DELAY := 0.1
 const SMOKE_COLORS := [Color(0.85, 0.86, 0.92), Color(0.62, 0.64, 0.74)]
 
-var _sprite: Sprite2D
+const SCENE := "res://src/Actors/Props/CanonRex.tscn"
+
 var _idle: Texture2D = load("res://src/Actors/Props/CanonRex/canonrex-idle.png")
 var _shoot: Texture2D = load("res://src/Actors/Props/CanonRex/canonrex-shoot.png")
 var _time := 0.0
 var _shooting := false
 
-
-class Shadow extends Node2D:
-	func _draw() -> void:
-		Ui.draw_pixel_ellipse(self, Vector2(4, -1), 16.0, 2.5, Color(0.03, 0.04, 0.12, 0.38))
+@onready var _sprite: Sprite2D = $Sprite
 
 
-func _ready() -> void:
-	add_child(Shadow.new())
-	_sprite = Sprite2D.new()
-	_sprite.texture = _idle
-	_sprite.hframes = 3
-	_sprite.flip_h = true
-	_sprite.offset = Vector2(0, -32)
-	_sprite.material = Ui.actor_outline()
-	add_child(_sprite)
+static func create() -> CanonRex:
+	return load(SCENE).instantiate()
 
 
 func _process(delta: float) -> void:
