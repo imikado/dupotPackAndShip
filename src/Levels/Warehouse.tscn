@@ -456,14 +456,31 @@ text = "0"
 horizontal_alignment = 1
 auto_translate_mode = 2
 
-[node name="ComboLabel" type="Label" parent="Hud/Root"]
-unique_name_in_owner = true
+[node name="StagePanel" type="PanelContainer" parent="Hud/Root"]
 offset_left = 180.0
-offset_top = 36.0
+offset_top = 30.0
 offset_right = 300.0
-offset_bottom = 48.0
-pivot_offset = Vector2(60, 6)
-theme_type_variation = &"Title8"
+offset_bottom = 30.0
+
+[node name="Row" type="HBoxContainer" parent="Hud/Root/StagePanel"]
+layout_mode = 2
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="StageLabel" type="Label" parent="Hud/Root/StagePanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "STAGE_FILL"
+vertical_alignment = 1
+
+[node name="TimerLabel" type="Label" parent="Hud/Root/StagePanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Label16"
+theme_override_colors/font_color = Color(1, 0.839216, 0.360784, 1)
+text = "3:00"
 horizontal_alignment = 1
 auto_translate_mode = 2
 

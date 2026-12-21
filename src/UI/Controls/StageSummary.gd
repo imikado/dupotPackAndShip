@@ -1,0 +1,84 @@
+class_name StageSummary
+extends CanvasLayer
+
+## Bilan anime de fin de stage : fond assombri, panneau titre, une ligne par
+## valeur (CA commandes, CA en colis, CA en camion, CA livre, colis perdus)
+## avec compteurs qui defilent, validation par la touche action ou le bouton
+## CONTINUER (compatible tactile). Le minuteur du jeu est fige tant qu'il
+## est ouvert (Warehouse coupe _playing).
+
+signal confirmed
+
+const COUNT_TIME := 0.6
+const ROW_DELAY := 0.35
+
+var _title_key: String
+var _rows: Array
+var _column: VBoxContainer
+var _value_labels: Array[Label] = []
+var _button: Button
+var _closed := false
+
+
+## rows : [[cle_de_traduction_intitule, valeur_int], ...]
+func _init(title_key: String, rows: Array) -> void:
+	_title_key = title_key
+	_rows = rows
+
+
+func _ready() -> void:
+	layer = 16
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	_column = Ui.overlay_panel(root, _title_key, 230)
+	for row in _rows:
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 8)
+		var caption := Ui.label(row[0], 8, Ui.COLOR_DIM)
+		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		line.add_child(caption)
+		var value := Ui.label("0", 16, Ui.COLOR_GOLD)
+		value.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		line.add_child(value)
+		_column.add_child(line)
+		_value_labels.append(value)
+	_button = Ui.big_button("SUMMARY_CONTINUE")
+	Ui.smooth_button(_button)
+	_button.pressed.connect(confirm)
+	_column.add_child(_button)
+
+
+## Ouvre le panneau et lance le defilement des compteurs
+func open() -> void:
+	Ui.show_overlay(_column, true)
+	for i in _rows.size():
+		var label := _value_labels[i]
+		var target := int(_rows[i][1])
+		var tween := label.create_tween()
+		tween.tween_interval(0.2 + ROW_DELAY * i)
+		tween.tween_method(func(v: int): label.text = str(v), 0, target, COUNT_TIME)
+		if target > 0:
+			tween.parallel().tween_callback(GlobalAudio.play_sfx.bind("score_tick", 0.0, -6.0))
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _closed:
+		return
+	if event.is_action_pressed("action") or event.is_action_pressed("ui_accept"):
+		get_viewport().set_input_as_handled()
+		confirm()
+
+
+func confirm() -> void:
+	if _closed:
+		return
+	_closed = true
+	GlobalAudio.play_sfx("action")
+	Ui.show_overlay(_column, false)
+	confirmed.emit()
+	var tween := create_tween()
+	tween.tween_interval(Ui.FADE_TIME * 2.0)
+	tween.tween_callback(queue_free)

@@ -39,6 +39,8 @@ var carried := ""
 var carried_list: Array[String] = []
 var carry_capacity := 1
 var boost_time := 0.0
+# Sac a dos : temps restant, Gordon porte BACKPACK_CAPACITY produits
+var backpack_time := 0.0
 const BOOST_TINT := Color(1.15, 1.1, 0.9)
 var slippery := false:
 	set(value):
@@ -79,6 +81,8 @@ static func create() -> Gordon:
 
 
 func _ready() -> void:
+	# couche 2 : mouton endormi (on peut le traverser en dash)
+	set_collision_mask_value(2, true)
 	_carry_y = _carry.position.y
 	_sprite.play("idle")
 
@@ -91,6 +95,7 @@ func _physics_process(delta: float) -> void:
 			_start_dash(input)
 	_update_throw(delta)
 	_update_bonuses(delta)
+	set_collision_mask_value(2, _dash_time <= 0.0)
 	var boost := BOOST_FACTOR if boost_time > 0.0 else 1.0
 	var speed := SPEED * boost * (CHARGE_SPEED_FACTOR if _charging else 1.0)
 	_dash_cooldown = max(0.0, _dash_cooldown - delta)
@@ -170,6 +175,10 @@ func _update_wobble(delta: float) -> void:
 
 # Durees des bonus ; traînee doree tant que le cafe agit
 func _update_bonuses(delta: float) -> void:
+	if backpack_time > 0.0:
+		backpack_time = maxf(0.0, backpack_time - delta)
+		if backpack_time == 0.0:
+			carry_capacity = 1
 	if boost_time > 0.0:
 		boost_time = maxf(0.0, boost_time - delta)
 		_boost_trail -= delta
@@ -281,6 +290,25 @@ func take(product: String) -> void:
 	Ui.pop(_carry_top if carried_list.size() > 1 else _carry, 1.6)
 	if carried_list.size() == 1:
 		_start_bob()
+
+
+## Sac a dos : porte 2 produits pendant duration secondes
+func equip_backpack(duration: float) -> void:
+	backpack_time = maxf(backpack_time, duration)
+	carry_capacity = GlobalGame.BACKPACK_CAPACITY
+	Ui.pop(_sprite, 1.3)
+
+
+## Retire un produit precis de la pile (le plus haut s'il y en a deux)
+func drop_product(product: String) -> bool:
+	var index := carried_list.rfind(product)
+	if index == -1:
+		return false
+	carried_list.remove_at(index)
+	_refresh_carry()
+	if carried_list.is_empty() and _carry_tween:
+		_carry_tween.kill()
+	return true
 
 
 ## Retire le produit du dessus

@@ -12,6 +12,7 @@ var _options_button: Button
 var _help_button: Button
 var _sound_button: Button
 var _difficulty_button: Button
+var _step_button: Button
 var _language_button: Button
 var _layout_button: Button
 var _touch_button: Button
@@ -134,6 +135,12 @@ func _build_options() -> void:
 	_difficulty_button.pressed.connect(func(): GlobalGame.next_difficulty(); _refresh_difficulty())
 	_refresh_difficulty()
 
+	# Duree de chaque stage (remplissage, chargement, livraison)
+	_step_button = _option_row("OPTIONS_STEP_TIME")
+	_step_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_step_button.pressed.connect(func(): GlobalGame.next_step_minutes(); _refresh_step())
+	_refresh_step()
+
 	_language_button = _option_row("OPTIONS_LANGUAGE")
 	_language_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_language_button.pressed.connect(func(): GlobalGame.next_language(); _refresh_language())
@@ -185,6 +192,10 @@ func _refresh_difficulty() -> void:
 	_difficulty_button.text = GlobalGame.get_difficulty_name()
 
 
+func _refresh_step() -> void:
+	_step_button.text = tr("OPTIONS_MINUTES") % GlobalGame.step_minutes
+
+
 func _refresh_touch() -> void:
 	_touch_button.text = "OPTIONS_ON" if GlobalInput.is_touch_mode() else "OPTIONS_OFF"
 
@@ -209,8 +220,8 @@ func _build_howto() -> void:
 	grid.add_theme_constant_override("v_separation", 3)
 	column.add_child(grid)
 	var lines := [
-		["box", "HELP_1"], ["combo", "HELP_COMBO"],
-		["camera", "HELP_2"], ["express", "HELP_EXPRESS"],
+		["box", "HELP_1"], ["heart-empty", "HELP_COMBO"],
+		["camera", "HELP_2"], ["box", "HELP_STAGES"],
 		["arrow", "HELP_3"], ["gold", "HELP_GOLD"],
 		["tablet", "HELP_4"], ["fragile", "HELP_FRAGILE"],
 		["usbkey", "HELP_5"], ["coffee", "HELP_POWERUPS"],
@@ -240,18 +251,11 @@ func _build_howto() -> void:
 
 # Icone d'une ligne de l'aide (sprite manquant : case vide)
 func _help_icon(kind: String) -> Control:
-	if kind == "combo":
-		var combo := Ui.label("X2", 8, Ui.COLOR_GOLD)
-		combo.custom_minimum_size = Vector2(24, 16)
-		combo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		combo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		return combo
 	var icon := TextureRect.new()
 	icon.custom_minimum_size = Vector2(24, 16)
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 	var paths := {
 		"box": ["res://src/Actors/Props/Box/box.png", Rect2(0, 2, 24, 22)],
-		"express": ["res://src/Actors/Props/Box/box.png", Rect2(48, 2, 24, 22)],
 		"gold": ["res://src/Actors/Props/Box/box-gold.png", Rect2(0, 2, 24, 22)],
 		"fragile": ["res://src/Actors/Props/Box/fragile.png", Rect2()],
 		"coffee": ["res://src/Actors/Props/PowerUp/powerup-coffee.png", Rect2()],
@@ -306,7 +310,9 @@ func _show_controls() -> void:
 		return
 	_set_menu_focusable(false)
 	_controls = ControlsScreen.new(true)
-	_controls.start_pressed.connect(func(): GlobalTransition.change_scene("res://src/Levels/Warehouse.tscn"))
+	_controls.start_pressed.connect(func():
+		GlobalGame.reset_game()
+		GlobalTransition.change_scene("res://src/Levels/Warehouse.tscn"))
 	_controls.closed.connect(_on_controls_closed)
 	add_child(_controls)
 

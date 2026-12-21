@@ -21,6 +21,9 @@ const BODY := Vector2(24, 8)
 const Z_INTERVAL := 0.9
 # Gordon trop pres de la place : le mouton attend assis avant de se coucher
 const ROOM := 16.0
+# Delai entre deux tentatives pour se coucher, et nombre max de tentatives
+const SLEEP_RETRY := 0.3
+const SLEEP_MAX_TRIES := 16
 # Couloirs verticaux entre les armoires (x), pour changer d'allee
 const CORRIDORS := [140.0, 260.0, 380.0]
 const PEE_TIME := 1.6
@@ -39,6 +42,7 @@ var _route: Array[Vector2] = []
 var _naps_left := 0
 
 var _sleep_left := 0.0
+var _sleep_tries := 0
 var _z_timer := 0.0
 var _pee_left := 0.0
 var _drop_timer := 0.0
@@ -192,11 +196,25 @@ func _try_sleep() -> void:
 	if state != State.SIT:
 		return
 	if gordon and absf(gordon.position.x - position.x) < BODY.x / 2 + ROOM and absf(gordon.position.y - position.y) < ROOM:
-		get_tree().create_timer(0.3, false).timeout.connect(_try_sleep)
+		# Au-dela de SLEEP_MAX_TRIES tentatives (~5 s) le mouton renonce et
+		# part : sans cette limite, un joueur campe pres de la place
+		# l'empecherait de dormir et l'evenement ne se terminerait jamais.
+		_sleep_tries += 1
+		if _sleep_tries >= SLEEP_MAX_TRIES:
+			_sleep_tries = 0
+			_leave()
+			return
+		# Tween lie au noeud (il meurt avec lui) : un timer du SceneTree
+		# survivrait au mouton et rappellerait une instance liberee apres un
+		# changement de scene.
+		var retry := create_tween()
+		retry.tween_interval(SLEEP_RETRY)
+		retry.tween_callback(_try_sleep)
 		return
+	_sleep_tries = 0
 	state = State.SLEEP
 	_sprite.play("sleep")
-	collision_layer = 1
+	collision_layer = 2  # couche 2 : Gordon la traverse en dash
 	_sleep_left = GlobalGame.SHEEP_NAP_TIME
 	_z_timer = 0.3
 

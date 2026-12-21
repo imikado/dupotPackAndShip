@@ -26,14 +26,27 @@ const BOX_HALF_W := 12.0
 # Gordon atteint un carton depuis cette bande au-dessus du tapis
 const BOX_REACH_Y := 196.0
 const BOX_REACH_X := 30.0
+
+# Quai de chargement : bout droit du tapis, les colis complets s'y empilent
+# en attendant d'etre charges dans les vehicules (step 2)
+const DOCK_POS := Vector2(462, BOX_Y + 6.0)
+const DOCK_VISIBLE_MAX := 8
+
+# Etapes d'un cycle (niveau) : remplissage des cartons puis bilans ; le
+# chargement des vehicules (step 2) se deroule dans la scene LoadingDock
+enum Stage { FILL, SUMMARY }
 # Produits poses par terre : portee pour les ramasser, distance de lancer
 const FLOOR_REACH := 16.0
 const THROW_TIME := 0.35
-const RESTOCK_DELAY := 0.5
+const RESTOCK_RETRY := 2.0
 # Allee du milieu, entre les deux rangees d'armoires : le T-Rex du reassort
 const RESTOCK_LANE := 122.0
 # Bonus et flaques : distance a laquelle Gordon les ramasse / y marche
 const POWERUP_REACH := 12.0
+# BUG-06 : les bonus apparaissent loin des moutons (obstacle solide une fois
+# endormis : un bonus dessous serait hors de portee) et loin des flaques
+const POWERUP_SHEEP_AVOID := 28.0
+const POWERUP_PUDDLE_AVOID := 20.0
 # Musique plus rapide quand il ne reste qu'un coeur
 const DANGER_TEMPO := 1.12
 const COLOR_CAN := Color.WHITE
@@ -64,9 +77,20 @@ var _floor_items: Array[FloorItem] = []
 var _restocking := {}
 var _level := 1
 var _playing := false
+# Stage en cours et son minuteur (GlobalGame.get_step_time())
+var _stage := Stage.FILL
+var _stage_time := 0.0
+var _timer_danger := false
+# Colis complets empiles sur le quai, en attente de chargement
+var _dock: Array[Box] = []
 
-# Serie de colis expedies sans en rater un (multiplicateur de points)
-var _combo := 0
+# Serie de colis prepares sans en rater un (coeur offert)
+var _streak := 0
+# Produits lances en vol (produit -> nombre) : comptes comme du stock
+var _in_flight := {}
+var _hint_timer := 0.0
+# Garde-fou de stock : verification periodique du reassort (BUG-01)
+var _stock_timer := 0.0
 # Bonus au sol et evenements d'entrepot
 var _powerups: Array[PowerUp] = []
 var _powerup_timer := GlobalGame.POWERUP_FIRST_DELAY
@@ -86,7 +110,8 @@ var _hearts: Array[TextureRect] = []
 @onready var _score_label: Label = %ScoreLabel
 @onready var _level_label: Label = %LevelLabel
 @onready var _shipped_label: Label = %ShippedLabel
-@onready var _combo_label: Label = %ComboLabel
+@onready var _stage_label: Label = %StageLabel
+@onready var _timer_label: Label = %TimerLabel
 @onready var _bonus_label: Label = %BonusLabel
 @onready var _hint: Label = %Hint
 @onready var _pause_panel: VBoxContainer = %Column
@@ -97,8 +122,7 @@ var _heart_empty: Texture2D = preload("res://src/UI/Hud/heart-empty.png")
 
 
 func _ready() -> void:
-	GlobalGame.reset_game()
-	_level = GlobalGame.get_level()
+	_level = GlobalGame.level
 	# BoxesLayer est sans interpolation physique dans la scene : les cartons
 	# avancent dans _process, au meme rythme que les rouleaux (sinon une
 	# image de retard)
@@ -119,11 +143,28 @@ func _ready() -> void:
 	bob.tween_property(_marker, "offset:y", -2.0, 0.25).set_trans(Tween.TRANS_SINE)
 	bob.tween_property(_marker, "offset:y", 1.0, 0.25).set_trans(Tween.TRANS_SINE)
 
-	_hint.text = GlobalInput.hint_text()
+	_refresh_hint()
+	# BUG-08 : l'aide des touches suit le peripherique utilise (une manette
+	# branchee en cours de partie remplace l'aide clavier)
+	GlobalInput.device_changed.connect(_refresh_hint)
 	_refresh_hud()
 	_setup_pause()
 	GlobalAudio.play_music("level")
+	# Cycle suivant (niveau > 1) : la banniere d'annonce est jouee ici, au
+	# chargement de la scene (elle etait portee par _end_cycle auparavant)
+	if GlobalGame.level > 1:
+		_banner(tr("GAME_LEVEL_N") % GlobalGame.level, GlobalGame.LEVEL_SUBTITLES.get(GlobalGame.level, ""), Ui.COLOR_GOLD)
+	if GlobalGame.level == GlobalGame.HEADPHONES_LEVEL:
+		_introduce_product(GlobalGame.HEADPHONES)
 	_start()
+
+
+# Quitter en cours de partie : la musique reprend son volume et le score est garde
+func _quit_to_menu() -> void:
+	GlobalAudio.duck_music(false)
+	if _playing:
+		GlobalGame.save_score()
+	GlobalTransition.change_scene("res://src/UI/Screens/Menu.tscn")
 
 
 func _setup_pause() -> void:
@@ -132,26 +173,72 @@ func _setup_pause() -> void:
 	for b: Button in [_resume_button, %MenuButton]:
 		Ui.smooth_button(b)
 	_resume_button.pressed.connect(_set_paused.bind(false))
-	%MenuButton.pressed.connect(func(): GlobalTransition.change_scene("res://src/UI/Screens/Menu.tscn"))
+	%MenuButton.pressed.connect(_quit_to_menu)
 	%Version.text = Ui.version_text()
 
 
 # --- deroulement ------------------------------------------------------------------
 
+# Attente liee a la scene : si on la quitte, elle s'arrete avec elle (un
+# create_timer reprendrait dans un script libere et ecrirait une erreur)
+func _wait(seconds: float) -> void:
+	var tween := create_tween()
+	tween.tween_interval(seconds)
+	await tween.finished
+
+
 func _start() -> void:
+	_begin_stage(Stage.FILL)
 	_banner("GAME_START", "GAME_START_SUB", Ui.COLOR_GOLD)
-	await get_tree().create_timer(0.6).timeout
+	await _wait(0.6)
 	_playing = true
 	_event_timer = randf_range(GlobalGame.EVENT_INTERVAL.x, GlobalGame.EVENT_INTERVAL.y)
-	var tween := create_tween()
-	tween.tween_interval(7.0)
-	tween.tween_property(_hint, "modulate:a", 0.0, 0.6)
+
+
+## Debut d'un stage : minuteur remis a la duree reglee dans les OPTIONS ;
+## pour le remplissage, le CA du cycle et les arrivees de commandes repartent
+func _begin_stage(stage: Stage) -> void:
+	_stage = stage
+	_stage_time = GlobalGame.get_step_time()
+	_stage_label.text = "STAGE_FILL"
+	_update_stage_timer()
+	if stage == Stage.FILL:
+		GlobalGame.reset_cycle()
+		_spawn_timer = 2.5
+		_hint.modulate.a = 1.0
+		var tween := create_tween()
+		tween.tween_interval(7.0)
+		tween.tween_property(_hint, "modulate:a", 0.0, 0.6)
+	_refresh_hud()
+
+
+func _update_stage_timer() -> void:
+	var total := maxi(0, int(ceil(_stage_time)))
+	_timer_label.text = "%d:%02d" % [total / 60, total % 60]
+	# Dernieres secondes : le minuteur vire au rouge
+	var danger := total <= 10
+	if danger != _timer_danger:
+		_timer_danger = danger
+		_timer_label.add_theme_color_override("font_color", Ui.COLOR_RED if danger else Ui.COLOR_GOLD)
+		if danger:
+			Ui.pop(_timer_label, 1.4, 0.3)
 
 
 func _process(delta: float) -> void:
 	_move_boxes(delta)
 	if !_playing:
 		_marker.visible = false
+		return
+	if _stage != Stage.FILL:
+		_marker.visible = false
+		return
+
+	# Minuteur du stage : a zero, les cartons incomplets sont perdus et le
+	# bilan du step 1 s'affiche
+	_stage_time -= delta
+	_update_stage_timer()
+	if _stage_time <= 0.0:
+		_end_fill_stage()
 		return
 
 	# Commandes echelonnees (GlobalGame.get_order_delay), s'il reste une
@@ -166,12 +253,29 @@ func _process(delta: float) -> void:
 		else:
 			_spawn_timer = 2.0
 
-	_rush_time = maxf(0.0, _rush_time - delta)
+	# Le coup de feu ne s'use pas pendant que l'horloge gele les minuteurs
+	if _clock_time <= 0.0:
+		_rush_time = maxf(0.0, _rush_time - delta)
 	_clock_time = maxf(0.0, _clock_time - delta)
+	_hint_timer -= delta
+	if _hint_timer <= 0.0:
+		_hint_timer = 0.3
+		_update_shelf_hints()
+	# Garde-fou : si un produit s'est retrouve sans stock sans qu'aucun
+	# evenement ne le remarque (remplacement d'armoire, etc.), le reassort
+	# part quand meme. Bon marche : _check_restock rend la main immediatement
+	# s'il reste du stock ou si un T-Rex est deja en route.
+	_stock_timer -= delta
+	if _stock_timer <= 0.0:
+		_stock_timer = 2.0
+		_periodic_stock_check()
 	# Horloge : minuteurs geles ; rush : ils filent plus vite
 	var speed := 0.0 if _clock_time > 0.0 else (GlobalGame.RUSH_FACTOR if _rush_time > 0.0 else 1.0)
+	# Un seul carton joue le tic sonore (le plus urgent) : fin de la
+	# mitraillette quand plusieurs minuteurs passent sous 4 s (BUG-11)
+	var urgent: Box = _most_urgent_box()
 	for box in _boxes.duplicate():
-		if box.tick(delta, speed):
+		if box.tick(delta, speed, box == urgent):
 			_fail_order(box)
 			if !_playing:
 				return
@@ -218,6 +322,7 @@ func _spawn_order() -> Array:
 			kind = GlobalGame.OrderKind.NORMAL
 	var box := Box.create()
 	box.setup(items, _order_number, kind)
+	GlobalGame.ca_orders += box.ca
 	_launch_box(box)
 	_boxes.append(box)
 	if kind != GlobalGame.OrderKind.NORMAL:
@@ -232,7 +337,7 @@ func _spawn_order() -> Array:
 
 # Annonce d'un carton special, une fois entre sur l'ecran
 func _announce_later(text: String, gold: bool) -> void:
-	await get_tree().create_timer(0.5, false).timeout
+	await _wait(0.5)
 	if !_playing:
 		return
 	_float_text(text, Vector2(SCREEN.x / 2, BELT_Y - 30), Ui.COLOR_GOLD if gold else Ui.COLOR_TEXT)
@@ -275,6 +380,9 @@ func _move_boxes(delta: float) -> void:
 
 # --- interactions -----------------------------------------------------------------
 
+# Cible de l'action. Un carton qui accepte un produit porte passe devant ;
+# sinon l'etagere a portee ; sinon le carton quand meme (refus visible, et on
+# ne pose pas son produit par erreur au bord du tapis)
 func _find_target() -> Object:
 	var feet := _gordon.position
 	# Une main libre : on ramasse d'abord ce qui traine par terre
@@ -282,20 +390,41 @@ func _find_target() -> Object:
 		var item := _floor_item_near(feet)
 		if item:
 			return item
-	if feet.y >= BOX_REACH_Y:
-		var best: Box = null
-		var best_dx := BOX_REACH_X
-		for box in _boxes:
-			var dx: float = abs(box.position.x - feet.x)
-			if box.state == Box.State.WAITING and dx < best_dx:
-				best = box
-				best_dx = dx
-		if best:
-			return best
+	var box: Box = _box_near(feet) if feet.y >= BOX_REACH_Y else null
+	if box and _can_fill(box):
+		return box
 	for shelf in _shelves:
 		if shelf.can_reach(feet):
 			return shelf
-	return null
+	return box
+
+
+# Carton en attente le plus proche (|dx| < BOX_REACH_X), un carton qui accepte
+# un produit porte l'emportant sur un plus proche qui n'en veut pas
+func _box_near(feet: Vector2) -> Box:
+	var best: Box = null
+	var best_dx := BOX_REACH_X
+	var best_fills := false
+	for box in _boxes:
+		var dx: float = abs(box.position.x - feet.x)
+		# Un carton encore en course sur le tapis ne peut pas etre rempli :
+		# son minuteur n'a pas demarre (bonus EXPRESS garanti sinon) (BUG-02)
+		if box.state != Box.State.WAITING or !box.arrived or dx >= BOX_REACH_X:
+			continue
+		var fills := _can_fill(box)
+		if best == null or (fills and !best_fills) or (fills == best_fills and dx < best_dx):
+			best = box
+			best_dx = dx
+			best_fills = fills
+	return best
+
+
+# Gordon porte-t-il un produit que ce carton accepte ?
+func _can_fill(box: Box) -> bool:
+	for product in _gordon.carried_list:
+		if box.accepts(product):
+			return true
+	return false
 
 
 func _floor_item_near(feet: Vector2) -> FloorItem:
@@ -337,7 +466,7 @@ func _can_interact(target: Object) -> bool:
 	if target is FloorItem:
 		return _gordon.can_take()
 	if target is Box:
-		return _gordon.is_carrying() and (target as Box).accepts(_gordon.carried)
+		return _can_fill(target as Box)
 	return false
 
 
@@ -360,11 +489,19 @@ func _use_shelf(shelf: Shelf) -> void:
 		_refuse("GAME_SHELF_BROKEN", tip)
 		shelf.shake()
 		return
-	if !_gordon.is_carrying():
+	var can_take := _gordon.can_take() and shelf.get_full_slot() != -1
+	if can_take or !_gordon.is_carrying():
 		var slot := shelf.get_full_slot()
 		if slot == -1:
-			_refuse("GAME_EMPTY_SHELF", tip)
-			shelf.shake()
+			# BUG-03 : rien a prendre (armoire vide) mais une main est libre
+			# (sac a dos) et un produit compatible est porte : on le range au
+			# lieu de refuser. Mains vides devant armoire vide : refus.
+			var put_slot := shelf.get_slot_for(_gordon.carried) if _gordon.is_carrying() else -1
+			if put_slot == -1:
+				_refuse("GAME_EMPTY_SHELF", tip)
+				shelf.shake()
+				return
+			_put_on_shelf(shelf, put_slot)
 			return
 		var product := shelf.take(slot)
 		_gordon.take(product)
@@ -378,9 +515,14 @@ func _use_shelf(shelf: Shelf) -> void:
 			_refuse("GAME_NO_ROOM", tip)
 			shelf.shake()
 			return
-		shelf.put(slot, _gordon.carried)
-		_gordon.drop()
-		GlobalAudio.play_sfx("action")
+		_put_on_shelf(shelf, slot)
+
+
+# Range le produit porte (dessus de la pile avec le sac a dos) sur l'armoire
+func _put_on_shelf(shelf: Shelf, slot: int) -> void:
+	shelf.put(slot, _gordon.carried)
+	_gordon.drop()
+	GlobalAudio.play_sfx("action")
 
 
 func _use_box(box: Box) -> void:
@@ -389,21 +531,27 @@ func _use_box(box: Box) -> void:
 		_refuse("GAME_NO_PRODUCT", tip)
 		box.reject()
 		return
-	if !box.accepts(_gordon.carried):
+	var product := ""
+	for i in range(_gordon.carried_list.size() - 1, -1, -1):
+		if box.accepts(_gordon.carried_list[i]):
+			product = _gordon.carried_list[i]
+			break
+	if product == "":
 		_refuse("GAME_WRONG_ORDER", tip)
 		box.reject()
 		return
 
-	var product := _gordon.carried
-	_gordon.drop()
+	_gordon.drop_product(product)
 	_fill_box(box, product)
 
 
 func _fill_box(box: Box, product: String) -> void:
 	if box.add(product):
-		_ship_order(box)
+		_complete_box(box)
 	else:
 		GlobalAudio.play_sfx("pickup_key", 0.05, 0.0, 1.3)
+	# Le produit est consomme : plus de stock nulle part, le T-Rex en rapporte
+	_check_restock(product)
 
 
 func _pick_up(item: FloorItem) -> void:
@@ -423,13 +571,48 @@ func _drop_on_floor(pos: Vector2) -> void:
 	_spawn_floor_item(product, pos)
 
 
+# Un produit au sol disparait : s'il etait le dernier, on en rapporte
+func _on_floor_item_expired(item: FloorItem) -> void:
+	_floor_items.erase(item)
+	if _playing:
+		_check_restock(item.product)
+
+
 func _spawn_floor_item(product: String, pos: Vector2) -> void:
 	var item := FloorItem.create(product)
 	item.position = _clamp_to_floor(pos)
+	item.lifetime = GlobalGame.FLOOR_ITEM_LIFETIME
+	item.expired.connect(_on_floor_item_expired.bind(item))
 	_world.add_child(item)
 	_floor_items.append(item)
+	if _floor_items.size() > GlobalGame.FLOOR_ITEM_MAX:
+		_floor_items[0].expire()
 	Ui.pop(item.icon, 1.4)
 	GlobalAudio.play_sfx("action", 0.05, -3.0, 0.8)
+
+
+# Carton qui recoit un produit lance sur ce point du tapis : un carton qui
+# l'accepte au lancer, sinon un carton fragile (le produit s'y brisera)
+func _pick_throw_box(product: String, landing: Vector2) -> Box:
+	if landing.y < BELT_Y - 8.0:
+		return null
+	var best: Box = null
+	var best_dx := BOX_REACH_X
+	var fragile: Box = null
+	var fragile_dx := BOX_REACH_X
+	for box in _boxes:
+		# BUG-02 : pas de depot non plus au lancer dans un carton en transit
+		if !box.arrived:
+			continue
+		var dx: float = abs(box.position.x - landing.x)
+		if box.accepts_throw(product):
+			if dx < best_dx:
+				best = box
+				best_dx = dx
+		elif box.accepts(product) and dx < fragile_dx:
+			fragile = box
+			fragile_dx = dx
+	return best if best else fragile
 
 
 # Lancer devant soi (plus loin si la touche a ete maintenue) : dans un carton
@@ -440,15 +623,8 @@ func _throw(distance: float) -> void:
 	var product := _gordon.carried
 	var start := _gordon.get_carry_position()
 	var landing := _gordon.position + _gordon.facing * distance
-	var catcher: Object = null
+	var catcher: Object = _pick_throw_box(product, landing)
 
-	if landing.y >= BELT_Y - 8.0:
-		var best_dx := BOX_REACH_X
-		for box in _boxes:
-			var dx: float = abs(box.position.x - landing.x)
-			if box.accepts(product) and dx < best_dx:
-				catcher = box
-				best_dx = dx
 	if catcher == null:
 		for shelf in _shelves:
 			if shelf.can_reach(landing) and abs(landing.y - shelf.position.y) < 24.0:
@@ -463,8 +639,12 @@ func _throw(distance: float) -> void:
 	var end := _clamp_to_floor(landing)
 	if catcher is Box:
 		end = (catcher as Box).position + Vector2(0, -8)
+		# Le produit en vol est reserve : un 2e lancer ou un depot a la main
+		# ne peut pas prendre sa place
+		(catcher as Box).reserve(product)
 	elif catcher is Shelf:
 		end = (catcher as Shelf).position + Vector2(0, -24)
+	_in_flight[product] = _in_flight.get(product, 0) + 1
 
 	# Le produit vole en cloche jusqu'a sa destination
 	var flying := Sprite2D.new()
@@ -481,9 +661,18 @@ func _throw(distance: float) -> void:
 	tween.tween_method(arc, 0.0, 1.0, THROW_TIME * (0.7 + 0.3 * distance / Gordon.THROW_MIN))
 	await tween.finished
 	flying.queue_free()
+	_in_flight[product] = maxi(0, _in_flight.get(product, 0) - 1)
+	if catcher != null and !is_instance_valid(catcher):
+		catcher = null
+	if catcher is Box:
+		(catcher as Box).unreserve(product)
 	if !_playing:
 		return
+	_land_thrown(product, catcher, end, landing)
 
+
+# Arrivee d'un produit lance : dans le carton, sur l'etagere, sinon par terre
+func _land_thrown(product: String, catcher: Object, end: Vector2, landing: Vector2) -> void:
 	if catcher is Box and (catcher as Box).accepts(product):
 		var box: Box = catcher
 		# Carton fragile : un produit lance s'y brise
@@ -515,25 +704,68 @@ func _refuse(text: String, pos: Vector2) -> void:
 	_float_text(text, pos, Ui.COLOR_RED)
 
 
-# Quand plus aucune tablette ne porte un produit, le T-Rex en rapporte : il
+# Reste-t-il du stock de ce produit ? Etageres en etat de marche, mais aussi
+# produit porte, par terre ou en vol (il reviendra en jeu)
+func _has_stock(product: String) -> bool:
+	for shelf in _shelves:
+		if !shelf.broken and shelf.count_of(product) > 0:
+			return true
+	if product in _gordon.carried_list:
+		return true
+	for item in _floor_items:
+		if item.product == product:
+			return true
+	return _in_flight.get(product, 0) > 0
+
+
+# Produits encore attendus par les cartons en attente
+func _demanded_products() -> Array:
+	var wanted := []
+	for box in _boxes:
+		if box.state != Box.State.WAITING:
+			continue
+		for item in box.items:
+			if !(item in box.inserted) and !(item in wanted):
+				wanted.append(item)
+	return wanted
+
+
+# Garde-fou periodique (BUG-01) : chaque produit du niveau passe par
+# _check_restock, qui ne fait rien tant qu'il reste du stock quelque part
+func _periodic_stock_check() -> void:
+	for product in GlobalGame.products_for_level(_level):
+		_check_restock(product)
+
+
+# Quand plus aucun stock d'un produit n'existe, le T-Rex en rapporte : il
 # traverse l'allee du milieu et lance les cartons dans des armoires vides prises
 # au hasard (gardees pour ce produit pendant le trajet : Shelf.incoming)
 func _check_restock(product: String) -> void:
-	if _restocking.get(product, false):
+	if _restocking.get(product, false) or _has_stock(product):
 		return
-	for shelf in _shelves:
-		if shelf.count_of(product) > 0:
-			return
 	_restocking[product] = true
-	await get_tree().create_timer(RESTOCK_DELAY, false).timeout
-	if !_playing:
+	await _wait(GlobalGame.get_restock_delay(_level))
+	# du stock a pu revenir pendant l'attente (produit repose, etc.)
+	if !_playing or _has_stock(product):
 		_restocking[product] = false
 		return
-	# armoire -> nombre de cartons
+	var plan := _plan_restock(product)
+	if plan.is_empty():
+		# aucune armoire disponible (pannes, tout est demande) : on reessaie
+		_restocking[product] = false
+		await _wait(RESTOCK_RETRY)
+		if _playing:
+			_check_restock(product)
+		return
+	_send_restock(product, plan)
+
+
+# armoire -> nombre de cartons a livrer ({} : rien a faire pour l'instant)
+func _plan_restock(product: String) -> Dictionary:
 	var plan := {}
 	# Produit a armoire reservee : il revient dans son armoire, remplie
 	for shelf in _shelves:
-		if shelf.reserved == product:
+		if shelf.reserved == product and !shelf.broken:
 			plan[shelf] = shelf.capacity * shelf.slots.size()
 	# Comme au depart : 2 cartons dans une armoire vide du bas, 1 dans une du
 	# haut, au hasard (une armoire ne porte qu'un produit ; rangee pleine :
@@ -551,14 +783,16 @@ func _check_restock(product: String) -> void:
 			var choices: Array[Shelf] = empty_row if !empty_row.is_empty() else empty_any
 			if !choices.is_empty():
 				plan[choices.pick_random()] = part[1]
-	# Plus aucune armoire vide : le produit remplacera le contenu d'une armoire
+	# Plus aucune armoire vide : le produit remplacera le stock d'une armoire que
+	# plus aucun carton en attente ne demande (la moins garnie d'abord)
 	if plan.is_empty():
-		var any := _shelves.filter(func(s: Shelf): return !s.broken and s.allows(product) and s.incoming == "")
-		if any.is_empty():
-			_restocking[product] = false
-			return
-		plan[any.pick_random()] = GlobalGame.STOCK_BOTTOM
-	_send_restock(product, plan)
+		var wanted := _demanded_products()
+		var choices: Array = _shelves.filter(func(s: Shelf):
+			return !s.broken and s.allows(product) and s.incoming == "" and !(s.get_stocked() in wanted))
+		if !choices.is_empty():
+			choices.sort_custom(func(a: Shelf, b: Shelf): return a.count_of(a.get_stocked()) < b.count_of(b.get_stocked()))
+			plan[choices[0]] = GlobalGame.STOCK_BOTTOM
+	return plan
 
 
 # T-Rex de reassort : entre du cote le plus proche des armoires a livrer
@@ -590,17 +824,29 @@ func _send_restock(product: String, plan: Dictionary) -> void:
 # Cartons arrives : ajoutes au stock de l'armoire (une armoire d'un autre
 # produit est videe d'abord)
 func _restock_shelf(shelf: Shelf, product: String, count: int, announce: bool) -> void:
+	# L'armoire est tombee en panne pendant le trajet du T-Rex : on ne la
+	# livre pas (le callback done a deja nettoye Shelf.incoming). Le
+	# garde-fou periodique (_periodic_stock_check) relancera le reassort
+	# une fois l'armoire reparee, si besoin (BUG-09).
+	if shelf.broken:
+		return
 	if shelf.reserved == product:
 		for i in shelf.slots.size():
 			shelf.set_slot(i, product, -1, true)
 	else:
-		if shelf.get_stocked() != product:
+		var old := shelf.get_stocked()
+		if old != product:
 			for i in shelf.slots.size():
 				shelf.set_slot(i, "")
 		var slot := shelf.get_slot_for(product)
 		if slot < 0:
 			return
 		shelf.set_slot(slot, product, mini(shelf.capacity, shelf.counts[slot] + count), true)
+		# Le remplacement vient peut-etre d'effacer le dernier stock d'un
+		# autre produit, sans evenement pour le remarquer : on verifie son
+		# reassort tout de suite (BUG-01)
+		if old != "" and old != product:
+			_check_restock(old)
 	if announce:
 		_float_text("GAME_RESTOCK", shelf.position + Vector2(0, -58), Ui.COLOR_GOLD)
 
@@ -611,41 +857,47 @@ func _fill_reserved(shelf: Shelf, text: String) -> void:
 	_float_text(text, shelf.position + Vector2(0, -58), Ui.COLOR_GOLD)
 
 
-func _ship_order(box: Box) -> void:
-	var express := box.is_express()
+## Carton complet : son chiffre d'affaires est gagne (CA en colis) et il part
+## s'empiler sur le quai de chargement, en attendant le step 2
+func _complete_box(box: Box) -> void:
 	box.ship()
-	var base := box.points()
-	if express:
-		base += GlobalGame.get_express_bonus(base)
-		box.stamp_express()
-		GlobalAudio.play_sfx("level_complete", 0.0, -8.0, 1.5)
-	var previous := GlobalGame.get_combo_multiplier(_combo)
-	_combo += 1
-	var multiplier := GlobalGame.get_combo_multiplier(_combo)
-	var points := base * multiplier
-	GlobalGame.score += points
+	GlobalGame.ca_boxed += box.ca
 	GlobalGame.shipped += 1
+	_streak += 1
 	GlobalAudio.play_sfx("pickup_life")
 	var top := box.global_position + Vector2(0, -34)
 	Ui.confetti(self, top, 24 if box.kind == GlobalGame.OrderKind.GOLD else 16)
-	Ui.rising_text(self, "+%d" % points, top + Vector2(0, -8), Ui.COLOR_GOLD if multiplier > 1 else Ui.COLOR_GREEN)
-	if multiplier > previous:
-		_float_text(tr("GAME_COMBO") % multiplier, Vector2(SCREEN.x / 2, 44), Ui.COLOR_GOLD)
-		GlobalAudio.play_sfx("score_tick", 0.0, 0.0, 1.0 + 0.15 * multiplier)
-	_remove_box_later(box, 0.8 if express else 0.5)
+	Ui.rising_text(self, "+%d" % box.ca, top + Vector2(0, -8), Ui.COLOR_GOLD)
+	_dock_box(box)
+	# Une belle serie sans rater : un coeur apparait s'il en manque un
+	if GlobalGame.is_heart_reward(_streak, GlobalGame.lives):
+		_spawn_powerup("heart", _random_floor_spot())
 	Ui.pop(_score_label, 1.4)
 	_refresh_hud()
 
-	var new_level := GlobalGame.get_level()
-	if new_level != _level:
-		_level_up(new_level)
+
+## Le colis quitte le tapis et rejoint la pile du quai (bout droit du tapis) ;
+## au-dela de DOCK_VISIBLE_MAX, les colis sont comptes mais caches
+func _dock_box(box: Box) -> void:
+	_boxes.erase(box)
+	_box_speed.erase(box)
+	_dock.append(box)
+	var index := _dock.size() - 1
+	if index >= DOCK_VISIBLE_MAX:
+		box.visible = false
+		return
+	box.z_index = index
+	var tween := box.create_tween()
+	tween.tween_property(box, "position", _dock_slot(index), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+
+
+func _dock_slot(i: int) -> Vector2:
+	return DOCK_POS + Vector2(float(i % 2) * 2.0, -4.0 * i)
 
 
 func _fail_order(box: Box) -> void:
 	box.fail()
-	if GlobalGame.get_combo_multiplier(_combo) > 1:
-		_float_text("GAME_COMBO_LOST", Vector2(SCREEN.x / 2, 44), Ui.COLOR_RED)
-	_combo = 0
+	_streak = 0
 	GlobalGame.lives -= 1
 	GlobalAudio.play_sfx("player_hurt")
 	_gordon.hurt_flash()
@@ -679,27 +931,108 @@ func _launch_box(box: Box) -> void:
 
 
 func _remove_box_later(box: Box, delay: float) -> void:
-	await get_tree().create_timer(delay, false).timeout
+	await _wait(delay)
 	_boxes.erase(box)
 	_box_speed.erase(box)
 	box.leave()
 
 
-func _level_up(new_level: int) -> void:
-	_level = new_level
+# --- stages du cycle -----------------------------------------------------------------
+
+## Fin du stage de remplissage : les cartons pas complets sont perdus (sans
+## coeur en moins), les produits au sol sont balayes, puis le bilan s'affiche
+func _end_fill_stage() -> void:
+	_playing = false
+	_stage = Stage.SUMMARY
+	_stage_time = 0.0
+	_update_stage_timer()
+	var lost := 0
+	for box in _boxes.duplicate():
+		if box.state == Box.State.WAITING:
+			lost += 1
+			box.fail()
+			_remove_box_later(box, 0.6)
+	for item in _floor_items.duplicate():
+		item.expire()
+	_floor_items.clear()
+	# Gordon repose ce qu'il porte (les produits retournent au stock) et les
+	# bonus au sol disparaissent : le chargement se fait les mains libres
+	while _gordon.is_carrying():
+		_gordon.drop()
+	_gordon.backpack_time = 0.0
+	_gordon.carry_capacity = 1
+	for powerup in _powerups.duplicate():
+		_powerups.erase(powerup)
+		powerup.queue_free()
+	_show_summary("SUMMARY_TITLE_1", _summary_rows(1, lost), _after_fill_summary)
+
+
+## Lignes du bilan : le CA en entonnoir (commandes -> colis -> camions)
+## et les cartons perdus pendant le stage
+func _summary_rows(step: int, lost := 0) -> Array:
+	var rows: Array = [["SUMMARY_CA_ORDERS", GlobalGame.ca_orders], ["SUMMARY_CA_BOXED", GlobalGame.ca_boxed]]
+	if step >= 2:
+		rows.append(["SUMMARY_CA_TRUCKED", GlobalGame.ca_trucked])
+	if lost > 0:
+		rows.append(["SUMMARY_LOST_BOXES", lost])
+	return rows
+
+
+func _show_summary(title_key: String, rows: Array, on_confirm: Callable) -> void:
+	var summary := StageSummary.new(title_key, rows)
+	summary.confirmed.connect(on_confirm)
+	add_child(summary)
+	summary.open()
+
+
+## Passation vers le step 2 : quai vide, le bilan s'affiche directement
+## (rien a charger) ; sinon on compose d'abord sa flotte (6 emplacements)
+func _after_fill_summary() -> void:
+	if _dock.is_empty():
+		GlobalGame.ca_trucked = 0
+		_show_summary("SUMMARY_TITLE_2", _summary_rows(2, 0), _end_cycle)
+		return
+	var picker := FleetPicker.new()
+	picker.confirmed.connect(_on_fleet_chosen)
+	add_child(picker)
+	picker.open()
+
+
+## Flotte confirmee : les colis du quai sont transferes a GlobalGame
+## (detaches de la scene), puis la main passe a LoadingDock
+func _on_fleet_chosen(fleet: Array[String]) -> void:
+	GlobalGame.fleet = fleet
+	GlobalGame.dock_boxes = _dock.duplicate()
+	for box in _dock:
+		box.get_parent().remove_child(box)
+	_dock = []
+	# En mode test, pas de changement de scene : les tests verifient la passation
+	if GlobalGame.test_mode:
+		return
+	GlobalTransition.change_scene("res://src/Levels/LoadingDock.tscn")
+
+
+## Fin du cycle : le CA charge est compte comme livre tant que la ville
+## n'existe pas (phase 3), puis on passe au cycle suivant (niveau + 1)
+## (quai vide uniquement : sinon la passation se fait vers LoadingDock)
+func _end_cycle() -> void:
+	GlobalGame.ca_delivered += GlobalGame.ca_trucked
+	GlobalGame.score = GlobalGame.ca_delivered
+	GlobalGame.level += 1
+	_level = GlobalGame.level
 	_template_index = 0
-	_spawn_timer = maxf(_spawn_timer, GlobalGame.LEVEL_UP_DELAY)
+	_refresh_hud()
 	GlobalAudio.play_sfx("level_complete")
 	var subtitle: String = GlobalGame.LEVEL_SUBTITLES.get(_level, "")
 	_banner(tr("GAME_LEVEL_N") % _level, subtitle, Ui.COLOR_GOLD)
-	_refresh_hud()
 	if _level == GlobalGame.HEADPHONES_LEVEL:
 		_introduce_product(GlobalGame.HEADPHONES)
+	_start()
 
 
 # Nouveau produit : son armoire reservee s'ouvre et se remplit
 func _introduce_product(product: String) -> void:
-	await get_tree().create_timer(1.2, false).timeout
+	await _wait(1.2)
 	if !_playing:
 		return
 	for shelf in _shelves:
@@ -712,16 +1045,25 @@ func _introduce_product(product: String) -> void:
 func _game_over() -> void:
 	_playing = false
 	_gordon.frozen = true
+	_gordon.slippery = false
 	GlobalAudio.play_jingle("game_over")
 	# Fin de partie : pas d'attente derriere les autres bannieres
 	_banner_queue.clear()
 	_show_banner("GAME_OVER", "", Ui.COLOR_RED, 24)
 	GlobalGame.save_score()
-	await get_tree().create_timer(2.0).timeout
+	await _wait(2.0)
 	GlobalTransition.change_scene("res://src/UI/Screens/GameOver.tscn")
 
 
 # --- feedbacks --------------------------------------------------------------------
+
+# Aide des touches synchronisee avec GlobalInput.hint_text() (BUG-08) ;
+# parametre optionnel car connecte a GlobalInput.device_changed(device)
+func _refresh_hint(_device := -1) -> void:
+	var text := GlobalInput.hint_text()
+	if text != _hint.text:
+		_hint.text = text
+
 
 func _refresh_hud() -> void:
 	_score_label.text = str(GlobalGame.score)
@@ -729,12 +1071,6 @@ func _refresh_hud() -> void:
 	_shipped_label.text = str(GlobalGame.shipped)
 	for i in _hearts.size():
 		_hearts[i].texture = _heart_full if i < GlobalGame.lives else _heart_empty
-	var multiplier := GlobalGame.get_combo_multiplier(_combo)
-	var combo_text := tr("GAME_COMBO") % multiplier if multiplier > 1 else ""
-	if combo_text != _combo_label.text:
-		_combo_label.text = combo_text
-		if combo_text != "":
-			Ui.pop(_combo_label, 1.6, 0.3)
 	# Un seul coeur : la musique s'emballe
 	var danger := GlobalGame.lives == 1
 	if danger != _danger:
@@ -818,6 +1154,15 @@ func _random_floor_spot(margin := 14.0) -> Vector2:
 			var rect := Rect2(shelf.position + Vector2(-Shelf.SIZE.x / 2, -26), Vector2(Shelf.SIZE.x, 30)).grow(margin)
 			if rect.has_point(pos):
 				ok = false
+		# BUG-06 : pas de bonus sous un mouton (le mouton de l'evenement pipi
+		# n'est pas dans _sheep : on iterate tous les Sheep de _world) ni dans
+		# une flaque ; le fallback apres 30 tentatives reste le dernier tirage
+		for child in _world.get_children():
+			if child is Sheep and pos.distance_to((child as Sheep).position) < POWERUP_SHEEP_AVOID:
+				ok = false
+		for puddle in _puddles:
+			if puddle.contains(pos) or pos.distance_to(puddle.position) < POWERUP_PUDDLE_AVOID:
+				ok = false
 		if ok:
 			return pos
 	return pos
@@ -865,17 +1210,32 @@ func _spawn_trex(kind: String) -> void:
 func _collect_powerup(powerup: PowerUp) -> void:
 	_powerups.erase(powerup)
 	var pos := powerup.position + Vector2(0, -28)
+	# BUG-05 : un coeur ramasse a vies pleines est converti en points et
+	# affiche "+N" a la place du texte POWERUP_HEART
+	var heart_as_points := false
 	match powerup.kind:
 		"coffee":
 			_gordon.boost(GlobalGame.COFFEE_TIME)
 		"clock":
 			_clock_time = GlobalGame.CLOCK_TIME
+		"backpack":
+			_gordon.equip_backpack(GlobalGame.BACKPACK_TIME)
 		"heart":
-			GlobalGame.lives = mini(GlobalGame.lives + 1, GlobalGame.START_LIVES)
-			Ui.pop(_hearts[GlobalGame.lives - 1], 1.8, 0.4)
+			if GlobalGame.lives >= GlobalGame.START_LIVES:
+				# Le bonus est converti en CA, module par la difficulte
+				# (scale_points)
+				var bonus := GlobalGame.scale_points(GlobalGame.HEART_BONUS_POINTS)
+				GlobalGame.ca_delivered += bonus
+				GlobalGame.score = GlobalGame.ca_delivered
+				Ui.rising_text(self, "+%d" % bonus, pos, Ui.COLOR_GOLD)
+				heart_as_points = true
+			else:
+				GlobalGame.lives += 1
+				Ui.pop(_hearts[GlobalGame.lives - 1], 1.8, 0.4)
 			_refresh_hud()
 	powerup.collect()
-	_float_text("POWERUP_" + powerup.kind.to_upper(), pos, Ui.COLOR_GOLD)
+	if !heart_as_points:
+		_float_text("POWERUP_" + powerup.kind.to_upper(), pos, Ui.COLOR_GOLD)
 	Ui.confetti(self, pos, 10)
 	GlobalAudio.play_sfx("pickup_life", 0.0, -2.0, 1.25)
 
@@ -885,11 +1245,37 @@ func _update_bonus_hud() -> void:
 	var parts := []
 	if _gordon.boost_time > 0.0:
 		parts.append("%s %d" % [tr("POWERUP_COFFEE"), ceili(_gordon.boost_time)])
+	if _gordon.backpack_time > 0.0:
+		parts.append("%s %d" % [tr("POWERUP_BACKPACK"), ceili(_gordon.backpack_time)])
 	if _clock_time > 0.0:
 		parts.append("%s %d" % [tr("POWERUP_CLOCK"), ceili(_clock_time)])
 	if _rush_time > 0.0:
 		parts.append("%s %d" % [tr("EVENT_RUSH_SHORT"), ceili(_rush_time)])
 	_bonus_label.text = "\n".join(parts)
+
+
+# Carton en attente dont le minuteur a demarre et qu'il reste le moins de
+# temps : c'est lui qui joue le tic sonore (BUG-11) et qui pilote les indices
+func _most_urgent_box() -> Box:
+	var urgent: Box = null
+	for box in _boxes:
+		if box.state == Box.State.WAITING and box.started and (urgent == null or box.time_left < urgent.time_left):
+			urgent = box
+	return urgent
+
+
+# Difficulte facile : les armoires qui portent un produit du carton le plus
+# urgent sont teintees
+func _update_shelf_hints() -> void:
+	var wanted := []
+	if GlobalGame.difficulty == GlobalGame.Difficulty.EASY:
+		var urgent := _most_urgent_box()
+		if urgent:
+			for item in urgent.items:
+				if !(item in urgent.inserted):
+					wanted.append(item)
+	for shelf in _shelves:
+		shelf.set_hint(!shelf.broken and shelf.get_stocked() in wanted)
 
 
 # --- evenements d'entrepot ------------------------------------------------------------
@@ -934,9 +1320,17 @@ func _start_event(event: String) -> void:
 			var shelf: Shelf = candidates.pick_random()
 			shelf.set_broken(true)
 			_repair_later(shelf)
+			# son stock est inutilisable : s'il etait le dernier, on en rapporte
+			var held := shelf.get_stocked()
+			if held != "":
+				_check_restock(held)
 		"rush":
 			_rush_time = GlobalGame.RUSH_TIME
 		"double":
+			# pas la place pour deux cartons : pas d'annonce, on reessaie bientot
+			if GlobalGame.BELT_SLOTS - _boxes.size() < 2:
+				_event_timer = 5.0
+				return
 			for i in 2:
 				if _boxes.size() < GlobalGame.BELT_SLOTS:
 					_spawn_order()
@@ -986,7 +1380,7 @@ func _sheep_spot() -> Vector2:
 
 
 func _repair_later(shelf: Shelf) -> void:
-	await get_tree().create_timer(GlobalGame.BROKEN_SHELF_TIME, false).timeout
+	await _wait(GlobalGame.BROKEN_SHELF_TIME)
 	shelf.set_broken(false)
 	if _playing:
 		_float_text("GAME_SHELF_REPAIRED", shelf.position + Vector2(0, -58), Ui.COLOR_GREEN)

@@ -4,7 +4,7 @@ extends Node2D
 ## Carton de commande sur le tapis roulant (Box.java) : attend un ou
 ## plusieurs produits differents avant la fin de son minuteur, qui ne
 ## demarre qu'une fois le carton arrive a sa place.
-## Cartons speciaux (GlobalGame.OrderKind) : DORE (urgent, plus de points),
+## Cartons speciaux (GlobalGame.OrderKind) : DORE (urgent, CA x3),
 ## FRAGILE (on ne lance rien dedans), GEANT (4 produits).
 
 enum State { WAITING, SHIPPED, FAILED }
@@ -25,7 +25,17 @@ var time_total := 15.0
 var time_left := 15.0
 var state := State.WAITING
 var arrived := false
+# Vrai des la 1re arrivee a sa place : le minuteur ne s'arrete plus ensuite
+# (le carton qui avance d'un cran apres une expedition continue de compter)
+var started := false
+# Produits lances en vol vers ce carton (reserves pour eux)
+var reserved: Array[String] = []
 var kind: int = GlobalGame.OrderKind.NORMAL
+# Chiffre d'affaires de la commande (somme des prix des produits)
+var ca := 0
+# Adresse du client en ville (coordonnees normalisees 0-1, utilisees par la
+# mini-carte au chargement et la livraison du step 3)
+var address := Vector2.ZERO
 
 const SCENE := "res://src/Actors/Props/Box.tscn"
 
@@ -56,6 +66,8 @@ func setup(order_items: Array, order_number: int, order_kind: int = GlobalGame.O
 	kind = order_kind
 	time_total = GlobalGame.get_order_time(items.size(), kind)
 	time_left = time_total
+	ca = GlobalGame.ca_order(items, kind)
+	address = Vector2(randf_range(0.08, 0.92), randf_range(0.08, 0.92))
 
 
 func _ready() -> void:
@@ -104,9 +116,13 @@ func _start_sparkle() -> void:
 
 
 ## Avance le minuteur de delta x speed (0 : gele par l'horloge, 1.5 : rush),
-## retourne true quand il vient d'expirer
-func tick(delta: float, speed := 1.0) -> bool:
-	if state != State.WAITING or !arrived:
+## retourne true quand il vient d'expirer. sound : jouer le tic sonore des
+## dernieres secondes (seul le carton le plus urgent le joue, BUG-11 ; le
+## clignotement visuel reste sur tous les cartons)
+func tick(delta: float, speed := 1.0, sound := true) -> bool:
+	if arrived:
+		started = true
+	if state != State.WAITING or !started:
 		return false
 	if speed <= 0.0:
 		_frozen = true
@@ -126,7 +142,8 @@ func tick(delta: float, speed := 1.0) -> bool:
 		var second := int(ceil(time_left))
 		if second != _last_tick:
 			_last_tick = second
-			GlobalAudio.play_sfx("tick", 0.0, -4.0)
+			if sound:
+				GlobalAudio.play_sfx("tick", 0.0, -4.0)
 			Ui.pop(_bubble, 1.2, 0.2)
 		var period := 0.25 if time_left < 3.0 else 0.5
 		var on := fmod(time_left, period) < period / 2.0
@@ -135,26 +152,26 @@ func tick(delta: float, speed := 1.0) -> bool:
 	return time_left <= 0.0
 
 
-func accepts(product: String) -> bool:
+func accepts(product: String, ignore_reserved := false) -> bool:
+	if !ignore_reserved and product in reserved:
+		return false
 	return state == State.WAITING and product in items and !(product in inserted)
 
 
 ## Un carton FRAGILE n'accepte que les produits poses a la main
-func accepts_throw(product: String) -> bool:
-	return accepts(product) and kind != GlobalGame.OrderKind.FRAGILE
+## Produit en vol vers ce carton : reserve (un 2e lancer ou un depot a la main
+## ne peut plus le prendre)
+func reserve(product: String) -> void:
+	if !(product in reserved):
+		reserved.append(product)
 
 
-func points() -> int:
-	return GlobalGame.get_order_points(items.size(), kind)
+func unreserve(product: String) -> void:
+	reserved.erase(product)
 
 
-## Rempli avant la moitie du temps : bonus EXPRESS
-func is_express() -> bool:
-	return time_left >= time_total * GlobalGame.EXPRESS_RATIO
-
-
-func stamp_express() -> void:
-	Ui.stamp(_body, "GAME_EXPRESS", Vector2(0, -4), Ui.COLOR_RED)
+func accepts_throw(product: String, ignore_reserved := false) -> bool:
+	return accepts(product, ignore_reserved) and kind != GlobalGame.OrderKind.FRAGILE
 
 
 ## Un produit lance s'est brise sur ce carton fragile : eclats de verre

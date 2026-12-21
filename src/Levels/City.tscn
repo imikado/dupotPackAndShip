@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/Levels/City.gd" id="1"]
+[ext_resource type="Script" path="res://src/Levels/Warehouse/PauseListener.gd" id="2"]
+
+[node name="City" type="Node2D"]
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(228, 321)
+process_callback = 0
+
+[node name="Hud" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Root" type="Control" parent="Hud"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PauseListener" type="Node" parent="."]
+unique_name_in_owner = true
+process_mode = 3
+script = ExtResource("2")

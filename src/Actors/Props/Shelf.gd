@@ -39,6 +39,8 @@ var broken := false
 # Produit en route (reassort apporte par le T-Rex) : l'armoire lui est gardee
 var incoming := ""
 var _open := true
+var _hint := false
+const HINT_TINT := Color(1.25, 1.15, 0.75)
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _crates: Array[Sprite2D] = [$Crates1, $Crates2]
@@ -217,6 +219,14 @@ func set_broken(value: bool) -> void:
 		shake()
 	else:
 		flash()
+
+
+## Aide (difficulte facile) : l'armoire qui porte un produit demande est teintee
+func set_hint(value: bool) -> void:
+	if value == _hint:
+		return
+	_hint = value
+	_sprite.modulate = HINT_TINT if value and !broken else Color.WHITE
 
 
 func shake() -> void:

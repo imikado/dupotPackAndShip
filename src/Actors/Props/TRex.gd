@@ -158,4 +158,9 @@ func _deliver(d: Dictionary) -> void:
 		if i == 0:
 			toss.call()
 		else:
-			get_tree().create_timer(0.12 * i, false).timeout.connect(toss)
+			# Tween lie au T-Rex (il meurt avec lui) : un timer du SceneTree
+			# survivrait au noeud et rappellerait une instance liberee apres
+			# un changement de scene.
+			var wait := create_tween()
+			wait.tween_interval(0.12 * i)
+			wait.tween_callback(toss)
