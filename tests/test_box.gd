@@ -31,7 +31,19 @@ func test_setup_copies_items_and_sets_time() -> void:
 func test_gold_box_is_shorter_and_pays_triple() -> void:
 	var box := _make(["camera"], GlobalGame.OrderKind.GOLD)
 	assert_almost(box.time_total, 18.0 * GlobalGame.GOLD_TIME_FACTOR)
-	assert_eq(box.points(), 15)
+	assert_eq(box.ca, 30 * GlobalGame.GOLD_CA_FACTOR)
+
+
+func test_ca_is_the_sum_of_product_prices() -> void:
+	var box := _make(["camera", "usbkey", "tablet"])
+	assert_eq(box.ca, 30 + 10 + 50)
+
+
+func test_address_is_inside_the_city_bounds() -> void:
+	for i in 20:
+		var box := _make(["camera"])
+		assert_between(box.address.x, 0.0, 1.0)
+		assert_between(box.address.y, 0.0, 1.0)
 
 
 func test_accepts_requested_product_once() -> void:
@@ -123,15 +135,6 @@ func test_failed_box_does_not_tick() -> void:
 	box.fail()
 	assert_false(box.tick(1000.0))
 	assert_eq(box.state, Box.State.FAILED)
-
-
-func test_express_needs_half_of_the_time() -> void:
-	var box := _make(["camera"])
-	assert_true(box.is_express())
-	box.time_left = box.time_total * 0.5
-	assert_true(box.is_express())
-	box.time_left = box.time_total * 0.49
-	assert_false(box.is_express())
 
 
 func test_tick_without_sound_still_counts_down() -> void:

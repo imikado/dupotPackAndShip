@@ -25,6 +25,13 @@ func before_each() -> void:
 func after_each() -> void:
 	wh.queue_free()
 	await frames(2)
+	# La passation vers LoadingDock laisse des colis detaches dans
+	# GlobalGame.dock_boxes : on les libere et on coupe le mode test
+	GlobalGame.test_mode = false
+	for box in GlobalGame.dock_boxes:
+		if is_instance_valid(box):
+			box.free()
+	GlobalGame.dock_boxes = []
 
 
 # --- aides ---------------------------------------------------------------------
@@ -475,71 +482,59 @@ func test_plan_ignores_products_already_put_in_the_box() -> void:
 	assert_false(wh._plan_restock("camera").is_empty(), "l'cle USB est deja dans le carton")
 
 
-# --- points, combo, coeurs --------------------------------------------------------------
+# --- CA, quai, coeurs ------------------------------------------------------------------
 
-func _ship_cheap_box() -> void:
+func _complete_camera_box() -> Box:
 	var box := _box(["camera"])
-	box.time_left = 1.0  # pas express : points = 5 x combo
 	wh._fill_box(box, "camera")
+	return box
 
 
-func test_points_follow_difficulty() -> void:
-	for pair in [[D.EASY, 4], [D.NORMAL, 5], [D.HARD, 8]]:
-		GlobalGame.difficulty = pair[0]
-		GlobalGame.reset_game()
-		wh._combo = 0
-		_ship_cheap_box()
-		assert_eq(GlobalGame.score, pair[1], "difficulte %d" % pair[0])
+func test_completing_a_box_earns_its_ca_and_docks_it() -> void:
+	var box := _complete_camera_box()
+	assert_eq(GlobalGame.ca_boxed, 30)
+	assert_eq(box.ca, 30)
+	assert_eq(GlobalGame.shipped, 1)
+	assert_eq(box.state, Box.State.SHIPPED)
+	assert_eq(wh._dock.size(), 1)
+	assert_false(box in wh._boxes, "le colis a quitte le tapis")
 
 
-func test_shipping_restarts_the_combo_clock() -> void:
-	wh._combo_time = 1.0
-	_ship_cheap_box()
-	assert_eq(wh._combo, 1)
-	assert_almost(wh._combo_time, GlobalGame.COMBO_TIMEOUT)
+func test_ca_grows_with_each_completed_box() -> void:
+	_complete_camera_box()
+	_complete_camera_box()
+	assert_eq(GlobalGame.ca_boxed, 60)
+	assert_eq(wh._dock.size(), 2)
 
 
-func test_combo_multiplies_points() -> void:
-	wh._combo = 2
-	_ship_cheap_box()
-	assert_eq(GlobalGame.score, 10, "3e colis d'affilee : x2")
+func test_dock_hides_boxes_beyond_the_visible_cap() -> void:
+	for i in wh.DOCK_VISIBLE_MAX + 2:
+		_complete_camera_box()
+	assert_eq(wh._dock.size(), wh.DOCK_VISIBLE_MAX + 2)
+	var hidden: int = wh._dock.filter(func(b: Box): return !b.visible).size()
+	assert_eq(hidden, 2, "les colis en trop sont comptes mais caches")
 
 
-func test_combo_expires_without_shipping() -> void:
-	wh._combo = 4
-	wh._combo_time = 0.05
-	wh._process(0.1)
-	assert_eq(wh._combo, 0)
-
-
-func test_combo_survives_while_time_remains() -> void:
-	wh._combo = 4
-	wh._combo_time = 5.0
-	wh._process(0.1)
-	assert_eq(wh._combo, 4)
-	assert_almost(wh._combo_time, 4.9)
-
-
-func test_missed_box_costs_a_life_and_the_combo() -> void:
-	wh._combo = 5
+func test_missed_box_costs_a_life_and_the_streak() -> void:
+	wh._streak = 5
 	var box := _box(["camera"])
 	wh._fail_order(box)
 	assert_eq(GlobalGame.lives, GlobalGame.START_LIVES - 1)
-	assert_eq(wh._combo, 0)
+	assert_eq(wh._streak, 0)
 	assert_eq(box.state, Box.State.FAILED)
 
 
 func test_heart_offered_after_a_streak_when_a_life_is_missing() -> void:
 	GlobalGame.lives = 2
-	wh._combo = GlobalGame.HEART_STREAK - 1
-	_ship_cheap_box()
+	wh._streak = GlobalGame.HEART_STREAK - 1
+	_complete_camera_box()
 	assert_eq(wh._powerups.size(), 1)
 	assert_eq(wh._powerups[0].kind, "heart")
 
 
 func test_no_heart_offered_at_full_life() -> void:
-	wh._combo = GlobalGame.HEART_STREAK - 1
-	_ship_cheap_box()
+	wh._streak = GlobalGame.HEART_STREAK - 1
+	_complete_camera_box()
 	assert_eq(wh._powerups.size(), 0)
 
 
@@ -555,23 +550,24 @@ func test_heart_powerup_restores_a_life_up_to_the_max() -> void:
 
 # BUG-05 : un coeur ramasse a vies pleines ne doit pas etre perdu
 
-func test_heart_at_full_lives_is_converted_to_points() -> void:
-	GlobalGame.score = 0
+func test_heart_at_full_lives_is_converted_to_ca() -> void:
+	GlobalGame.ca_delivered = 0
 	assert_eq(GlobalGame.lives, GlobalGame.START_LIVES)
 	wh._spawn_powerup("heart", gordon.position)
 	wh._update_powerups(0.0)
 	assert_eq(GlobalGame.lives, GlobalGame.START_LIVES, "vies inchangees")
-	assert_eq(GlobalGame.score, GlobalGame.scale_points(GlobalGame.HEART_BONUS_POINTS), "coeur converti en points")
+	assert_eq(GlobalGame.ca_delivered, GlobalGame.scale_points(GlobalGame.HEART_BONUS_POINTS), "coeur converti en CA")
+	assert_eq(GlobalGame.score, GlobalGame.ca_delivered)
 	assert_eq(wh._powerups.size(), 0)
 
 
-func test_heart_with_a_missing_life_still_restores_it_without_points() -> void:
+func test_heart_with_a_missing_life_still_restores_it_without_ca() -> void:
 	GlobalGame.lives = GlobalGame.START_LIVES - 1
-	GlobalGame.score = 0
+	GlobalGame.ca_delivered = 0
 	wh._spawn_powerup("heart", gordon.position)
 	wh._update_powerups(0.0)
 	assert_eq(GlobalGame.lives, GlobalGame.START_LIVES)
-	assert_eq(GlobalGame.score, 0, "cas normal : pas de points")
+	assert_eq(GlobalGame.ca_delivered, 0, "cas normal : pas de CA")
 
 
 # --- bonus -------------------------------------------------------------------------------
@@ -751,3 +747,76 @@ func test_headphones_shelf_is_closed_at_start() -> void:
 	for shelf in wh._shelves:
 		if shelf.reserved == GlobalGame.HEADPHONES:
 			assert_eq(shelf.count_of(GlobalGame.HEADPHONES), 0)
+
+
+# --- stages du cycle ---------------------------------------------------------------------
+
+func _last_summary() -> StageSummary:
+	var summaries := wh.get_children().filter(func(n): return n is StageSummary and !n._closed)
+	return null if summaries.is_empty() else summaries[-1]
+
+
+func test_stage_starts_in_fill_with_the_configured_time() -> void:
+	assert_eq(wh._stage, wh.Stage.FILL)
+	assert_true(wh._stage_time <= GlobalGame.get_step_time())
+	assert_true(wh._stage_time > GlobalGame.get_step_time() - 2.0)
+
+
+func test_stage_timer_counts_down_during_fill() -> void:
+	wh._stage_time = 10.0
+	wh._process(1.0)
+	assert_almost(wh._stage_time, 9.0)
+
+
+func test_end_of_fill_fails_remaining_boxes_without_losing_hearts() -> void:
+	var box := _box(["camera"])
+	var lives := GlobalGame.lives
+	wh._stage_time = 0.01
+	wh._process(0.02)
+	assert_eq(box.state, Box.State.FAILED)
+	assert_eq(GlobalGame.lives, lives, "carton incomplet : CA perdu, pas de coeur")
+	assert_eq(wh._stage, wh.Stage.SUMMARY)
+	assert_false(wh._playing)
+	assert_true(_last_summary() != null, "le bilan du step 1 est ouvert")
+
+
+# Passation vers le step 2 : le FleetPicker confirme, les colis du quai sont
+# transferes a GlobalGame.dock_boxes (detaches de la scene) et la main passe
+# a LoadingDock — sans changement de scene en mode test
+func test_summary_confirmed_opens_the_fleet_picker() -> void:
+	GlobalGame.ca_orders = 100
+	GlobalGame.ca_boxed = 60
+	GlobalGame.test_mode = true
+	var scene_before := get_tree().current_scene
+	_complete_camera_box()
+	wh._end_fill_stage()
+	var summary := _last_summary()
+	assert_true(summary != null)
+	summary.confirm()
+	await frames(2)
+	var pickers := wh.get_children().filter(func(n): return n is FleetPicker and !n._closed)
+	assert_eq(pickers.size(), 1, "le choix de flotte s'ouvre avant de charger")
+	var picker: FleetPicker = pickers[0]
+	picker._add("car")
+	picker.confirm()
+	assert_eq(GlobalGame.fleet, ["car"] as Array[String])
+	assert_eq(GlobalGame.dock_boxes.size(), 1, "la passation a transfere le colis")
+	assert_true(wh._dock.is_empty(), "le quai de l'entrepot est vide")
+	assert_eq(get_tree().current_scene, scene_before, "test_mode : pas de changement de scene")
+	assert_true(wh.is_inside_tree())
+
+
+# Quai vide : pas de choix de flotte, le bilan du step 2 s'ouvre directement
+# et sa validation boucle le cycle (niveau suivant)
+func test_empty_dock_confirms_the_cycle_without_the_fleet_picker() -> void:
+	GlobalGame.ca_delivered = 100
+	GlobalGame.ca_trucked = 30
+	wh._end_fill_stage()
+	_last_summary().confirm()
+	assert_eq(wh.get_children().filter(func(n): return n is FleetPicker).size(), 0, "quai vide : rien a charger")
+	var second := _last_summary()
+	assert_true(second != null, "le bilan du step 2 est ouvert")
+	second.confirm()
+	assert_eq(GlobalGame.level, 2)
+	assert_eq(GlobalGame.ca_delivered, 100, "quai vide : ca_trucked remis a zero, rien de livre en plus")
+	assert_eq(GlobalGame.score, GlobalGame.ca_delivered)

@@ -16,6 +16,9 @@ func _ready() -> void:
 		filter = args[0]
 	var saved_difficulty: int = GlobalGame.difficulty
 	GlobalGame.scores_path = TEST_SCORES
+	# Les scenes ne changent pas de niveau en mode test (Warehouse <->
+	# LoadingDock <-> City) : les tests pilotent les fins de stage a la main
+	GlobalGame.test_mode = true
 	# BUG-10 : audio coupe pendant les tests : en headless (driver Dummy), les
 	# playbacks du serveur audio (AudioStreamPlaybackWAV / OggVorbis) fuient a
 	# la sortie meme stoppes ; ils retiennent en plus leurs flux (resources

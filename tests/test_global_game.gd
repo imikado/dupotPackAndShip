@@ -1,33 +1,16 @@
 extends TestCase
 
-## Regles de GlobalGame : niveaux, commandes, temps, points, combo, rythme infini.
+## Regles de GlobalGame : cycles (niveaux), commandes, temps, CA, rythme infini.
 
 const D := GlobalGame.Difficulty
 
 
-func test_level_thresholds_normal() -> void:
-	GlobalGame.difficulty = D.NORMAL
-	for pair in [[0, 1], [2, 1], [3, 2], [7, 2], [8, 3], [15, 4], [24, 5], [36, 6], [500, 6]]:
-		GlobalGame.shipped = pair[0]
-		assert_eq(GlobalGame.get_level(), pair[1], "shipped=%d" % pair[0])
-
-
-func test_level_thresholds_follow_difficulty() -> void:
-	GlobalGame.shipped = 9
-	GlobalGame.difficulty = D.EASY
-	assert_eq(GlobalGame.get_level(), 2)
-	GlobalGame.difficulty = D.NORMAL
-	assert_eq(GlobalGame.get_level(), 3)
-	GlobalGame.difficulty = D.HARD
+func test_level_follows_the_cycle_number() -> void:
+	GlobalGame.level = 1
+	assert_eq(GlobalGame.get_level(), 1)
+	GlobalGame.level = 4
 	assert_eq(GlobalGame.get_level(), 4)
-
-
-func test_thresholds_are_increasing() -> void:
-	for d in GlobalGame.LEVEL_THRESHOLDS:
-		var list: Array = GlobalGame.LEVEL_THRESHOLDS[d]
-		assert_eq(list.size(), GlobalGame.MAX_LEVEL - 1)
-		for i in range(1, list.size()):
-			assert_true(list[i] > list[i - 1], "difficulte %d" % d)
+	GlobalGame.level = 1
 
 
 func test_products_for_level() -> void:
@@ -92,10 +75,20 @@ func test_order_time_follows_difficulty() -> void:
 	assert_almost(normal, 24.0)
 
 
-func test_points() -> void:
-	assert_eq(GlobalGame.get_order_points(1), 5)
-	assert_eq(GlobalGame.get_order_points(3), 15)
-	assert_eq(GlobalGame.get_order_points(2, GlobalGame.OrderKind.GOLD), 30)
+func test_ca_order_is_the_sum_of_product_prices() -> void:
+	assert_eq(GlobalGame.ca_order(["camera"]), GlobalGame.PRODUCT_PRICES[GlobalGame.CAMERA])
+	assert_eq(GlobalGame.ca_order(["camera", "usbkey", "tablet"]), 30 + 10 + 50)
+	assert_eq(GlobalGame.ca_order([]), 0)
+
+
+func test_ca_order_covers_every_product() -> void:
+	for product in GlobalGame.PRODUCTS:
+		assert_true(GlobalGame.PRODUCT_PRICES.has(product), product)
+		assert_true(GlobalGame.ca_order([product]) > 0, product)
+
+
+func test_gold_order_pays_triple_ca() -> void:
+	assert_eq(GlobalGame.ca_order(["camera"], GlobalGame.OrderKind.GOLD), 30 * GlobalGame.GOLD_CA_FACTOR)
 
 
 func test_scale_points_by_difficulty() -> void:
@@ -107,14 +100,28 @@ func test_scale_points_by_difficulty() -> void:
 	assert_eq(GlobalGame.scale_points(20), 30)
 
 
-func test_combo_multiplier() -> void:
-	for pair in [[0, 1], [2, 1], [3, 2], [5, 2], [6, 3], [9, 3], [10, 4], [99, 4]]:
-		assert_eq(GlobalGame.get_combo_multiplier(pair[0]), pair[1], "serie %d" % pair[0])
+func test_step_time_follows_the_setting() -> void:
+	var saved: int = GlobalGame.step_minutes
+	GlobalGame.step_minutes = 3
+	assert_almost(GlobalGame.get_step_time(), 180.0)
+	GlobalGame.step_minutes = 1
+	assert_almost(GlobalGame.get_step_time(), 60.0)
+	GlobalGame.step_minutes = saved
 
 
-func test_express_bonus_is_half_rounded_up() -> void:
-	assert_eq(GlobalGame.get_express_bonus(5), 3)
-	assert_eq(GlobalGame.get_express_bonus(10), 5)
+func test_step_minutes_choices_include_the_default() -> void:
+	assert_true(GlobalGame.DEFAULT_STEP_MINUTES in GlobalGame.STEP_MINUTES_CHOICES)
+
+
+func test_fleet_quarters_capacity_and_fit() -> void:
+	assert_eq(GlobalGame.fleet_quarters(["truck_big", "car", "scooter"]), 7)
+	assert_eq(GlobalGame.fleet_capacity(["truck_med", "scooter"]), 5)
+	assert_eq(GlobalGame.fleet_capacity([]), 0)
+	# 6 emplacements = 24 quarts : 6 gros camions pile, pas un de plus
+	assert_true(GlobalGame.fleet_fits(["truck_big", "truck_big", "truck_big", "truck_big", "truck_big", "truck_big"]))
+	var too_many := ["truck_big", "truck_big", "truck_big", "truck_big", "truck_big", "truck_big", "scooter"]
+	assert_false(GlobalGame.fleet_fits(too_many))
+	assert_true(GlobalGame.fleet_fits(["truck_med", "car", "car", "scooter", "scooter", "scooter"]))
 
 
 func test_order_delay_bounds() -> void:
@@ -152,34 +159,34 @@ func test_order_delay_follows_difficulty() -> void:
 	assert_true(easy > hard)
 
 
-func test_endless_steps_start_after_last_threshold() -> void:
-	GlobalGame.difficulty = D.NORMAL
-	GlobalGame.shipped = 36
+func test_endless_steps_start_after_max_level() -> void:
+	GlobalGame.level = GlobalGame.MAX_LEVEL
 	assert_eq(GlobalGame.get_endless_steps(), 0)
-	GlobalGame.shipped = 46
+	GlobalGame.level = GlobalGame.MAX_LEVEL + 10
 	assert_eq(GlobalGame.get_endless_steps(), 10)
-	GlobalGame.shipped = 0
+	GlobalGame.level = 1
 	assert_eq(GlobalGame.get_endless_steps(), 0)
 
 
 func test_endless_factors_decrease_then_floor() -> void:
-	GlobalGame.difficulty = D.NORMAL
-	GlobalGame.shipped = 36
+	GlobalGame.level = GlobalGame.MAX_LEVEL
 	assert_almost(GlobalGame.get_endless_delay_factor(), 1.0)
 	assert_almost(GlobalGame.get_endless_time_factor(), 1.0)
-	GlobalGame.shipped = 46
+	GlobalGame.level = GlobalGame.MAX_LEVEL + 10
 	assert_almost(GlobalGame.get_endless_delay_factor(), 0.8)
 	assert_almost(GlobalGame.get_endless_time_factor(), 0.9)
-	GlobalGame.shipped = 10000
+	GlobalGame.level = 10000
 	assert_almost(GlobalGame.get_endless_delay_factor(), GlobalGame.ENDLESS_MIN_DELAY)
 	assert_almost(GlobalGame.get_endless_time_factor(), GlobalGame.ENDLESS_MIN_TIME)
+	GlobalGame.level = 1
 
 
 func test_endless_makes_orders_tighter() -> void:
-	GlobalGame.shipped = 36
+	GlobalGame.level = GlobalGame.MAX_LEVEL
 	var before := GlobalGame.get_order_time(2)
-	GlobalGame.shipped = 80
+	GlobalGame.level = GlobalGame.MAX_LEVEL + 44
 	assert_true(GlobalGame.get_order_time(2) < before)
+	GlobalGame.level = 1
 
 
 func test_restock_delay_grows_with_level() -> void:
@@ -220,10 +227,33 @@ func test_reset_game() -> void:
 	GlobalGame.score = 99
 	GlobalGame.shipped = 4
 	GlobalGame.lives = 1
+	GlobalGame.level = 5
+	GlobalGame.ca_orders = 300
+	GlobalGame.ca_boxed = 200
+	GlobalGame.ca_trucked = 150
+	GlobalGame.ca_delivered = 100
 	GlobalGame.reset_game()
 	assert_eq(GlobalGame.score, 0)
 	assert_eq(GlobalGame.shipped, 0)
 	assert_eq(GlobalGame.lives, GlobalGame.START_LIVES)
+	assert_eq(GlobalGame.level, 1)
+	assert_eq(GlobalGame.ca_orders, 0)
+	assert_eq(GlobalGame.ca_boxed, 0)
+	assert_eq(GlobalGame.ca_trucked, 0)
+	assert_eq(GlobalGame.ca_delivered, 0)
+
+
+func test_reset_cycle_keeps_delivered_ca() -> void:
+	GlobalGame.ca_delivered = 500
+	GlobalGame.ca_orders = 300
+	GlobalGame.ca_boxed = 200
+	GlobalGame.ca_trucked = 150
+	GlobalGame.reset_cycle()
+	assert_eq(GlobalGame.ca_orders, 0)
+	assert_eq(GlobalGame.ca_boxed, 0)
+	assert_eq(GlobalGame.ca_trucked, 0)
+	assert_eq(GlobalGame.ca_delivered, 500, "le CA livre est cumule sur la partie")
+	GlobalGame.ca_delivered = 0
 
 
 func test_scores_not_saved_when_zero() -> void:
