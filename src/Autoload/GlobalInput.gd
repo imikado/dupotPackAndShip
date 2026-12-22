@@ -219,8 +219,7 @@ func action_label(action: String, device: int) -> String:
 	return tr("CONTROLS_STICK")
 
 
-## Aide des touches pour le peripherique utilise en dernier
-func hint_text() -> String:
+func _move_label() -> String:
 	var move := tr("CONTROLS_STICK")
 	if last_device == Device.TOUCH:
 		move = tr("CONTROLS_JOYSTICK")
@@ -232,11 +231,25 @@ func hint_text() -> String:
 			names.append(name)
 			short = short and name.length() == 1
 		move = "".join(names) if short else "/".join(names)
+	return move
+
+
+## Aide des touches pour le peripherique utilise en dernier
+func hint_text() -> String:
 	return "%s : %s   %s : %s   %s : %s   %s : %s" % [
-		move, tr("HINT_MOVE"),
+		_move_label(), tr("HINT_MOVE"),
 		action_label("action", last_device), tr("HINT_ACTION"),
 		action_label("dash", last_device), tr("HINT_DASH"),
 		action_label("throw", last_device), tr("HINT_THROW"),
+	]
+
+
+## Aide du step 2 (quai) : ni dash ni lancer, on pousse le transpalette
+func stage2_hint_text() -> String:
+	return "%s : %s   %s : %s   %s" % [
+		_move_label(), tr("HINT_MOVE"),
+		action_label("action", last_device), tr("HINT_ACTION"),
+		tr("HINT_PUSH"),
 	]
 
 

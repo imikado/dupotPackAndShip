@@ -36,6 +36,9 @@ func _ready() -> void:
 	var size := _sprite.texture.get_size()
 	_sprite.position = Vector2(0, -size.y / 2.0)
 	_label.position = Vector2(-24, -size.y - 12)
+	var shadow := get_node_or_null("Shadow") as PixelEllipse
+	if shadow:
+		shadow.radius = Vector2(size.x / 2.0 - 3.0, 3)
 	# Collision : une bande au bas du vehicule, comme les armoires
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(size.x - 6, 14)
@@ -71,10 +74,16 @@ func ca_loaded() -> int:
 	return total
 
 
+## Active ou coupe la collision (coupee pendant l'entree et le depart pour
+## ne pas bloquer Gordon sur le trajet)
+func set_solid(on: bool) -> void:
+	_collision.set_deferred("disabled", !on)
+
+
 ## Vehicule plein : il roule vers l'avant et sort de l'ecran par la droite
 ## (deja en vue de profil)
 func depart_right() -> void:
-	_collision.set_deferred("disabled", true)
+	set_solid(false)
 	_label.visible = false
 	var tween := create_tween()
 	tween.tween_property(self, "position:x", 500.0 + get_width(), 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

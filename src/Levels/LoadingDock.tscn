@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" path="res://src/Actors/Players/Gordon.tscn" id="4"]
 [ext_resource type="Script" path="res://src/Levels/Warehouse/PauseListener.gd" id="5"]
 [ext_resource type="Script" path="res://src/UI/Controls/TouchControls.gd" id="6"]
+[ext_resource type="Texture2D" path="res://src/Levels/Warehouse/arrow.png" id="7"]
 
 [sub_resource type="Gradient" id="Gradient_wall"]
 colors = PackedColorArray(0.02, 0.03, 0.1, 0.45, 0.02, 0.03, 0.1, 0)
@@ -27,6 +28,9 @@ size = Vector2(22, 270)
 
 [sub_resource type="RectangleShape2D" id="Rect_RightSide"]
 size = Vector2(22, 270)
+
+[sub_resource type="RectangleShape2D" id="Rect_RackColumn"]
+size = Vector2(24, 134)
 
 [node name="LoadingDock" type="Node2D"]
 script = ExtResource("1")
@@ -85,10 +89,10 @@ shape = SubResource("Rect_LeftSide")
 position = Vector2(489, 135)
 shape = SubResource("Rect_RightSide")
 
-[node name="BoxesLayer" type="Node2D" parent="."]
-unique_name_in_owner = true
-z_index = 5
-physics_interpolation_mode = 2
+[node name="RackColumn" type="CollisionShape2D" parent="Bounds"]
+position = Vector2(60, 178)
+shape = SubResource("Rect_RackColumn")
+
 
 [node name="World" type="Node2D" parent="."]
 unique_name_in_owner = true
@@ -97,6 +101,12 @@ y_sort_enabled = true
 [node name="Gordon" parent="World" instance=ExtResource("4")]
 unique_name_in_owner = true
 position = Vector2(240, 200)
+
+[node name="Marker" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+visible = false
+z_index = 20
+texture = ExtResource("7")
 
 [node name="Hud" type="CanvasLayer" parent="."]
 layer = 10
@@ -111,17 +121,33 @@ grow_vertical = 2
 mouse_filter = 2
 
 [node name="ScorePanel" type="PanelContainer" parent="Hud/HudRoot"]
-offset_left = 194.0
+offset_left = 110.0
 offset_top = 4.0
-offset_right = 286.0
+offset_right = 362.0
 offset_bottom = 4.0
-custom_minimum_size = Vector2(92, 0)
+custom_minimum_size = Vector2(252, 0)
 
 [node name="Row" type="HBoxContainer" parent="Hud/HudRoot/ScorePanel"]
 layout_mode = 2
-custom_minimum_size = Vector2(80, 0)
-theme_override_constants/separation = 3
+theme_override_constants/separation = 6
 alignment = 1
+
+[node name="StageLabel" type="Label" parent="Hud/HudRoot/ScorePanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "STAGE_LOAD"
+vertical_alignment = 1
+
+[node name="TimerLabel" type="Label" parent="Hud/HudRoot/ScorePanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Label16"
+theme_override_colors/font_color = Color(1, 0.839216, 0.360784, 1)
+text = "3:00"
+horizontal_alignment = 1
+auto_translate_mode = 2
 
 [node name="ScoreLabel" type="Label" parent="Hud/HudRoot/ScorePanel/Row"]
 unique_name_in_owner = true
@@ -132,40 +158,12 @@ text = "0"
 horizontal_alignment = 1
 auto_translate_mode = 2
 
-[node name="StagePanel" type="PanelContainer" parent="Hud/HudRoot"]
-offset_left = 180.0
-offset_top = 30.0
-offset_right = 300.0
-offset_bottom = 30.0
-
-[node name="Row" type="HBoxContainer" parent="Hud/HudRoot/StagePanel"]
-layout_mode = 2
-theme_override_constants/separation = 5
-alignment = 1
-
-[node name="StageLabel" type="Label" parent="Hud/HudRoot/StagePanel/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Label8"
-theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
-text = "STAGE_LOAD"
-vertical_alignment = 1
-
-[node name="TimerLabel" type="Label" parent="Hud/HudRoot/StagePanel/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Label16"
-theme_override_colors/font_color = Color(1, 0.839216, 0.360784, 1)
-text = "3:00"
-horizontal_alignment = 1
-auto_translate_mode = 2
-
 [node name="InfoPanel" type="PanelContainer" parent="Hud/HudRoot"]
-offset_left = 364.0
+offset_left = 384.0
 offset_top = 4.0
 offset_right = 476.0
 offset_bottom = 4.0
-custom_minimum_size = Vector2(112, 0)
+custom_minimum_size = Vector2(92, 0)
 
 [node name="Row" type="HBoxContainer" parent="Hud/HudRoot/InfoPanel"]
 layout_mode = 2

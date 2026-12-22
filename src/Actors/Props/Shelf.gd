@@ -197,7 +197,9 @@ func get_slot_position(index: int) -> Vector2:
 
 
 func get_marker_position() -> Vector2:
-	return position + Vector2(0, -SIZE.y - 6)
+	# La fleche reste sous la bande mur/ombre (0-50) : pour la rangee du haut
+	# elle sinon posée sur le mur
+	return Vector2(position.x, maxf(54.0, position.y - SIZE.y - 6))
 
 
 func flash() -> void:

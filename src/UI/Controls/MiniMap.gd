@@ -75,13 +75,17 @@ func _draw() -> void:
 		var color: Color = mark.color if !mark.done else Color(0.35, 0.38, 0.5)
 		draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), color)
 	for box in boxes:
-		if !is_instance_valid(box):
+		if !is_instance_valid(box) or box == carried:
 			continue
 		var p := _map_pos(box.address)
-		if box == carried and fmod(_blink, 0.6) < 0.3:
+		draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Ui.COLOR_RED)
+	# Colis porte : son adresse clignote en or meme si la file n'est pas
+	# montee sur la carte (jeu sur la memoire) : le joueur repartit ses
+	# colis par vehicule avant la livraison du step 3
+	if carried != null and is_instance_valid(carried):
+		var p := _map_pos(carried.address)
+		if fmod(_blink, 0.6) < 0.3:
 			draw_rect(Rect2(p - Vector2(2, 2), Vector2(5, 5)), Ui.COLOR_GOLD)
-		else:
-			draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Ui.COLOR_RED)
 	if player.x >= 0.0:
 		var p := _map_pos(player)
 		draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color.WHITE)

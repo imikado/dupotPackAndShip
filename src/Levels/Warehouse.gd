@@ -28,9 +28,11 @@ const BOX_REACH_Y := 196.0
 const BOX_REACH_X := 30.0
 
 # Quai de chargement : bout droit du tapis, les colis complets s'y empilent
-# en attendant d'etre charges dans les vehicules (step 2)
-const DOCK_POS := Vector2(462, BOX_Y + 6.0)
+# en attendant d'etre charges dans les vehicules (step 2) ; pas de 16 px
+# vertical pour lire la pile (numeros masques), le reste compte en "+N"
+const DOCK_POS := Vector2(464, 240)
 const DOCK_VISIBLE_MAX := 8
+const DOCK_STEP := 16.0
 
 # Etapes d'un cycle (niveau) : remplissage des cartons puis bilans ; le
 # chargement des vehicules (step 2) se deroule dans la scene LoadingDock
@@ -83,6 +85,7 @@ var _stage_time := 0.0
 var _timer_danger := false
 # Colis complets empiles sur le quai, en attente de chargement
 var _dock: Array[Box] = []
+var _dock_label: Label = null
 
 # Serie de colis prepares sans en rater un (coeur offert)
 var _streak := 0
@@ -188,10 +191,12 @@ func _wait(seconds: float) -> void:
 
 
 func _start() -> void:
+	_gordon.frozen = true
 	_begin_stage(Stage.FILL)
 	_banner("GAME_START", "GAME_START_SUB", Ui.COLOR_GOLD)
 	await _wait(0.6)
 	_playing = true
+	_gordon.frozen = false
 	_event_timer = randf_range(GlobalGame.EVENT_INTERVAL.x, GlobalGame.EVENT_INTERVAL.y)
 
 
@@ -881,18 +886,42 @@ func _complete_box(box: Box) -> void:
 func _dock_box(box: Box) -> void:
 	_boxes.erase(box)
 	_box_speed.erase(box)
+	# La pile va dans le monde (tri en Y) : Gordon marche devant / derriere les colis au lieu d'etre cache par eux
+	_boxes_layer.remove_child(box)
+	_world.add_child(box)
 	_dock.append(box)
+	box.set_number_visible(false)
 	var index := _dock.size() - 1
 	if index >= DOCK_VISIBLE_MAX:
 		box.visible = false
+		_refresh_dock()
 		return
 	box.z_index = index
 	var tween := box.create_tween()
 	tween.tween_property(box, "position", _dock_slot(index), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_refresh_dock()
 
 
 func _dock_slot(i: int) -> Vector2:
-	return DOCK_POS + Vector2(float(i % 2) * 2.0, -4.0 * i)
+	return DOCK_POS + Vector2(float(i % 2) * 2.0, -DOCK_STEP * i)
+
+
+# Label "+N" des colis du quai caches (au-dela de DOCK_VISIBLE_MAX)
+func _refresh_dock() -> void:
+	var extra := _dock.size() - DOCK_VISIBLE_MAX
+	if extra > 0:
+		if _dock_label == null:
+			_dock_label = Ui.label("", 8, Ui.COLOR_DIM)
+			_dock_label.z_index = 30
+			add_child(_dock_label)
+		_dock_label.text = "+%d" % extra
+		_dock_label.reset_size()
+		_dock_label.position = Vector2(
+			clampf(DOCK_POS.x - _dock_label.size.x / 2.0, 2.0, SCREEN.x - _dock_label.size.x - 2.0),
+			DOCK_POS.y - DOCK_VISIBLE_MAX * DOCK_STEP - 12.0)
+		_dock_label.visible = true
+	elif _dock_label != null:
+		_dock_label.visible = false
 
 
 func _fail_order(box: Box) -> void:
@@ -943,6 +972,7 @@ func _remove_box_later(box: Box, delay: float) -> void:
 ## coeur en moins), les produits au sol sont balayes, puis le bilan s'affiche
 func _end_fill_stage() -> void:
 	_playing = false
+	_gordon.frozen = true
 	_stage = Stage.SUMMARY
 	_stage_time = 0.0
 	_update_stage_timer()
@@ -955,16 +985,47 @@ func _end_fill_stage() -> void:
 	for item in _floor_items.duplicate():
 		item.expire()
 	_floor_items.clear()
-	# Gordon repose ce qu'il porte (les produits retournent au stock) et les
-	# bonus au sol disparaissent : le chargement se fait les mains libres
-	while _gordon.is_carrying():
-		_gordon.drop()
+	# Gordon repose ce qu'il porte (les produits retournent sur une etagere
+	# compatible, sinon au sol) et les bonus au sol disparaissent : le chargement
+	# se fait les mains libres
+	for product in _gordon.carried_list.duplicate():
+		_gordon.carried = product
+		var target: Shelf = null
+		for shelf in _shelves:
+			if shelf.broken:
+				continue
+			if shelf.get_slot_for(product) != -1:
+				target = shelf
+				break
+		if target != null:
+			_put_on_shelf(target, target.get_slot_for(product))
+		else:
+			_gordon.drop()
+			_spawn_floor_item(product, _gordon.position)
 	_gordon.backpack_time = 0.0
 	_gordon.carry_capacity = 1
 	for powerup in _powerups.duplicate():
 		_powerups.erase(powerup)
 		powerup.queue_free()
+	_clear_stage_entities()
 	_show_summary("SUMMARY_TITLE_1", _summary_rows(1, lost), _after_fill_summary)
+
+
+## Fin de stage : les vivants (T-Rex de reassort ou de bonus, mouton) et les
+## flaques quittent l'entrepot, les armoires gardees pour un reassort en
+## route sont liberees (le T-Rex libere n'appellera plus ses callbacks)
+func _clear_stage_entities() -> void:
+	for child in _world.get_children():
+		if child is TRex or child is Sheep:
+			child.queue_free()
+	_sheep = null
+	for puddle in _puddles:
+		puddle.queue_free()
+	_puddles = []
+	_gordon.slippery = false
+	_restocking = {}
+	for shelf in _shelves:
+		shelf.incoming = ""
 
 
 ## Lignes du bilan : le CA en entonnoir (commandes -> colis -> camions)
@@ -993,6 +1054,7 @@ func _after_fill_summary() -> void:
 		_show_summary("SUMMARY_TITLE_2", _summary_rows(2, 0), _end_cycle)
 		return
 	var picker := FleetPicker.new()
+	picker.box_count = _dock.size()
 	picker.confirmed.connect(_on_fleet_chosen)
 	add_child(picker)
 	picker.open()
@@ -1006,6 +1068,7 @@ func _on_fleet_chosen(fleet: Array[String]) -> void:
 	for box in _dock:
 		box.get_parent().remove_child(box)
 	_dock = []
+	_refresh_dock()
 	# En mode test, pas de changement de scene : les tests verifient la passation
 	if GlobalGame.test_mode:
 		return
@@ -1148,7 +1211,8 @@ func _shake_camera(strength := 3.0) -> void:
 func _random_floor_spot(margin := 14.0) -> Vector2:
 	var pos := Vector2.ZERO
 	for attempt in 30:
-		pos = Vector2(randf_range(24.0, SCREEN.x - 24.0), randf_range(WALL_H + 22.0, BOX_REACH_Y - 6.0))
+		# pas de bonus sous la pile du quai (x 452-478)
+		pos = Vector2(randf_range(24.0, 440.0), randf_range(WALL_H + 22.0, BOX_REACH_Y - 6.0))
 		var ok := pos.distance_to(_gordon.position) > 48.0
 		for shelf in _shelves:
 			var rect := Rect2(shelf.position + Vector2(-Shelf.SIZE.x / 2, -26), Vector2(Shelf.SIZE.x, 30)).grow(margin)

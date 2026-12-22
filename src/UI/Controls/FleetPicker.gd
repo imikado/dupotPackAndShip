@@ -10,6 +10,8 @@ extends CanvasLayer
 signal confirmed(fleet: Array[String])
 
 var fleet: Array[String] = []
+# Nombre de colis a charger au quai (0 = inconnu) : compare a la capacite
+var box_count := 0
 var _column: VBoxContainer
 var _gauge: Gauge
 var _capacity_label: Label
@@ -68,7 +70,7 @@ func _ready() -> void:
 		_add_buttons[kind] = button
 		var detail := Ui.label("FLEET_INFO", 8, Ui.COLOR_DIM)
 		detail.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		detail.text = tr("FLEET_INFO") % [info.capacity, info.agility]
+		detail.text = tr("FLEET_INFO_ONE" if info.capacity == 1 else "FLEET_INFO") % [info.capacity, info.agility]
 		detail.custom_minimum_size = Vector2(110, 0)
 		row.add_child(detail)
 		_column.add_child(row)
@@ -115,7 +117,13 @@ func _remove() -> void:
 func _refresh() -> void:
 	_gauge.fleet = fleet.duplicate()
 	_gauge.queue_redraw()
-	_capacity_label.text = tr("FLEET_CAPACITY") % GlobalGame.fleet_capacity(fleet)
+	var capacity := GlobalGame.fleet_capacity(fleet)
+	if box_count > 0:
+		_capacity_label.text = tr("FLEET_TO_LOAD") % [box_count, capacity]
+	else:
+		_capacity_label.text = tr("FLEET_CAPACITY") % capacity
+	# Capacite insuffisante : les colis en trop seront perdus au quai
+	_capacity_label.add_theme_color_override("font_color", Ui.COLOR_RED if box_count > 0 and capacity < box_count else Ui.COLOR_DIM)
 	for kind in _add_buttons:
 		var candidate := fleet.duplicate()
 		candidate.append(kind)

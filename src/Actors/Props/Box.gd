@@ -244,6 +244,11 @@ func leave() -> void:
 	tween.chain().tween_callback(queue_free)
 
 
+## Affiche ou masque le numero de commande sous le carton (inutile au step 2)
+func set_number_visible(value: bool) -> void:
+	_number.visible = value
+
+
 ## Bulle cerclee d'or si Gordon peut y poser son produit, de rouge sinon
 func set_highlight(active: bool, can: bool) -> void:
 	if !active:

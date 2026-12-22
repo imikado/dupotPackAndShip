@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" path="res://src/Actors/Props/Box/box.png" id="12"]
 [ext_resource type="Script" path="res://src/Levels/Warehouse/PauseListener.gd" id="13"]
 [ext_resource type="Script" path="res://src/UI/Controls/TouchControls.gd" id="14"]
+[ext_resource type="Script" path="res://src/Levels/Warehouse/DockMark.gd" id="15"]
 
 [sub_resource type="Gradient" id="Gradient_wall"]
 colors = PackedColorArray(0.02, 0.03, 0.1, 0.45, 0.02, 0.03, 0.1, 0)
@@ -328,6 +329,10 @@ texture = ExtResource("5")
 centered = false
 hframes = 5
 
+[node name="DockMark" type="Node2D" parent="."]
+script = ExtResource("15")
+position = Vector2(464, 240)
+
 [node name="BoxesLayer" type="Node2D" parent="."]
 unique_name_in_owner = true
 z_index = 5
@@ -435,39 +440,18 @@ texture = ExtResource("11")
 stretch_mode = 3
 
 [node name="ScorePanel" type="PanelContainer" parent="Hud/Root"]
-offset_left = 194.0
+offset_left = 110.0
 offset_top = 4.0
-offset_right = 286.0
+offset_right = 362.0
 offset_bottom = 4.0
-custom_minimum_size = Vector2(92, 0)
+custom_minimum_size = Vector2(252, 0)
 
 [node name="Row" type="HBoxContainer" parent="Hud/Root/ScorePanel"]
 layout_mode = 2
-custom_minimum_size = Vector2(80, 0)
-theme_override_constants/separation = 3
+theme_override_constants/separation = 6
 alignment = 1
 
-[node name="ScoreLabel" type="Label" parent="Hud/Root/ScorePanel/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Label16"
-theme_override_colors/font_color = Color(1, 0.839216, 0.360784, 1)
-text = "0"
-horizontal_alignment = 1
-auto_translate_mode = 2
-
-[node name="StagePanel" type="PanelContainer" parent="Hud/Root"]
-offset_left = 180.0
-offset_top = 30.0
-offset_right = 300.0
-offset_bottom = 30.0
-
-[node name="Row" type="HBoxContainer" parent="Hud/Root/StagePanel"]
-layout_mode = 2
-theme_override_constants/separation = 5
-alignment = 1
-
-[node name="StageLabel" type="Label" parent="Hud/Root/StagePanel/Row"]
+[node name="StageLabel" type="Label" parent="Hud/Root/ScorePanel/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Label8"
@@ -475,12 +459,21 @@ theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
 text = "STAGE_FILL"
 vertical_alignment = 1
 
-[node name="TimerLabel" type="Label" parent="Hud/Root/StagePanel/Row"]
+[node name="TimerLabel" type="Label" parent="Hud/Root/ScorePanel/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Label16"
 theme_override_colors/font_color = Color(1, 0.839216, 0.360784, 1)
 text = "3:00"
+horizontal_alignment = 1
+auto_translate_mode = 2
+
+[node name="ScoreLabel" type="Label" parent="Hud/Root/ScorePanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Label16"
+theme_override_colors/font_color = Color(1, 0.839216, 0.360784, 1)
+text = "0"
 horizontal_alignment = 1
 auto_translate_mode = 2
 

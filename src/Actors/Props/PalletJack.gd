@@ -19,8 +19,16 @@ static func create() -> PalletJack:
 func add_box(box: Box) -> bool:
 	if boxes.size() >= CAPACITY:
 		return false
+	# Le colis devient enfant du transpalette : il suit ses deplacements et
+	# passe dans le bon ordre de tri en Y (devant le transpalette, entre
+	# Gordon et les vehicules)
+	if box.get_parent() != self:
+		if box.get_parent() != null:
+			box.get_parent().remove_child(box)
+		add_child(box)
 	boxes.append(box)
 	box.visible = true
+	box.position = Vector2.ZERO
 	_refresh_stack()
 	Ui.pop(_sprite, 1.15, 0.2)
 	return true
@@ -49,8 +57,10 @@ func unload_into(vehicle: Vehicle) -> int:
 func _refresh_stack() -> void:
 	for i in boxes.size():
 		boxes[i].position = _stack_slot(i)
+		boxes[i].z_index = i
 
 
-## Place du colis i sur les fourches (petite pile, comme au quai)
+## Place du colis i sur les fourches (coordonnees locales du transpalette) :
+## petit decalage lateral et 9 px visibles par colis pour lire la pile
 func _stack_slot(i: int) -> Vector2:
-	return position + Vector2(float(i % 2) * 2.0, -16.0 - 6.0 * i)
+	return Vector2(float(i) * 3.0 - 3.0, -22.0 - 9.0 * i)

@@ -52,6 +52,8 @@ var _slip_time := 0.0
 var _wobble := 0.0
 var facing := Vector2.DOWN
 var frozen := false
+# Dash coupe au step 2 (quai) : rien a courir entre la file et les camions
+var dash_enabled := true
 
 var _dash_time := 0.0
 var _dash_cooldown := 0.0
@@ -91,7 +93,7 @@ func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
 	if !frozen:
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		if Input.is_action_just_pressed("dash"):
+		if Input.is_action_just_pressed("dash") and dash_enabled:
 			_start_dash(input)
 	_update_throw(delta)
 	_update_bonuses(delta)
