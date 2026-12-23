@@ -45,7 +45,7 @@ func test_boxes_stack_on_the_forks() -> void:
 func test_unload_into_vehicle_transfers_what_fits() -> void:
 	for i in 3:
 		_pallet.add_box(_box())
-	var car := Vehicle.create()
+	var car := Vehicle.create("car")
 	car.setup("car")
 	add_child(car)
 	_nodes.append(car)
@@ -59,7 +59,7 @@ func test_unload_into_vehicle_transfers_what_fits() -> void:
 func test_unload_counts_the_ca_of_the_vehicle() -> void:
 	for i in 3:
 		_pallet.add_box(_box())
-	var truck := Vehicle.create()
+	var truck := Vehicle.create("truck_med")
 	truck.setup("truck_med")
 	add_child(truck)
 	_nodes.append(truck)

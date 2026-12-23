@@ -311,14 +311,14 @@ func _take_head_box() -> void:
 
 # --- colonne de vehicules (droite) ------------------------------------------------------------------
 
-## Texture de profil d'un type de vehicule (sprite gare au quai)
-func _vehicle_texture(kind: String) -> Texture2D:
-	return load("res://src/Actors/Props/Vehicle/vehicle-%s-side.png" % kind)
+## Emprise (largeur, hauteur) d un type de vehicule gare au quai
+func _vehicle_size(kind: String) -> Vector2:
+	return Vehicle.size_of(kind)
 
 
 ## Hauteur du sprite d'un type de vehicule
 func _vehicle_height(kind: String) -> float:
-	return _vehicle_texture(kind).get_size().y
+	return _vehicle_size(kind).y
 
 
 ## Ordonnee du prochain vehicule a garer (pieds de la colonne)
@@ -341,7 +341,7 @@ func _enter_next() -> void:
 		if _pallet_blocks_spot(COLUMN_X, ground, kind):
 			break
 		_queue.pop_front()
-		var vehicle := Vehicle.create()
+		var vehicle := Vehicle.create(kind)
 		vehicle.setup(kind)
 		_world.add_child(vehicle)
 		_parked.append(vehicle)
@@ -349,7 +349,7 @@ func _enter_next() -> void:
 		# Entree en marche arriere : le vehicule recule depuis hors ecran
 		# jusqu'a sa place, cul vers l'allee de chargement ; collision coupee
 		# pendant le trajet pour ne pas bloquer Gordon
-		vehicle.position = Vector2(SCREEN.x + _vehicle_texture(kind).get_size().x / 2.0 + 4.0, ground)
+		vehicle.position = Vector2(SCREEN.x + _vehicle_size(kind).x / 2.0 + 4.0, ground)
 		vehicle.set_solid(false)
 		var tween := vehicle.create_tween()
 		tween.tween_property(vehicle, "position:x", COLUMN_X, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
@@ -361,7 +361,7 @@ func _pallet_blocks_spot(x: float, ground: float, kind: String) -> bool:
 	if _pallet == null:
 		return false
 	var h := _vehicle_height(kind)
-	var w := _vehicle_texture(kind).get_size().x
+	var w := _vehicle_size(kind).x
 	var pallet_rect := Rect2(_pallet.position + Vector2(-12, -20), Vector2(24, 20))
 	var vehicle_rect := Rect2(Vector2(x - w / 2.0, ground - h), Vector2(w, h))
 	return pallet_rect.intersects(vehicle_rect)

@@ -1,9 +1,9 @@
-[gd_resource type="SpriteFrames" load_steps=33 format=3]
+[gd_resource type="SpriteFrames" format=3 uid="uid://c3pvk7qosq4ad"]
 
-[ext_resource type="Texture2D" path="res://src/Actors/Players/Gordon/Player-idle.png" id="1"]
-[ext_resource type="Texture2D" path="res://src/Actors/Players/Gordon/Player-walking-down.png" id="2"]
-[ext_resource type="Texture2D" path="res://src/Actors/Players/Gordon/Player-walking-right.png" id="3"]
-[ext_resource type="Texture2D" path="res://src/Actors/Players/Gordon/Player-walking-up.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://dor1rx52ra57" path="res://src/Actors/Players/Gordon/Player-idle.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://b7syykkeqk5ox" path="res://src/Actors/Players/Gordon/Player-walking-down.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://dy5ushxf1ks5s" path="res://src/Actors/Players/Gordon/Player-walking-right.png" id="3"]
+[ext_resource type="Texture2D" uid="uid://cbnxhksdyrub0" path="res://src/Actors/Players/Gordon/Player-walking-up.png" id="4"]
 
 [sub_resource type="AtlasTexture" id="Atlas_idle_0"]
 atlas = ExtResource("1")
@@ -132,7 +132,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("Atlas_idle_3")
 }],
-"loop": true,
+"loop": 1,
 "name": &"idle",
 "speed": 3.0
 }, {
@@ -161,7 +161,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("Atlas_walk_down_7")
 }],
-"loop": true,
+"loop": 1,
 "name": &"walk_down",
 "speed": 10.0
 }, {
@@ -190,7 +190,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("Atlas_walk_right_7")
 }],
-"loop": true,
+"loop": 1,
 "name": &"walk_right",
 "speed": 10.0
 }, {
@@ -219,7 +219,7 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("Atlas_walk_up_7")
 }],
-"loop": true,
+"loop": 1,
 "name": &"walk_up",
 "speed": 10.0
 }]

@@ -12,7 +12,7 @@ func after_each() -> void:
 
 
 func _make(kind: String) -> Vehicle:
-	var vehicle := Vehicle.create()
+	var vehicle := Vehicle.create(kind)
 	vehicle.setup(kind)
 	add_child(vehicle)
 	_nodes.append(vehicle)

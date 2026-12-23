@@ -11,21 +11,6 @@ base_font = ExtResource("1_qyltp")
 spacing_top = -16
 spacing_bottom = -10
 
-[sub_resource type="FontVariation" id="FontVariation_8"]
-base_font = ExtResource("1_qyltp")
-spacing_top = -6
-spacing_bottom = -3
-
-[sub_resource type="FontVariation" id="FontVariation_16"]
-base_font = ExtResource("1_qyltp")
-spacing_top = -12
-spacing_bottom = -6
-
-[sub_resource type="FontVariation" id="FontVariation_24"]
-base_font = ExtResource("1_qyltp")
-spacing_top = -18
-spacing_bottom = -10
-
 [sub_resource type="StyleBoxTexture" id="StyleBox_disabled"]
 content_margin_left = 6.0
 content_margin_top = 2.0
@@ -79,6 +64,21 @@ texture_margin_left = 3.0
 texture_margin_top = 3.0
 texture_margin_right = 3.0
 texture_margin_bottom = 3.0
+
+[sub_resource type="FontVariation" id="FontVariation_16"]
+base_font = ExtResource("1_qyltp")
+spacing_top = -12
+spacing_bottom = -6
+
+[sub_resource type="FontVariation" id="FontVariation_24"]
+base_font = ExtResource("1_qyltp")
+spacing_top = -18
+spacing_bottom = -10
+
+[sub_resource type="FontVariation" id="FontVariation_8"]
+base_font = ExtResource("1_qyltp")
+spacing_top = -6
+spacing_bottom = -3
 
 [sub_resource type="StyleBoxTexture" id="StyleBox_panel"]
 content_margin_left = 6.0
@@ -174,49 +174,19 @@ Button/styles/focus = SubResource("StyleBox_focus")
 Button/styles/hover = SubResource("StyleBox_hover")
 Button/styles/normal = SubResource("StyleBox_normal")
 Button/styles/pressed = SubResource("StyleBox_pressed")
-Label8/base_type = &"Label"
-Label8/font_sizes/font_size = 8
-Label8/fonts/font = SubResource("FontVariation_8")
-Title8/base_type = &"Label"
-Title8/colors/font_color = Color(1, 0.839216, 0.360784, 1)
-Title8/colors/font_outline_color = Color(0.039, 0.055, 0.165, 1)
-Title8/colors/font_shadow_color = Color(0, 0.129, 0.22, 1)
-Title8/constants/outline_size = 2
-Title8/constants/shadow_offset_x = 1
-Title8/constants/shadow_offset_y = 1
-Title8/constants/shadow_outline_size = 2
-Title8/font_sizes/font_size = 8
-Title8/fonts/font = SubResource("FontVariation_8")
-Label16/base_type = &"Label"
-Label16/font_sizes/font_size = 16
-Label16/fonts/font = SubResource("FontVariation_16")
-Title16/base_type = &"Label"
-Title16/colors/font_color = Color(1, 0.839216, 0.360784, 1)
-Title16/colors/font_outline_color = Color(0.039, 0.055, 0.165, 1)
-Title16/colors/font_shadow_color = Color(0, 0.129, 0.22, 1)
-Title16/constants/outline_size = 4
-Title16/constants/shadow_offset_x = 2
-Title16/constants/shadow_offset_y = 2
-Title16/constants/shadow_outline_size = 4
-Title16/font_sizes/font_size = 16
-Title16/fonts/font = SubResource("FontVariation_16")
-Label24/base_type = &"Label"
-Label24/font_sizes/font_size = 24
-Label24/fonts/font = SubResource("FontVariation_24")
-Title24/base_type = &"Label"
-Title24/colors/font_color = Color(1, 0.839216, 0.360784, 1)
-Title24/colors/font_outline_color = Color(0.039, 0.055, 0.165, 1)
-Title24/colors/font_shadow_color = Color(0, 0.129, 0.22, 1)
-Title24/constants/outline_size = 6
-Title24/constants/shadow_offset_x = 3
-Title24/constants/shadow_offset_y = 3
-Title24/constants/shadow_outline_size = 6
-Title24/font_sizes/font_size = 24
-Title24/fonts/font = SubResource("FontVariation_24")
 Label/colors/font_shadow_color = Color(0, 0, 0.0588235, 1)
 Label/constants/shadow_offset_x = 1
 Label/constants/shadow_offset_y = 1
 Label/constants/shadow_outline_size = 0
+Label16/base_type = &"Label"
+Label16/font_sizes/font_size = 16
+Label16/fonts/font = SubResource("FontVariation_16")
+Label24/base_type = &"Label"
+Label24/font_sizes/font_size = 24
+Label24/fonts/font = SubResource("FontVariation_24")
+Label8/base_type = &"Label"
+Label8/font_sizes/font_size = 8
+Label8/fonts/font = SubResource("FontVariation_8")
 OptionButton/colors/font_color = Color(0.92549, 0.937255, 1, 1)
 OptionButton/colors/font_focus_color = Color(1, 0.839216, 0.360784, 1)
 OptionButton/colors/font_hover_color = Color(1, 1, 1, 1)
@@ -239,6 +209,36 @@ PopupMenu/styles/panel = SubResource("StyleBox_popup")
 ProgressBar/styles/background = SubResource("StyleBoxFlat_ea6eq")
 ProgressBar/styles/fill = SubResource("StyleBoxFlat_l41en")
 ScrollContainer/styles/panel = SubResource("StyleBox_empty")
+Title16/base_type = &"Label"
+Title16/colors/font_color = Color(1, 0.839216, 0.360784, 1)
+Title16/colors/font_outline_color = Color(0.039, 0.055, 0.165, 1)
+Title16/colors/font_shadow_color = Color(0, 0.129, 0.22, 1)
+Title16/constants/outline_size = 4
+Title16/constants/shadow_offset_x = 2
+Title16/constants/shadow_offset_y = 2
+Title16/constants/shadow_outline_size = 4
+Title16/font_sizes/font_size = 16
+Title16/fonts/font = SubResource("FontVariation_16")
+Title24/base_type = &"Label"
+Title24/colors/font_color = Color(1, 0.839216, 0.360784, 1)
+Title24/colors/font_outline_color = Color(0.039, 0.055, 0.165, 1)
+Title24/colors/font_shadow_color = Color(0, 0.129, 0.22, 1)
+Title24/constants/outline_size = 6
+Title24/constants/shadow_offset_x = 3
+Title24/constants/shadow_offset_y = 3
+Title24/constants/shadow_outline_size = 6
+Title24/font_sizes/font_size = 24
+Title24/fonts/font = SubResource("FontVariation_24")
+Title8/base_type = &"Label"
+Title8/colors/font_color = Color(1, 0.839216, 0.360784, 1)
+Title8/colors/font_outline_color = Color(0.039, 0.055, 0.165, 1)
+Title8/colors/font_shadow_color = Color(0, 0.129, 0.22, 1)
+Title8/constants/outline_size = 2
+Title8/constants/shadow_offset_x = 1
+Title8/constants/shadow_offset_y = 1
+Title8/constants/shadow_outline_size = 2
+Title8/font_sizes/font_size = 8
+Title8/fonts/font = SubResource("FontVariation_8")
 VScrollBar/styles/grabber = SubResource("StyleBox_grabber")
 VScrollBar/styles/grabber_highlight = SubResource("StyleBox_grabber_hl")
 VScrollBar/styles/grabber_pressed = SubResource("StyleBox_grabber_hl")

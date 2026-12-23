@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Génère les captures d'écran export/screenshots/*.png (README, itch.io) :
 # une partie pilotée par tools/capture/capture.gd est enregistrée puis les
 # images sont choisies d'après ses repères. Ouvre une fenêtre du jeu (~1 min 30).

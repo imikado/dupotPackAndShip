@@ -68,10 +68,10 @@ const DEFAULT_STEP_MINUTES := 3
 # agility = maniabilite en ville (step 3), speed = vitesse de pointe
 const FLEET_QUARTERS := 24
 const VEHICLES := {
-	"truck_big": {"quarters": 4, "capacity": 6, "agility": 0.7, "speed": 80.0, "color": Color(0.85, 0.3, 0.3), "name": "VEHICLE_TRUCK_BIG"},
-	"truck_med": {"quarters": 4, "capacity": 4, "agility": 1.0, "speed": 95.0, "color": Color(0.35, 0.55, 0.85), "name": "VEHICLE_TRUCK_MED"},
-	"car": {"quarters": 2, "capacity": 2, "agility": 1.4, "speed": 120.0, "color": Color(0.35, 0.75, 0.45), "name": "VEHICLE_CAR"},
-	"scooter": {"quarters": 1, "capacity": 1, "agility": 1.8, "speed": 140.0, "color": Color(1.0, 0.84, 0.36), "name": "VEHICLE_SCOOTER"},
+	"truck_big": {"quarters": 4, "capacity": 6, "agility": 0.7, "speed": 80.0, "sprite_dir": "big_truck", "accel": 45.0, "top_speed": 95.0, "turn": 1.8, "brake": 160.0, "color": Color(0.85, 0.3, 0.3), "name": "VEHICLE_TRUCK_BIG"},
+	"truck_med": {"quarters": 4, "capacity": 4, "agility": 1.0, "speed": 95.0, "sprite_dir": "truck", "accel": 80.0, "top_speed": 95.0, "turn": 2.2, "brake": 200.0, "color": Color(0.35, 0.55, 0.85), "name": "VEHICLE_TRUCK_MED"},
+	"car": {"quarters": 2, "capacity": 2, "agility": 1.4, "speed": 120.0, "sprite_dir": "car", "accel": 120.0, "top_speed": 150.0, "turn": 2.8, "brake": 260.0, "color": Color(0.35, 0.75, 0.45), "name": "VEHICLE_CAR"},
+	"scooter": {"quarters": 1, "capacity": 1, "agility": 1.8, "speed": 140.0, "sprite_dir": "scooter", "accel": 200.0, "top_speed": 80.0, "turn": 3.4, "brake": 300.0, "color": Color(1.0, 0.84, 0.36), "name": "VEHICLE_SCOOTER"},
 }
 # Ordre d'affichage du choix de flotte (du plus gros au plus petit)
 const VEHICLE_ORDER := ["truck_big", "truck_med", "car", "scooter"]

@@ -6,7 +6,17 @@ extends StaticBody2D
 ## a la main ou au transpalette. Capacite (colis) et agilite (conduite en
 ## ville, step 3) selon le type (GlobalGame.VEHICLES).
 
-const SCENE := "res://src/Actors/Props/Vehicle.tscn"
+# Une scene par type de vehicule (sprites de profil animes)
+const SCENES := {
+	"car": "res://src/Actors/Props/Car.tscn",
+	"truck_big": "res://src/Actors/Props/BigTruck.tscn",
+	"truck_med": "res://src/Actors/Props/Truck.tscn",
+	"scooter": "res://src/Actors/Props/Scooter.tscn",
+}
+static var _sizes := {}
+
+# Emprise du vehicule (px du jeu), reglee dans chaque scene
+@export var body_size := Vector2.ZERO
 
 var kind := "truck_med"
 var capacity := 4
@@ -14,13 +24,22 @@ var agility := 1.0
 # Colis charges (invisibles, a l'interieur du vehicule)
 var loaded: Array[Box] = []
 
-@onready var _sprite: Sprite2D = $Sprite
+@onready var _sprite: Node2D = $Sprite
 @onready var _collision: CollisionShape2D = $Collision
 @onready var _label: Label = $LoadLabel
 
 
-static func create() -> Vehicle:
-	return load(SCENE).instantiate()
+static func create(vehicle_kind := "car") -> Vehicle:
+	return load(SCENES[vehicle_kind]).instantiate()
+
+
+## Taille (largeur, hauteur) d un type de vehicule, sans le garer
+static func size_of(vehicle_kind: String) -> Vector2:
+	if !_sizes.has(vehicle_kind):
+		var scene: Vehicle = load(SCENES[vehicle_kind]).instantiate()
+		_sizes[vehicle_kind] = scene.body_size
+		scene.free()
+	return _sizes[vehicle_kind]
 
 
 ## A appeler avant add_child : choisit le sprite et les caracteristiques
@@ -32,23 +51,12 @@ func setup(vehicle_kind: String) -> void:
 
 
 func _ready() -> void:
-	_sprite.texture = load("res://src/Actors/Props/Vehicle/vehicle-%s-side.png" % kind)
-	var size := _sprite.texture.get_size()
-	_sprite.position = Vector2(0, -size.y / 2.0)
-	_label.position = Vector2(-24, -size.y - 12)
-	var shadow := get_node_or_null("Shadow") as PixelEllipse
-	if shadow:
-		shadow.radius = Vector2(size.x / 2.0 - 3.0, 3)
-	# Collision : une bande au bas du vehicule, comme les armoires
-	var rect := RectangleShape2D.new()
-	rect.size = Vector2(size.x - 6, 14)
-	_collision.shape = rect
-	_collision.position = Vector2(0, -7)
+	_label.position = Vector2(-24, -body_size.y - 12)
 	_refresh_label()
 
 
 func get_width() -> float:
-	return _sprite.texture.get_size().x
+	return body_size.x
 
 
 func is_full() -> bool:

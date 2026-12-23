@@ -1,0 +1,219 @@
+class_name DriveOrderPicker
+extends CanvasLayer
+
+## Ordre de passage des vehicules, avant le chrono du step 3. A gauche la
+## liste (action : prendre / poser, haut-bas : deplacer ; glisser-deposer a
+## la souris ou au doigt), a droite la carte de tous les clients aux couleurs
+## des vehicules, puis DEMARRER.
+
+signal order_confirmed(order: Array[int])
+
+const VISIBLE_ROWS := 5
+const ROW_SIZE := Vector2(230, 25)
+
+# A remplir avant l'ajout a l'arbre : {kind, count, ca} par vehicule
+var vehicles: Array[Dictionary] = []
+var marks: Array[Dictionary] = []
+var grid: Array[float] = []
+var depot := Vector2.ZERO
+
+var order: Array[int] = []
+# Ligne visee ; order.size() = le bouton DEMARRER
+var cursor := 0
+var held := false
+var _first := 0
+var _dragging := false
+var _rows: Array[Row] = []
+var _column: VBoxContainer
+var _start_button: Button
+var _closed := false
+
+
+class Row extends Control:
+	var picker: DriveOrderPicker
+	var slot := 0
+	var _title: Label
+	var _detail: Label
+
+	func _init() -> void:
+		custom_minimum_size = ROW_SIZE
+		_title = _label(Vector2(56, 1))
+		_detail = _label(Vector2(56, 13))
+
+	func _label(at: Vector2) -> Label:
+		var l := Ui.label("", 8, Ui.COLOR_TEXT)
+		l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.position = at
+		add_child(l)
+		return l
+
+	func index() -> int:
+		return picker._first + slot
+
+	func refresh() -> void:
+		var i := index()
+		visible = i < picker.order.size()
+		if !visible:
+			return
+		var v: Dictionary = picker.vehicles[picker.order[i]]
+		_title.text = "%d. %s" % [i + 1, tr(GlobalGame.VEHICLES[v.kind].name)]
+		_detail.text = "%s  CA %d" % [tr("CITY_PARCELS") % v.count, v.ca]
+		_detail.add_theme_color_override("font_color", Ui.COLOR_DIM)
+		queue_redraw()
+
+	func _draw() -> void:
+		var i := index()
+		if i >= picker.order.size():
+			return
+		var info: Dictionary = GlobalGame.VEHICLES[picker.vehicles[picker.order[i]].kind]
+		var active := i == picker.cursor
+		draw_rect(Rect2(Vector2.ZERO, ROW_SIZE), Color(0.2, 0.24, 0.42) if active else Color(0.08, 0.1, 0.22))
+		if active:
+			draw_rect(Rect2(Vector2.ZERO, ROW_SIZE), Ui.COLOR_GOLD if picker.held else Ui.COLOR_TEXT, false, 1.0)
+		draw_rect(Rect2(1, 1, 3, ROW_SIZE.y - 2), info.color)
+		var texture := CityVehicle.texture_of(picker.vehicles[picker.order[i]].kind)
+		draw_set_transform(Vector2(30, 12), PI / 2, Vector2.ONE)
+		draw_texture(texture, -(texture.get_size() / 2).floor())
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# Mini-barres : acceleration (haut), vitesse de pointe (bas)
+		_bar(Vector2(180, 6), info.accel / 200.0, Ui.COLOR_GREEN)
+		_bar(Vector2(180, 14), info.top_speed / 150.0, Ui.COLOR_GOLD)
+
+	func _bar(at: Vector2, ratio: float, color: Color) -> void:
+		draw_rect(Rect2(at, Vector2(44, 3)), Color(0.03, 0.05, 0.14))
+		draw_rect(Rect2(at, Vector2(roundf(44.0 * ratio), 3)), color)
+
+	func _gui_input(event: InputEvent) -> void:
+		picker.row_input(self, event)
+
+
+func _ready() -> void:
+	layer = 16
+	for i in vehicles.size():
+		order.append(i)
+	cursor = order.size()
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(root)
+	_column = Ui.overlay_panel(root, "CITY_ORDER_TITLE", 420)
+
+	var body := HBoxContainer.new()
+	body.add_theme_constant_override("separation", 8)
+	_column.add_child(body)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 2)
+	list.custom_minimum_size = Vector2(ROW_SIZE.x, VISIBLE_ROWS * (ROW_SIZE.y + 2))
+	body.add_child(list)
+	for slot in VISIBLE_ROWS:
+		var row := Row.new()
+		row.picker = self
+		row.slot = slot
+		list.add_child(row)
+		_rows.append(row)
+	var map := MiniMap.new()
+	map.map_size = Vector2(150, 118)
+	map.grid = grid
+	map.depot = depot
+	map.marks = marks
+	body.add_child(map)
+
+	var help := Ui.label("CITY_ORDER_HELP", 8, Ui.COLOR_DIM)
+	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_column.add_child(help)
+	_start_button = Ui.big_button("CITY_START")
+	_start_button.pressed.connect(confirm)
+	_column.add_child(_start_button)
+	_refresh()
+
+
+func open() -> void:
+	Ui.show_overlay(_column, true)
+	_refresh()
+
+
+## Haut / bas : deplace le curseur, ou le vehicule pris
+func move(step: int) -> void:
+	var last := order.size() - 1 if held else order.size()
+	var target := clampi(cursor + step, 0, last)
+	if target == cursor:
+		return
+	if held:
+		_swap(cursor, target)
+	cursor = target
+	GlobalAudio.play_sfx("pickup_key", 0.05)
+	_refresh()
+
+
+## Action : prend / pose le vehicule vise, ou demarre
+func activate() -> void:
+	if cursor >= order.size():
+		confirm()
+		return
+	held = !held
+	GlobalAudio.play_sfx("action", 0.0, -4.0)
+	_refresh()
+
+
+func _swap(a: int, b: int) -> void:
+	var tmp := order[a]
+	order[a] = order[b]
+	order[b] = tmp
+
+
+func _refresh() -> void:
+	if cursor < order.size():
+		_first = clampi(_first, maxi(0, cursor - VISIBLE_ROWS + 1), cursor)
+	for row in _rows:
+		row.refresh()
+	if !_start_button.is_inside_tree():
+		return
+	if cursor >= order.size():
+		_start_button.grab_focus()
+	else:
+		_start_button.release_focus()
+
+
+## Glisser-deposer (le tactile est emule en souris par le moteur)
+func row_input(row: Row, event: InputEvent) -> void:
+	if _closed:
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging = event.pressed
+		held = event.pressed
+		if event.pressed:
+			cursor = row.index()
+		_refresh()
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		move(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+	elif event is InputEventMouseMotion and _dragging:
+		var y: float = row.position.y + event.position.y
+		var target := _first + floori(y / (ROW_SIZE.y + 2))
+		while target != cursor and target >= 0 and target < order.size():
+			move(signi(target - cursor))
+
+
+func _input(event: InputEvent) -> void:
+	if _closed or event is InputEventMouse or event is InputEventScreenTouch:
+		return
+	var up := event.is_action_pressed("move_up") or event.is_action_pressed("ui_up")
+	var down := event.is_action_pressed("move_down") or event.is_action_pressed("ui_down")
+	if up or down:
+		move(-1 if up else 1)
+	elif event.is_action_pressed("action") or event.is_action_pressed("ui_accept"):
+		activate()
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+
+func confirm() -> void:
+	if _closed:
+		return
+	_closed = true
+	GlobalAudio.play_sfx("action")
+	Ui.show_overlay(_column, false)
+	order_confirmed.emit(order.duplicate())
+	var tween := create_tween()
+	tween.tween_interval(Ui.FADE_TIME * 2.0)
+	tween.tween_callback(queue_free)

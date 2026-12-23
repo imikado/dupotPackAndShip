@@ -199,9 +199,11 @@ func test_end_of_stage_loses_remaining_boxes_and_opens_the_step_2_summary() -> v
 	assert_true(summary != null, "le bilan du step 2 est ouvert")
 	assert_eq(summary._title_key, "SUMMARY_TITLE_2")
 	summary.confirm()
-	assert_eq(GlobalGame.level, 2)
-	assert_eq(GlobalGame.ca_delivered, ca, "le CA charge compte comme livre")
-	assert_eq(GlobalGame.score, GlobalGame.ca_delivered)
+	# Le CA charge part en ville (step 3) : c'est City qui compte la livraison
+	# et fait passer au niveau suivant
+	assert_eq(GlobalGame.level, 1, "le niveau avance apres la livraison en ville")
+	assert_eq(GlobalGame.ca_delivered, 0, "le CA n'est livre qu'en ville")
+	assert_eq(GlobalGame.delivery_fleet.size(), 1, "le vehicule plein part en ville")
 	await get_tree().create_timer(0.4).timeout
 	assert_eq(get_tree().current_scene, scene_before, "test_mode : pas de changement de scene")
 	assert_true(dock.is_inside_tree())

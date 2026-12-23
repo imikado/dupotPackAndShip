@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://xax6ouv1ksoc"]
+
+[ext_resource type="Script" uid="uid://b6mldgxr18dhg" path="res://src/Actors/Props/Vehicle.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://pokyeg4l3c6b" path="res://src/Actors/Props/Vehicle/scooter/scooter_idle_right.png" id="3"]
+
+[sub_resource type="AtlasTexture" id="Frame0"]
+atlas = ExtResource("3")
+region = Rect2(0, 0, 150, 150)
+
+[sub_resource type="AtlasTexture" id="Frame1"]
+atlas = ExtResource("3")
+region = Rect2(150, 0, 150, 150)
+
+[sub_resource type="AtlasTexture" id="Frame2"]
+atlas = ExtResource("3")
+region = Rect2(300, 0, 150, 150)
+
+[sub_resource type="SpriteFrames" id="Frames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Frame0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame1")
+}, {
+"duration": 1.0,
+"texture": SubResource("Frame2")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 6.0
+}]
+
+[sub_resource type="RectangleShape2D" id="Shape_base"]
+size = Vector2(61, 14)
+
+[node name="Scooter" type="StaticBody2D" unique_id=180631488]
+script = ExtResource("1")
+body_size = Vector2(59, 35)
+
+[node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=944910118]
+position = Vector2(-24, -33)
+sprite_frames = SubResource("Frames")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="LoadLabel" type="Label" parent="." unique_id=1751376800]
+auto_translate_mode = 2
+offset_left = -24.0
+offset_top = -54.0
+offset_right = 24.0
+offset_bottom = -42.0
+theme_type_variation = &"Label8"
+text = "0/4"
+horizontal_alignment = 1
+
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=1344986489]
+position = Vector2(0.5, -7)
+shape = SubResource("Shape_base")

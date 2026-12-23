@@ -2,77 +2,61 @@ class_name MiniMap
 extends Control
 
 ## Mini-carte de la ville : mini representation de la grille de rues avec
-## l'entrepot (carre or). Step 2 : un point rouge par colis restant a
-## charger, le colis porte clignote en or. Step 3 : repere par client
-## (couleur de son vehicule, grise une fois livre), itineraire GPS en or,
-## position du joueur en blanc. Cliquable / tactile pour choisir une
-## destination (signal pressed_at, coordonnees normalisees 0-1).
-
-signal pressed_at(norm: Vector2)
+## le depot (carre or). Step 2 : le colis porte clignote en or. Step 3 : un
+## repere par client (clignotant si `blink`, eteint une fois livre) et la
+## position du joueur en blanc avec son cap. Aucun itineraire : au joueur
+## de choisir son chemin.
 
 const SIZE := Vector2(92, 62)
-# Marge interieure du cadre : les adresses sont mappees dans SIZE - 2*INSET
+# Marge interieure du cadre : les adresses sont mappees dans map_size - 2*INSET
 const INSET := 4.0
 const WAREHOUSE_POS := Vector2(0.05, 0.95)
 const ROAD := Color(0.16, 0.2, 0.34)
 const BG := Color(0.03, 0.05, 0.14, 0.85)
+const DONE := Color(0.27, 0.29, 0.38)
 
+# Reglables avant l'ajout a l'arbre : taille, rues (abscisses normalisees,
+# les memes en x et en y) et position du depot
+var map_size := SIZE
+var grid: Array[float] = [0.25, 0.5, 0.75]
+var depot := WAREHOUSE_POS
 # Step 2 : colis a charger
 var boxes: Array[Box] = []
 var carried: Box = null
-# Step 3 : clients {pos: Vector2 normalise, color: Color, done: bool}
+# Step 3 : clients {pos: Vector2 normalise, color: Color, done: bool, blink: bool}
 var marks: Array[Dictionary] = []
-# Step 3 : itineraire GPS (points normalises) et position du joueur
-var route: Array[Vector2] = []
+# Step 3 : position du joueur et cap (radians)
 var player := Vector2(-1, -1)
+var heading := 0.0
 
 var _blink := 0.0
 
 
 func _ready() -> void:
-	custom_minimum_size = SIZE
-	size = SIZE
+	custom_minimum_size = map_size
+	size = map_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func _process(_delta: float) -> void:
-	_blink += get_process_delta_time()
+func _process(delta: float) -> void:
+	_blink += delta
 	if carried != null or player.x >= 0.0:
 		queue_redraw()
 
 
-func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		pressed_at.emit(address_at(event.position))
-	elif event is InputEventScreenTouch and event.pressed:
-		pressed_at.emit(address_at(event.position))
-
-
-## Adresse (0-1) sous un pixel de la carte : l'inverse de _map_pos, pour que
-## le clic tombe sur le batiment dessine et non a cote
-func address_at(pixel: Vector2) -> Vector2:
-	return (pixel - Vector2(INSET, INSET)) / (SIZE - Vector2(INSET * 2.0, INSET * 2.0))
-
-
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, SIZE), BG)
-	for i in range(1, 4):
-		var x := float(SIZE.x) * i / 4.0
-		draw_rect(Rect2(Vector2(x - 1, 2), Vector2(2, SIZE.y - 4)), ROAD)
-		var y := float(SIZE.y) * i / 4.0
-		draw_rect(Rect2(Vector2(2, y - 1), Vector2(SIZE.x - 4, 2)), ROAD)
-	draw_rect(Rect2(_map_pos(WAREHOUSE_POS) - Vector2(2, 2), Vector2(5, 5)), Ui.COLOR_GOLD)
-	# Itineraire GPS : segments axes par axes (la grille est orthogonale)
-	for i in range(route.size() - 1):
-		var a := _map_pos(route[i])
-		var b := _map_pos(route[i + 1])
-		if abs(a.x - b.x) < 0.5:
-			draw_rect(Rect2(Vector2(a.x - 1, minf(a.y, b.y)), Vector2(2, absf(a.y - b.y) + 1)), Ui.COLOR_GOLD)
-		else:
-			draw_rect(Rect2(Vector2(minf(a.x, b.x), a.y - 1), Vector2(absf(a.x - b.x) + 1, 2)), Ui.COLOR_GOLD)
+	draw_rect(Rect2(Vector2.ZERO, map_size), BG)
+	for line in grid:
+		var p := _map_pos(Vector2(line, line)).round()
+		draw_rect(Rect2(Vector2(p.x - 1, 2), Vector2(2, map_size.y - 4)), ROAD)
+		draw_rect(Rect2(Vector2(2, p.y - 1), Vector2(map_size.x - 4, 2)), ROAD)
+	draw_rect(Rect2(_map_pos(depot) - Vector2(2, 2), Vector2(5, 5)), Ui.COLOR_GOLD)
+	var on := fmod(_blink, 0.6) < 0.4
 	for mark in marks:
 		var p := _map_pos(mark.pos)
-		var color: Color = mark.color if !mark.done else Color(0.35, 0.38, 0.5)
+		var color: Color = DONE if mark.done else mark.color
+		if !mark.done and mark.get("blink", false) and !on:
+			color = color.darkened(0.55)
 		draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), color)
 	for box in boxes:
 		if !is_instance_valid(box) or box == carried:
@@ -80,8 +64,7 @@ func _draw() -> void:
 		var p := _map_pos(box.address)
 		draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Ui.COLOR_RED)
 	# Colis porte : son adresse clignote en or meme si la file n'est pas
-	# montee sur la carte (jeu sur la memoire) : le joueur repartit ses
-	# colis par vehicule avant la livraison du step 3
+	# montee sur la carte (jeu sur la memoire)
 	if carried != null and is_instance_valid(carried):
 		var p := _map_pos(carried.address)
 		if fmod(_blink, 0.6) < 0.3:
@@ -89,8 +72,10 @@ func _draw() -> void:
 	if player.x >= 0.0:
 		var p := _map_pos(player)
 		draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 3)), Color.WHITE)
-	draw_rect(Rect2(Vector2.ZERO, SIZE), Ui.COLOR_OUTLINE, false, 1.0)
+		var nose := (p + Vector2.from_angle(heading) * 3.0).round()
+		draw_rect(Rect2(nose, Vector2(1, 1)), Color.WHITE)
+	draw_rect(Rect2(Vector2.ZERO, map_size), Ui.COLOR_OUTLINE, false, 1.0)
 
 
 func _map_pos(address: Vector2) -> Vector2:
-	return Vector2(INSET + address.x * (SIZE.x - INSET * 2.0), INSET + address.y * (SIZE.y - INSET * 2.0))
+	return Vector2(INSET, INSET) + address * (map_size - Vector2(INSET * 2.0, INSET * 2.0))
