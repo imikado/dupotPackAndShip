@@ -10,8 +10,13 @@ signal order_confirmed(order: Array[int])
 
 const VISIBLE_ROWS := 5
 const ROW_SIZE := Vector2(230, 25)
+# Le stick doit revenir sous ce seuil avant un nouveau pas
+const STICK_RELEASE := 0.3
+# Clients des autres vehicules, quand une ligne est visee
+const MARK_DIMMED := Color(0.32, 0.34, 0.42)
 
-# A remplir avant l'ajout a l'arbre : {kind, count, ca} par vehicule
+# A remplir avant l'ajout a l'arbre : {kind, count, ca} par vehicule, et un
+# repere {pos, color, done, vehicle} par client
 var vehicles: Array[Dictionary] = []
 var marks: Array[Dictionary] = []
 var grid: Array[float] = []
@@ -24,9 +29,12 @@ var held := false
 var _first := 0
 var _dragging := false
 var _rows: Array[Row] = []
+var _map: MiniMap
 var _column: VBoxContainer
 var _start_button: Button
 var _closed := false
+# Sens de la poussee du stick deja comptee (-1 haut, 1 bas, 0 centre)
+var _stick := 0
 
 
 class Row extends Control:
@@ -73,8 +81,9 @@ class Row extends Control:
 			draw_rect(Rect2(Vector2.ZERO, ROW_SIZE), Ui.COLOR_GOLD if picker.held else Ui.COLOR_TEXT, false, 1.0)
 		draw_rect(Rect2(1, 1, 3, ROW_SIZE.y - 2), info.color)
 		var texture := CityVehicle.texture_of(picker.vehicles[picker.order[i]].kind)
-		draw_set_transform(Vector2(30, 12), PI / 2, Vector2.ONE)
-		draw_texture(texture, -(texture.get_size() / 2).floor())
+		var region := CityVehicle.region_of(picker.vehicles[picker.order[i]].kind)
+		draw_set_transform(Vector2(30, 12), PI / 2, Vector2.ONE * CityVehicle.SPRITE_SCALE)
+		draw_texture_rect_region(texture, Rect2(-region.size / 2, region.size), region)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# Mini-barres : acceleration (haut), vitesse de pointe (bas)
 		_bar(Vector2(180, 6), info.accel / 200.0, Ui.COLOR_GREEN)
@@ -100,6 +109,7 @@ func _ready() -> void:
 
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 8)
+	body.alignment = BoxContainer.ALIGNMENT_CENTER
 	_column.add_child(body)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 2)
@@ -111,12 +121,11 @@ func _ready() -> void:
 		row.slot = slot
 		list.add_child(row)
 		_rows.append(row)
-	var map := MiniMap.new()
-	map.map_size = Vector2(150, 118)
-	map.grid = grid
-	map.depot = depot
-	map.marks = marks
-	body.add_child(map)
+	_map = MiniMap.new()
+	_map.map_size = Vector2(118, 118)
+	_map.grid = grid
+	_map.depot = depot
+	body.add_child(_map)
 
 	var help := Ui.label("CITY_ORDER_HELP", 8, Ui.COLOR_DIM)
 	help.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -166,12 +175,26 @@ func _refresh() -> void:
 		_first = clampi(_first, maxi(0, cursor - VISIBLE_ROWS + 1), cursor)
 	for row in _rows:
 		row.refresh()
+	_refresh_map()
 	if !_start_button.is_inside_tree():
 		return
 	if cursor >= order.size():
 		_start_button.grab_focus()
 	else:
 		_start_button.release_focus()
+
+
+## Ligne visee : ses clients clignotent, les autres sont grises
+func _refresh_map() -> void:
+	var aimed := order[cursor] if cursor < order.size() else -1
+	_map.marks.assign(marks.map(func(m):
+		var mark: Dictionary = m.duplicate()
+		if aimed >= 0:
+			mark.blink = mark.vehicle == aimed
+			if !mark.blink:
+				mark.color = MARK_DIMMED
+		return mark))
+	_map.queue_redraw()
 
 
 ## Glisser-deposer (le tactile est emule en souris par le moteur)
@@ -196,10 +219,21 @@ func row_input(row: Row, event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if _closed or event is InputEventMouse or event is InputEventScreenTouch:
 		return
+	if event is InputEventJoypadMotion and event.axis == JOY_AXIS_LEFT_Y \
+			and absf(event.axis_value) < STICK_RELEASE:
+		_stick = 0
 	var up := event.is_action_pressed("move_up") or event.is_action_pressed("ui_up")
 	var down := event.is_action_pressed("move_down") or event.is_action_pressed("ui_down")
 	if up or down:
-		move(-1 if up else 1)
+		var step := -1 if up else 1
+		# Le stick envoie un evenement a chaque variation : un seul pas par
+		# poussee (l'evenement reste consomme pour ne pas deplacer le focus)
+		if event is InputEventJoypadMotion:
+			if _stick != step:
+				_stick = step
+				move(step)
+		else:
+			move(step)
 	elif event.is_action_pressed("action") or event.is_action_pressed("ui_accept"):
 		activate()
 	else:

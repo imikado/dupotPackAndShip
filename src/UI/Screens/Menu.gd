@@ -19,6 +19,7 @@ var _touch_button: Button
 var _keys_label: Label
 var _controls: ControlsScreen
 var _howto: VBoxContainer
+var _debug_row: HBoxContainer
 var _options: VBoxContainer
 
 
@@ -28,6 +29,8 @@ func _ready() -> void:
 	_build_buttons()
 	_build_options()
 	_build_howto()
+	if GlobalGame.debug_mode:
+		_build_debug()
 
 	Ui.version_label(self)
 
@@ -124,6 +127,29 @@ func _build_buttons() -> void:
 		var quit := Ui.big_button("MENU_QUIT")
 		quit.pressed.connect(get_tree().quit)
 		_column.add_child(quit)
+
+
+# --- debug (DEBUG=1) --------------------------------------------------------------
+
+# Raccourcis vers les steps 2 et 3, sous le titre (textes non traduits)
+func _build_debug() -> void:
+	_debug_row = HBoxContainer.new()
+	_debug_row.add_theme_constant_override("separation", 6)
+	_debug_row.position = Vector2(92, 196)
+	add_child(_debug_row)
+	_debug_button("STAGE 2", GlobalGame.debug_start_dock, "res://src/Levels/LoadingDock.tscn")
+	_debug_button("STAGE 3", GlobalGame.debug_start_city, "res://src/Levels/City.tscn")
+
+
+func _debug_button(text: String, prepare: Callable, scene: String) -> void:
+	var button := Ui.big_button(text)
+	button.pressed.connect(func():
+		# Un seul appui : un second preparerait une autre partie pendant le fondu
+		for child in _debug_row.get_children():
+			(child as Button).disabled = true
+		prepare.call()
+		GlobalTransition.change_scene(scene))
+	_debug_row.add_child(button)
 
 
 # --- options --------------------------------------------------------------------
@@ -299,7 +325,10 @@ func _show_panel(show: bool, which: String) -> void:
 
 
 func _set_menu_focusable(enabled: bool) -> void:
-	for child in _column.get_children():
+	var buttons := _column.get_children()
+	if _debug_row:
+		buttons += _debug_row.get_children()
+	for child in buttons:
 		(child as Button).focus_mode = Control.FOCUS_ALL if enabled else Control.FOCUS_NONE
 
 

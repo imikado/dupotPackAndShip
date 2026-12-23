@@ -59,3 +59,19 @@ func test_confirm_emits_the_chosen_fleet() -> void:
 	_picker.confirmed.connect(func(fleet: Array[String]): got.assign(fleet))
 	_picker.confirm()
 	assert_eq(got, ["car"] as Array[String])
+
+
+func test_the_action_key_presses_the_focused_button_without_confirming() -> void:
+	_picker.open()
+	var done := [false]
+	_picker.confirmed.connect(func(_f): done[0] = true)
+	var event := InputEventAction.new()
+	event.action = "action"
+	event.pressed = true
+	_picker._unhandled_input(event)
+	_picker._unhandled_input(event)
+	assert_eq(_picker.fleet.size(), 2, "action ajoute le vehicule choisi")
+	assert_false(done[0], "seul CHARGER valide")
+	_picker._start_button.grab_focus()
+	_picker._unhandled_input(event)
+	assert_true(done[0])

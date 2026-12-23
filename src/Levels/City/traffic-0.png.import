@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c6s4jruictxmb"
-path="res://.godot/imported/city_tiles.png-e2caf70cd36e2c184f56c67b6ae59cb0.ctex"
+uid="uid://b0l52m6rybrgg"
+path="res://.godot/imported/traffic-0.png-93a55d876d639b13bea1c314cf31260a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Levels/City/city_tiles.png"
-dest_files=["res://.godot/imported/city_tiles.png-e2caf70cd36e2c184f56c67b6ae59cb0.ctex"]
+source_file="res://src/Levels/City/traffic-0.png"
+dest_files=["res://.godot/imported/traffic-0.png-93a55d876d639b13bea1c314cf31260a.ctex"]
 
 [params]
 

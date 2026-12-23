@@ -1,6 +1,6 @@
 extends TestCase
 
-## Vehicules de livraison du step 2 : capacite, agilite, chargement.
+## Vehicules de livraison du step 2 : capacite, chargement.
 
 var _nodes: Array[Node] = []
 
@@ -27,13 +27,17 @@ func _box(number: int) -> Box:
 	return box
 
 
-func test_setup_reads_capacity_and_agility() -> void:
+func test_setup_reads_capacity() -> void:
 	var truck := _make("truck_big")
 	assert_eq(truck.capacity, 6)
-	assert_almost(truck.agility, 0.7)
 	var scooter := _make("scooter")
 	assert_eq(scooter.capacity, 1)
-	assert_almost(scooter.agility, 1.8)
+
+
+func test_every_kind_announces_its_perk() -> void:
+	for kind in GlobalGame.VEHICLE_ORDER:
+		var key: String = GlobalGame.VEHICLES[kind].perk
+		assert_true(tr(key) != key, key)
 
 
 func test_width_follows_the_kind() -> void:

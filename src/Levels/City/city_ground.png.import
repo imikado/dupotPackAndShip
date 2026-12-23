@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d188gs6rft08q"
-path="res://.godot/imported/truck_city.png-e3f30ead46248108904dc7b5b95cd439.ctex"
+uid="uid://sh6yloylkihh"
+path="res://.godot/imported/city_ground.png-097e08e1dbffdd91b442d3e3a8562e15.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Actors/Props/Vehicle/truck/truck_city.png"
-dest_files=["res://.godot/imported/truck_city.png-e3f30ead46248108904dc7b5b95cd439.ctex"]
+source_file="res://src/Levels/City/city_ground.png"
+dest_files=["res://.godot/imported/city_ground.png-097e08e1dbffdd91b442d3e3a8562e15.ctex"]
 
 [params]
 

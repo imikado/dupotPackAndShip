@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bmhi46d70664h"
-path="res://.godot/imported/scooter_city.png-040f88b097fc32df11c1b87a456e6b09.ctex"
+uid="uid://dju7isk77tu77"
+path="res://.godot/imported/police.png-86335363e4373f6ae606f49ada3e5187.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Actors/Props/Vehicle/scooter/scooter_city.png"
-dest_files=["res://.godot/imported/scooter_city.png-040f88b097fc32df11c1b87a456e6b09.ctex"]
+source_file="res://src/Levels/City/police.png"
+dest_files=["res://.godot/imported/police.png-86335363e4373f6ae606f49ada3e5187.ctex"]
 
 [params]
 

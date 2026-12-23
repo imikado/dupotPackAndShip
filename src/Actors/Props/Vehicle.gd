@@ -3,8 +3,8 @@ extends StaticBody2D
 
 ## Vehicule de livraison gare au quai du step 2 : vu de profil (vers la
 ## droite, cul vers l'allee de chargement), on y charge les colis apportes
-## a la main ou au transpalette. Capacite (colis) et agilite (conduite en
-## ville, step 3) selon le type (GlobalGame.VEHICLES).
+## a la main ou au transpalette. Capacite (colis)
+## selon le type (GlobalGame.VEHICLES).
 
 # Une scene par type de vehicule (sprites de profil animes)
 const SCENES := {
@@ -20,7 +20,6 @@ static var _sizes := {}
 
 var kind := "truck_med"
 var capacity := 4
-var agility := 1.0
 # Colis charges (invisibles, a l'interieur du vehicule)
 var loaded: Array[Box] = []
 
@@ -45,13 +44,20 @@ static func size_of(vehicle_kind: String) -> Vector2:
 ## A appeler avant add_child : choisit le sprite et les caracteristiques
 func setup(vehicle_kind: String) -> void:
 	kind = vehicle_kind
-	var info: Dictionary = GlobalGame.VEHICLES[kind]
-	capacity = info.capacity
-	agility = info.agility
+	capacity = GlobalGame.VEHICLES[kind].capacity
 
 
 func _ready() -> void:
 	_label.position = Vector2(-24, -body_size.y - 12)
+	# Repere de couleur : fait le lien avec les points de la mini-carte
+	# (enfant de l'etiquette, masque avec elle au depart)
+	var swatch := ColorRect.new()
+	swatch.name = "Swatch"
+	swatch.color = GlobalGame.VEHICLES[kind].color
+	swatch.position = Vector2(7, 4)
+	swatch.size = Vector2(4, 4)
+	swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_label.add_child(swatch)
 	_refresh_label()
 
 

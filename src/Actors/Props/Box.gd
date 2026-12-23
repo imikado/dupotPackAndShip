@@ -67,7 +67,7 @@ func setup(order_items: Array, order_number: int, order_kind: int = GlobalGame.O
 	time_total = GlobalGame.get_order_time(items.size(), kind)
 	time_left = time_total
 	ca = GlobalGame.ca_order(items, kind)
-	address = Vector2(randf_range(0.08, 0.92), randf_range(0.08, 0.92))
+	address = CityLayout.random_address()
 
 
 func _ready() -> void:

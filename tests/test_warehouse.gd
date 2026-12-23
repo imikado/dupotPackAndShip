@@ -749,6 +749,26 @@ func test_headphones_shelf_is_closed_at_start() -> void:
 			assert_eq(shelf.count_of(GlobalGame.HEADPHONES), 0)
 
 
+func _reload_at_level(level: int) -> Shelf:
+	GlobalGame.level = level
+	wh.queue_free()
+	wh = load("res://src/Levels/Warehouse.tscn").instantiate()
+	add_child(wh)
+	await frames(2)
+	wh.set_process(false)
+	GlobalGame.level = 1
+	for shelf in wh._shelves:
+		if shelf.reserved == GlobalGame.HEADPHONES:
+			return shelf
+	return null
+
+
+func test_headphones_shelf_is_open_and_full_when_loading_after_their_level() -> void:
+	var shelf := await _reload_at_level(GlobalGame.HEADPHONES_LEVEL + 1)
+	assert_true(shelf._open)
+	assert_eq(shelf.count_of(GlobalGame.HEADPHONES), shelf.capacity * shelf.slots.size())
+
+
 # --- stages du cycle ---------------------------------------------------------------------
 
 func _last_summary() -> StageSummary:

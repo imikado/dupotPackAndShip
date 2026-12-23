@@ -5,8 +5,8 @@
 [ext_resource type="Texture2D" path="res://src/Levels/Warehouse/wall.png" id="3"]
 [ext_resource type="PackedScene" path="res://src/Actors/Players/Gordon.tscn" id="4"]
 [ext_resource type="Script" path="res://src/Levels/Warehouse/PauseListener.gd" id="5"]
-[ext_resource type="Script" path="res://src/UI/Controls/TouchControls.gd" id="6"]
 [ext_resource type="Texture2D" path="res://src/Levels/Warehouse/arrow.png" id="7"]
+[ext_resource type="Script" path="res://src/Levels/Warehouse/LoadZoneMark.gd" id="8"]
 
 [sub_resource type="Gradient" id="Gradient_wall"]
 colors = PackedColorArray(0.02, 0.03, 0.1, 0.45, 0.02, 0.03, 0.1, 0)
@@ -94,6 +94,10 @@ position = Vector2(60, 178)
 shape = SubResource("Rect_RackColumn")
 
 
+[node name="LoadZones" type="Node2D" parent="."]
+unique_name_in_owner = true
+script = ExtResource("8")
+
 [node name="World" type="Node2D" parent="."]
 unique_name_in_owner = true
 y_sort_enabled = true
@@ -148,6 +152,17 @@ theme_override_colors/font_color = Color(1, 0.839216, 0.360784, 1)
 text = "3:00"
 horizontal_alignment = 1
 auto_translate_mode = 2
+
+[node name="ScoreGap" type="VSeparator" parent="Hud/HudRoot/ScorePanel/Row"]
+layout_mode = 2
+
+[node name="ScoreTitle" type="Label" parent="Hud/HudRoot/ScorePanel/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "HUD_REVENUE"
+vertical_alignment = 1
 
 [node name="ScoreLabel" type="Label" parent="Hud/HudRoot/ScorePanel/Row"]
 unique_name_in_owner = true
@@ -271,6 +286,3 @@ auto_translate_mode = 2
 unique_name_in_owner = true
 process_mode = 3
 script = ExtResource("5")
-
-[node name="TouchControls" type="CanvasLayer" parent="."]
-script = ExtResource("6")

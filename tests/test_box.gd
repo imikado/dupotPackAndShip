@@ -147,3 +147,13 @@ func test_tick_without_sound_still_counts_down() -> void:
 	assert_almost(box.time_left, 2.0)
 	assert_false(box.tick(1.0))
 	assert_almost(box.time_left, 1.0)
+
+
+func test_addresses_cover_every_crossing_evenly() -> void:
+	var seen := {}
+	for i in 3600:
+		var ci := CityLayout.customer_inter(CityLayout.random_address())
+		seen[ci] = seen.get(ci, 0) + 1
+	assert_eq(seen.size(), CityLayout.GRID * CityLayout.GRID)
+	for ci in seen:
+		assert_between(seen[ci], 50, 160)

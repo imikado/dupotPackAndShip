@@ -1,9 +1,10 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://src/Levels/City.gd" id="1"]
 [ext_resource type="Script" path="res://src/Levels/Warehouse/PauseListener.gd" id="2"]
 [ext_resource type="PackedScene" path="res://src/Levels/City/CityDecor.tscn" id="3"]
 [ext_resource type="Script" path="res://src/Levels/City/TrafficLights.gd" id="4"]
+[ext_resource type="Script" path="res://src/Levels/City/RedLightLives.gd" id="5"]
 
 [node name="City" type="Node2D"]
 script = ExtResource("1")
@@ -63,6 +64,15 @@ theme_type_variation = &"Label8"
 text = ""
 horizontal_alignment = 0
 
+[node name="RedLights" type="Control" parent="Hud/HudRoot"]
+unique_name_in_owner = true
+offset_left = 6.0
+offset_top = 21.0
+offset_right = 33.0
+offset_bottom = 36.0
+mouse_filter = 2
+script = ExtResource("5")
+
 [node name="LeftLabel" type="Label" parent="Hud/HudRoot"]
 unique_name_in_owner = true
 auto_translate_mode = 2
@@ -85,15 +95,28 @@ theme_type_variation = &"Label8"
 text = "CA 0"
 horizontal_alignment = 2
 
+[node name="GoalLabel" type="Label" parent="Hud/HudRoot"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+offset_left = 140.0
+offset_top = 24.0
+offset_right = 340.0
+offset_bottom = 36.0
+theme_type_variation = &"Label8"
+text = ""
+horizontal_alignment = 1
+
 [node name="Hint" type="Label" parent="Hud/HudRoot"]
 unique_name_in_owner = true
 offset_left = 0.0
-offset_top = 256.0
+offset_top = 244.0
 offset_right = 480.0
 offset_bottom = 268.0
+grow_vertical = 0
 theme_type_variation = &"Label8"
-text = "CITY_HINT"
+auto_translate_mode = 2
 horizontal_alignment = 1
+vertical_alignment = 2
 
 [node name="Banner" type="Label" parent="Hud/HudRoot"]
 unique_name_in_owner = true

@@ -9,7 +9,8 @@ extends Node2D
 ## de la flotte prend sa place.
 ## Gordon pousse le transpalette (3 colis) en marchant contre lui et charge
 ## chaque vehicule par son cote sud. La mini-carte montre en or clignotant
-## la destination en ville du colis porte.
+## la destination en ville du colis porte, puis garde celles des colis
+## charges a la couleur de leur vehicule.
 
 const SCREEN := Vector2(480, 270)
 const WALL_H := 40.0
@@ -26,7 +27,8 @@ const RACK_RECT := Rect2(RACK_X - 12.0, HEAD_Y - RACK_VISIBLE_MAX * RACK_STEP - 
 # Colonne de vehicules (droite) : gares du haut vers le bas en vue de
 # profil, entree en marche arriere depuis la droite de l'ecran ;
 # position = les pieds (ground) du vehicule
-const COLUMN_X := 430.0
+# x des pieds : le plus large (gros camion, dessin jusqu a x + 74) reste a l ecran
+const COLUMN_X := 404.0
 const COL_GAP := 24.0
 const COL_TOP := 70.0
 # Laisse la bande de l'aide en bas (y 256-268)
@@ -35,12 +37,31 @@ const COL_BOTTOM := 248.0
 const PALLET_START := Vector2(240, 160)
 const PALLET_REACH := 26.0
 const VEHICLE_REACH := 34.0
-const PALLET_TO_VEHICLE := 44.0
+# Marge autour du rectangle du vehicule pour y vider le transpalette : au sud,
+# meme portee que le chargement a la main (20 = hauteur de l'emprise du transpalette)
+const PALLET_TO_VEHICLE := VEHICLE_REACH - 20.0
+# Hauteur du chassis (depuis les pieds) qui arrete le transpalette : moins que
+# le sprite, pour qu'il passe a l'aise entre deux camions (36 px de jeu au moins)
+const PALLET_BODY_H := 24.0
+# Hauteur de la collision des vehicules (scenes) et emprise des pieds de Gordon
+const BODY_H := 14.0
+const GORDON_RECT := Rect2(-6, -6, 12, 6)
+# Chrono du stage : secondes par colis a charger, et CA par seconde restante
+# quand tout est charge
+const TIME_PER_BOX := 10.0
+const BONUS_PER_SECOND := 1
+# Tactile : ni dash (desactive) ni lancer (Gordon n'y porte aucun produit) ;
+# seuls action et pause, aux memes places que TouchControls.GAME_BUTTONS
+const DOCK_BUTTONS := {
+	"action": ["Action", Vector2(452, 222), 2.5],
+	"pause": ["Pause", Vector2(464, 42), 1.5],
+}
 
 # Noeuds de LoadingDock.tscn
 @onready var _gordon: Gordon = %Gordon
 @onready var _marker: Sprite2D = %Marker
 @onready var _world: Node2D = %World
+@onready var _load_marks: Node2D = %LoadZones
 @onready var _hud_root: Control = %HudRoot
 @onready var _score_label: Label = %ScoreLabel
 @onready var _level_label: Label = %LevelLabel
@@ -63,6 +84,9 @@ var _carried_box: Box = null
 var _playing := false
 var _stage_time := 0.0
 var _timer_danger := false
+# Marquage de la place reservee quand le vehicule suivant ne peut pas entrer
+var _wait_mark: Control = null
+var _time_bonus := 0
 # Label "+N" au-dessus du rack (colis caches)
 var _rack_label: Label = null
 # Bannieres en file : une a la fois
@@ -91,6 +115,7 @@ func _ready() -> void:
 	_gordon.frozen = true
 	# pas de dash au quai : l'aide des touches ne le mentionne pas
 	_gordon.dash_enabled = false
+	add_child(TouchControls.new(Rect2(), Vector2.ZERO, DOCK_BUTTONS))
 	# L'aide des touches suit le peripherique utilise (BUG-08)
 	GlobalInput.device_changed.connect(_refresh_hint)
 	_refresh_hud()
@@ -121,7 +146,7 @@ func _begin() -> void:
 	await _wait(0.6)
 	_playing = true
 	_gordon.frozen = false
-	_stage_time = GlobalGame.get_step_time()
+	_stage_time = _dock.size() * TIME_PER_BOX
 	_update_stage_timer()
 	_pallet = PalletJack.create()
 	_pallet.position = PALLET_START
@@ -174,6 +199,7 @@ func _wait(seconds: float) -> void:
 
 
 func _process(delta: float) -> void:
+	_refresh_load_zones()
 	if !_playing:
 		return
 	_update_load(delta)
@@ -197,8 +223,10 @@ func _update_load(delta: float) -> void:
 	# Un vehicule sorti peut laisser la place au suivant de la flotte
 	_enter_next()
 	_update_marker()
-	# Minuteur a zero ou plus rien a charger : le stage se termine
-	if _stage_time <= 0.0 or (_dock.is_empty() and _carried_box == null and (_pallet == null or _pallet.is_empty())):
+	# Minuteur a zero, plus rien a charger ou flotte epuisee : le stage se termine
+	# (_queue est remplie par _begin des le premier tour : pas de fin avant l'entree)
+	var fleet_exhausted := _parked.is_empty() and _queue.is_empty()
+	if _stage_time <= 0.0 or fleet_exhausted or (_dock.is_empty() and _carried_box == null and (_pallet == null or _pallet.is_empty())):
 		_end_load_stage()
 
 
@@ -239,18 +267,19 @@ func _clamp_pallet(pos: Vector2) -> Vector2:
 	return Vector2(clampf(pos.x, 16.0, SCREEN.x - 16.0), clampf(pos.y, WALL_H + 16.0, 246.0))
 
 
-## Le transpalette ne traverse pas les vehicules gares (rectangle du sprite)
+## Le transpalette ne traverse pas le chassis des vehicules gares (ni la file)
 func _pallet_blocked(pos: Vector2) -> bool:
 	var pallet_rect := Rect2(pos + Vector2(-12, -20), Vector2(24, 20))
 	for vehicle in _parked:
-		var w := vehicle.get_width()
-		var h := _vehicle_height(vehicle.kind)
-		var vehicle_rect := Rect2(vehicle.position + Vector2(-w / 2.0, -h), Vector2(w, h)).grow(-2.0)
-		if pallet_rect.intersects(vehicle_rect):
+		if pallet_rect.intersects(_body_rect(vehicle.kind, vehicle.position, PALLET_BODY_H).grow(-2.0)):
 			return true
-	if pallet_rect.intersects(RACK_RECT):
-		return true
-	return false
+	return pallet_rect.intersects(RACK_RECT)
+
+
+## Bas d'un vehicule de ce type aux pieds `ground`, sur `height` px
+func _body_rect(kind: String, ground: Vector2, height: float) -> Rect2:
+	var w := _vehicle_size(kind).x
+	return Rect2(ground + Vector2(-w / 2.0, -height), Vector2(w, height))
 
 
 ## Le colis porte suit Gordon au-dessus de la tete
@@ -330,15 +359,18 @@ func _column_cursor() -> float:
 
 
 ## Fait entrer depuis la droite autant de vehicules de la flotte que la
-## colonne peut en garer (sans depasser COL_BOTTOM)
+## colonne peut en garer (sans depasser COL_BOTTOM) ; place occupee par le
+## transpalette ou Gordon : le suivant attend et la place est signalee
 func _enter_next() -> void:
+	var blocked := Rect2()
 	while !_queue.is_empty():
 		var kind: String = _queue[0]
 		var ground := _column_cursor() + _vehicle_height(kind)
 		if ground > COL_BOTTOM:
 			break
-		# Transpalette gare sur la place : le vehicule attend qu'il bouge
-		if _pallet_blocks_spot(COLUMN_X, ground, kind):
+		# Transpalette ou Gordon sur la place : le vehicule attend
+		if _spot_blocked(COLUMN_X, ground, kind):
+			blocked = _body_rect(kind, Vector2(COLUMN_X, ground), PALLET_BODY_H)
 			break
 		_queue.pop_front()
 		var vehicle := Vehicle.create(kind)
@@ -353,18 +385,67 @@ func _enter_next() -> void:
 		vehicle.set_solid(false)
 		var tween := vehicle.create_tween()
 		tween.tween_property(vehicle, "position:x", COLUMN_X, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tween.tween_callback(vehicle.set_solid.bind(true))
+		tween.tween_callback(_park.bind(vehicle))
+	_show_wait_mark(blocked)
 
 
-## Le transpalette occupe-t-il la place du futur vehicule (rectangle du sprite) ?
-func _pallet_blocks_spot(x: float, ground: float, kind: String) -> bool:
+## Fin de manoeuvre : le vehicule devient solide, Gordon et le transpalette
+## qui se seraient glisses dessous entre-temps sont ecartes
+func _park(vehicle: Vehicle) -> void:
+	vehicle.set_solid(true)
+	_free_gordon()
+	_free_pallet()
+
+
+## Le transpalette ou Gordon occupe-t-il la place du futur vehicule ?
+func _spot_blocked(x: float, ground: float, kind: String) -> bool:
+	var feet := Rect2(_gordon.position + GORDON_RECT.position, GORDON_RECT.size)
+	if feet.intersects(_body_rect(kind, Vector2(x, ground), BODY_H)):
+		return true
 	if _pallet == null:
 		return false
-	var h := _vehicle_height(kind)
-	var w := _vehicle_size(kind).x
 	var pallet_rect := Rect2(_pallet.position + Vector2(-12, -20), Vector2(24, 20))
-	var vehicle_rect := Rect2(Vector2(x - w / 2.0, ground - h), Vector2(w, h))
-	return pallet_rect.intersects(vehicle_rect)
+	return pallet_rect.intersects(_body_rect(kind, Vector2(x, ground), PALLET_BODY_H))
+
+
+## Cadre clignotant sur la place reservee (rect vide : masque)
+func _show_wait_mark(spot: Rect2) -> void:
+	if !spot.has_area():
+		if _wait_mark != null:
+			_wait_mark.visible = false
+		return
+	if _wait_mark == null:
+		_wait_mark = _make_wait_mark()
+		add_child(_wait_mark)
+	spot = spot.intersection(Rect2(Vector2.ZERO, SCREEN - Vector2(2, 0)))
+	_wait_mark.position = spot.position.round()
+	_wait_mark.size = spot.size.round()
+	_wait_mark.visible = true
+
+
+# Quatre bords d'un pixel et un message au-dessus
+func _make_wait_mark() -> Control:
+	var mark := Control.new()
+	mark.z_index = 25
+	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for preset in [Control.PRESET_TOP_WIDE, Control.PRESET_BOTTOM_WIDE, Control.PRESET_LEFT_WIDE, Control.PRESET_RIGHT_WIDE]:
+		var edge := ColorRect.new()
+		edge.color = Ui.COLOR_GOLD
+		edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mark.add_child(edge)
+		edge.set_anchors_and_offsets_preset(preset)
+		edge.custom_minimum_size = Vector2(1, 1)
+		edge.grow_horizontal = Control.GROW_DIRECTION_BEGIN if preset == Control.PRESET_RIGHT_WIDE else Control.GROW_DIRECTION_END
+		edge.grow_vertical = Control.GROW_DIRECTION_BEGIN if preset == Control.PRESET_BOTTOM_WIDE else Control.GROW_DIRECTION_END
+	var label := Ui.label("DOCK_CLEAR_SPOT", 8, Ui.COLOR_GOLD)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mark.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	label.position.y = -12.0
+	var blink := mark.create_tween().set_loops()
+	blink.tween_property(mark, "modulate:a", 0.4, 0.4)
+	blink.tween_property(mark, "modulate:a", 1.0, 0.4)
+	return mark
 
 
 ## Recale la colonne apres un depart : chaque vehicule gare reprend sa
@@ -376,8 +457,56 @@ func _relayout_column() -> void:
 		cursor = ground + COL_GAP
 		_grounds[vehicle] = ground
 		if absf(vehicle.position.y - ground) > 0.5:
+			vehicle.set_solid(false)
 			var tween := vehicle.create_tween()
 			tween.tween_property(vehicle, "position:y", ground, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			tween.tween_callback(_park.bind(vehicle))
+	_free_gordon()
+	_free_pallet()
+
+
+## Un vehicule qui remonte peut recouvrir le transpalette, alors bloque dans
+## toutes les directions : on le pousse a la place libre la plus proche (bornes
+## et file de colis comprises), d apres les places d arrivee des vehicules
+func _free_pallet() -> void:
+	if _pallet == null:
+		return
+	var pos := _nearest_free(_pallet.position, Rect2(-12, -20, 24, 20), PALLET_BODY_H, _clamp_pallet)
+	if pos != _pallet.position:
+		_pallet.position = pos
+		_pallet._refresh_stack()
+
+
+## Meme chose pour Gordon, jamais laisse dans la collision d'un vehicule
+func _free_gordon() -> void:
+	_gordon.position = _nearest_free(_gordon.position, GORDON_RECT, BODY_H,
+			func(p: Vector2) -> Vector2: return Vector2(clampf(p.x, 8.0, SCREEN.x - 8.0), clampf(p.y, WALL_H + 8.0, 250.0)))
+
+
+## Position libre la plus proche de `from` pour l'emprise `shape` (relative a
+## la position), face au bas des vehicules gares sur `height` px et a la file
+func _nearest_free(from: Vector2, shape: Rect2, height: float, clamp_pos: Callable) -> Vector2:
+	var rects: Array[Rect2] = [RACK_RECT]
+	for vehicle in _parked:
+		rects.append(_body_rect(vehicle.kind, Vector2(COLUMN_X, float(_grounds[vehicle])), height))
+	var free := func(pos: Vector2) -> bool:
+		var own := Rect2(pos + shape.position, shape.size)
+		return rects.all(func(r: Rect2) -> bool: return !own.intersects(r))
+	if free.call(from):
+		return from
+	# Places candidates : au ras de chaque cote des obstacles
+	var xs: Array[float] = [from.x]
+	var ys: Array[float] = [from.y]
+	for r in rects:
+		xs.append_array([r.position.x - shape.end.x, r.end.x - shape.position.x])
+		ys.append_array([r.position.y - shape.end.y, r.end.y - shape.position.y])
+	var best := Vector2.INF
+	for x in xs:
+		for y in ys:
+			var pos: Vector2 = clamp_pos.call(Vector2(x, y))
+			if free.call(pos) and from.distance_squared_to(pos) < from.distance_squared_to(best):
+				best = pos
+	return from if best == Vector2.INF else best
 
 
 ## Vehicule gare dont les pieds de Gordon sont assez proches pour charger ;
@@ -387,10 +516,56 @@ func _vehicle_near(feet: Vector2) -> Vehicle:
 	for vehicle in _parked:
 		if absf(vehicle.position.x - COLUMN_X) > 2.0:
 			continue
-		var half := vehicle.get_width() / 2.0 + 8.0
-		if abs(feet.x - vehicle.position.x) < half and feet.y > vehicle.position.y + 2.0 and feet.y < vehicle.position.y + VEHICLE_REACH:
+		var zone := _load_zone(vehicle)
+		if feet.x > zone.position.x and feet.x < zone.end.x and feet.y > zone.position.y and feet.y < zone.end.y:
 			return vehicle
 	return null
+
+
+## Bande au sud d'un vehicule ou les pieds de Gordon permettent de charger
+func _load_zone(vehicle: Vehicle) -> Rect2:
+	var half := vehicle.get_width() / 2.0 + 8.0
+	return Rect2(vehicle.position.x - half, vehicle.position.y + 2.0, half * 2.0, VEHICLE_REACH - 2.0)
+
+
+## Marquage au sol des zones de chargement : vehicules arrives a leur place,
+## tant que le stage se joue
+func _refresh_load_zones() -> void:
+	var zones: Array[Rect2] = []
+	if _playing:
+		for vehicle in _parked:
+			if absf(vehicle.position.x - COLUMN_X) <= 2.0:
+				# coupee au bord de l'ecran, pour garder son bord droit visible
+				zones.append(_load_zone(vehicle).intersection(Rect2(Vector2.ZERO, SCREEN)))
+	_load_marks.set_zones(zones)
+
+
+## Vehicule dans lequel le transpalette peut se vider : son emprise touche le
+## rectangle du sprite (tous cotes, cul du camion compris) et Gordon est au
+## transpalette ou au cote sud du vehicule (prioritaire si deux se touchent)
+func _pallet_unload_target() -> Vehicle:
+	if _pallet == null or _pallet.is_empty():
+		return null
+	var pallet_rect := Rect2(_pallet.position + Vector2(-12, -20), Vector2(24, 20))
+	var by_hand := _vehicle_near(_gordon.position)
+	var at_pallet := _pallet.position.distance_to(_gordon.position) < PALLET_REACH
+	var target: Vehicle = null
+	var best := INF
+	for vehicle in _parked:
+		if absf(vehicle.position.x - COLUMN_X) > 2.0:
+			continue
+		var w := vehicle.get_width()
+		var h := _vehicle_height(vehicle.kind)
+		var rect := Rect2(vehicle.position + Vector2(-w / 2.0, -h), Vector2(w, h)).grow(PALLET_TO_VEHICLE)
+		if !pallet_rect.intersects(rect):
+			continue
+		if vehicle == by_hand:
+			return vehicle
+		var gap := absf(_pallet.position.y - 10.0 - (vehicle.position.y - BODY_H / 2.0))
+		if at_pallet and gap < best:
+			target = vehicle
+			best = gap
+	return target
 
 
 ## Le vehicule est plein : son CA et ses colis partent en ville (step 3),
@@ -430,6 +605,7 @@ func _interact() -> void:
 			use_vehicle = _gordon.position.distance_to(vehicle.position) <= _gordon.position.distance_to(_pallet.position)
 		if use_vehicle:
 			if vehicle.load_box(_carried_box):
+				_mark_loaded(vehicle, vehicle.loaded.size() - 1)
 				var ca: int = vehicle.loaded[-1].ca
 				_carried_box = null
 				if _minimap:
@@ -451,9 +627,13 @@ func _interact() -> void:
 		return
 	# Mains libres : le transpalette plein se vide dans le vehicule gare a
 	# cote, sinon on prend le colis de tete du rack
-	if vehicle != null and _pallet != null and !_pallet.is_empty() and _pallet.position.distance_to(vehicle.position) < PALLET_TO_VEHICLE:
+	var target := _pallet_unload_target()
+	if target != null:
+		vehicle = target
 		var before := vehicle.ca_loaded()
+		var first := vehicle.loaded.size()
 		if _pallet.unload_into(vehicle) > 0:
+			_mark_loaded(vehicle, first)
 			_ca_truck_feedback(vehicle, vehicle.ca_loaded() - before)
 			if vehicle.is_full():
 				_depart(vehicle)
@@ -462,6 +642,15 @@ func _interact() -> void:
 		return
 	if !_dock.is_empty() and _dock[0].position.distance_to(_gordon.position) < RACK_REACH:
 		_take_head_box()
+
+
+## Les colis charges a partir de `first` restent sur la mini-carte, a la
+## couleur du vehicule (a appeler avant un eventuel depart)
+func _mark_loaded(vehicle: Vehicle, first: int) -> void:
+	if _minimap == null:
+		return
+	for i in range(first, vehicle.loaded.size()):
+		_minimap.add_loaded(vehicle.loaded[i].address, GlobalGame.VEHICLES[vehicle.kind].color)
 
 
 func _ca_truck_feedback(vehicle: Vehicle, ca: int) -> void:
@@ -482,6 +671,8 @@ func _end_load_stage() -> void:
 	_playing = false
 	_gordon.frozen = true
 	_marker.visible = false
+	_show_wait_mark(Rect2())
+	var seconds_left := maxi(0, int(_stage_time))
 	_stage_time = 0.0
 	_update_stage_timer()
 	var lost := 0
@@ -505,7 +696,14 @@ func _end_load_stage() -> void:
 	# Les vehicules encore gares partent aussi en ville
 	for vehicle in _parked:
 		_record_delivery(vehicle)
+	# Bonus de temps restant, seulement si aucun colis n'est perdu
+	_time_bonus = seconds_left * BONUS_PER_SECOND if lost == 0 else 0
+	GlobalGame.ca_delivered += _time_bonus
+	GlobalGame.score = GlobalGame.ca_delivered
+	_refresh_hud()
 	var summary := StageSummary.new("SUMMARY_TITLE_2", _summary_rows(lost))
+	if !_has_deliveries():
+		summary.notes.assign([tr("DOCK_NO_ROUND"), tr("DOCK_SAME_LEVEL")])
 	summary.confirmed.connect(_next_cycle)
 	add_child(summary)
 	summary.open()
@@ -517,13 +715,26 @@ func _summary_rows(lost: int) -> Array:
 	var rows: Array = [["SUMMARY_CA_ORDERS", GlobalGame.ca_orders], ["SUMMARY_CA_BOXED", GlobalGame.ca_boxed], ["SUMMARY_CA_TRUCKED", GlobalGame.ca_trucked]]
 	if lost > 0:
 		rows.append(["SUMMARY_LOST_BOXES", lost])
+	if _time_bonus > 0:
+		rows.append(["SUMMARY_TIME_BONUS", _time_bonus])
 	return rows
+
+
+## Au moins un colis part en ville
+func _has_deliveries() -> bool:
+	return GlobalGame.delivery_fleet.any(func(e): return !(e.boxes as Array).is_empty())
 
 
 ## Bilan valide : la flotte part livrer en ville (step 3). C'est City qui
 ## compte le CA livre, fait passer au niveau suivant et revient a
 ## l'entrepot (pas de changement de scene en mode test)
 func _next_cycle() -> void:
+	# Aucun colis charge : pas de tournee, retour a l'entrepot au meme niveau
+	if !_has_deliveries():
+		GlobalGame.returning_from_city = true
+		if !GlobalGame.test_mode:
+			GlobalTransition.change_scene("res://src/Levels/Warehouse.tscn")
+		return
 	GlobalAudio.play_sfx("level_complete")
 	_refresh_hud()
 	if GlobalGame.test_mode:
@@ -553,10 +764,11 @@ func _update_marker() -> void:
 			show = true
 			can = !_pallet.is_full()
 			pos = _pallet.position + Vector2(0, -30)
-	elif vehicle != null and _pallet != null and !_pallet.is_empty() and _pallet.position.distance_to(vehicle.position) < PALLET_TO_VEHICLE:
+	elif _pallet_unload_target() != null:
+		var target := _pallet_unload_target()
 		show = true
-		can = !vehicle.is_full()
-		pos = _vehicle_marker_pos(vehicle)
+		can = !target.is_full()
+		pos = _vehicle_marker_pos(target)
 	elif !_dock.is_empty() and _dock[0].position.distance_to(_gordon.position) < RACK_REACH:
 		show = true
 		pos = _dock[0].position + Vector2(0, -22)

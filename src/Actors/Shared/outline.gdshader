@@ -28,6 +28,9 @@ uniform float inner_shade : hint_range(0.0, 1.0) = 0.0;
 uniform float inner_light : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 light_tint : source_color = vec4(1.0, 0.94, 0.8, 1.0);
 
+// Epaisseur du contour en pixels de l'image (sprites affiches reduits)
+uniform float width = 1.0;
+
 // Modulate of the node (COLOR in fragment() already holds modulate * texture)
 varying vec4 modulate;
 
@@ -60,7 +63,7 @@ void fragment() {
 		COLOR.rgb *= 1.0 - shade * inner_shade * can_shade;
 	}
 	if (COLOR.a < 0.1) {
-		vec2 px = TEXTURE_PIXEL_SIZE;
+		vec2 px = TEXTURE_PIXEL_SIZE * width;
 		vec4 n[4] = vec4[](
 			texture(TEXTURE, UV + vec2(px.x, 0.0)),
 			texture(TEXTURE, UV - vec2(px.x, 0.0)),

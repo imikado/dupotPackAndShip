@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/Actors/Props/CityVehicle.gd" id="1"]
-[ext_resource type="Texture2D" path="res://src/Actors/Props/Vehicle/car/car_city.png" id="2"]
+[ext_resource type="Texture2D" path="res://src/Actors/Props/Vehicle/car/car_idle_up.png" id="2"]
 
 [sub_resource type="CapsuleShape2D" id="Shape"]
 radius = 5.0

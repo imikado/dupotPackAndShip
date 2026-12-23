@@ -253,6 +253,20 @@ func stage2_hint_text() -> String:
 	]
 
 
+## Commandes de conduite en ville (step 3) ; vide en tactile : les boutons a
+## l'ecran portent deja leur nom (City.DRIVE_BUTTONS)
+func city_drive_hint_text() -> String:
+	if last_device == Device.TOUCH:
+		return ""
+	var handbrake := action_label("dash", last_device)
+	if last_device == Device.GAMEPAD:
+		return tr("CITY_DRIVE_PAD") % [tr("CONTROLS_STICK"), handbrake]
+	return tr("CITY_DRIVE_KEYS") % [
+		key_label(keys["move_up"]), key_label(keys["move_down"]),
+		key_label(keys["move_left"]), key_label(keys["move_right"]), handbrake,
+	]
+
+
 func conflicting_keys() -> Array:
 	var seen := {}
 	var conflicts := []

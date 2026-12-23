@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://no3d6yvm1unj"
-path="res://.godot/imported/big_truck_city.png-f81087dad150f09227b5885fe3ff7aa9.ctex"
+uid="uid://c31uvyfh4dt07"
+path="res://.godot/imported/traffic-3.png-4c622f29b80a503d1477bf7e33ad3790.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Actors/Props/Vehicle/big_truck/big_truck_city.png"
-dest_files=["res://.godot/imported/big_truck_city.png-f81087dad150f09227b5885fe3ff7aa9.ctex"]
+source_file="res://src/Levels/City/traffic-3.png"
+dest_files=["res://.godot/imported/traffic-3.png-4c622f29b80a503d1477bf7e33ad3790.ctex"]
 
 [params]
 

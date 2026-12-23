@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cmpjojtpv0yiv"
-path="res://.godot/imported/car_city.png-40f3ce0056bc7235f8aca270d765c0b4.ctex"
+uid="uid://50ber4rqufv8"
+path="res://.godot/imported/traffic-2.png-56f91a67c69716cb38b1d3991427920f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://src/Actors/Props/Vehicle/car/car_city.png"
-dest_files=["res://.godot/imported/car_city.png-40f3ce0056bc7235f8aca270d765c0b4.ctex"]
+source_file="res://src/Levels/City/traffic-2.png"
+dest_files=["res://.godot/imported/traffic-2.png-56f91a67c69716cb38b1d3991427920f.ctex"]
 
 [params]
 

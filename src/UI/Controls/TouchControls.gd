@@ -30,6 +30,8 @@ var zone := Rect2(0, 40, 300, 230)
 ## Ou attend le joystick quand aucun pouce n'est dessus
 var rest_position := Vector2(56, 214)
 var buttons_layout: Dictionary = GAME_BUTTONS
+## false : pas de joystick, les deplacements passent par des boutons (conduite)
+var joystick := true
 var active := true:
 	set(value):
 		active = value
@@ -57,6 +59,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_joystick = Node2D.new()
 	add_child(_joystick)
+	_joystick.visible = joystick
 	_base = Sprite2D.new()
 	_base.texture = load(DIR + "JoystickBase.png")
 	_joystick.add_child(_base)
@@ -74,13 +77,25 @@ func _ready() -> void:
 		button.shape = shape
 		button.shape_centered = true
 		button.scale = Vector2.ONE * spec[2]
-		button.position = (spec[1] - Vector2(8, 8) * spec[2]).round()
+		# 4e valeur : rotation de l'icone autour du centre ; 5e : cle du libelle
+		var angle: float = spec[3] if spec.size() > 3 else 0.0
+		button.rotation = angle
+		button.position = (spec[1] - (Vector2(8, 8) * spec[2]).rotated(angle)).round()
+		# Le pouce peut glisser d'un bouton a l'autre (conduite)
+		button.passby_press = !joystick and action != "pause"
 		button.action = action
 		button.modulate.a = BUTTON_ALPHA
 		button.pressed.connect(func(): button.modulate.a = BUTTON_PRESSED_ALPHA)
 		button.released.connect(func(): button.modulate.a = BUTTON_ALPHA)
 		add_child(button)
 		_buttons.append(button)
+		if spec.size() > 4:
+			var caption := Ui.label(spec[4])
+			caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			caption.size.x = 64
+			caption.position = (spec[1] + Vector2(-32, 8.0 * spec[2] - 6.0)).round()
+			add_child(caption)
 
 	GlobalInput.touch_mode_changed.connect(func(_on): _refresh())
 	_refresh()
@@ -114,7 +129,7 @@ func reset() -> void:
 
 func _input(event: InputEvent) -> void:
 	# Ecoute aussi en pause (process ALWAYS) : le lacher du pouce n'est pas perdu
-	if !visible:
+	if !visible or !joystick:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch_index == -1 and zone.has_point(event.position):

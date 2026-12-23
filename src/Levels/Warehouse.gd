@@ -157,8 +157,12 @@ func _ready() -> void:
 	# chargement de la scene (elle etait portee par _end_cycle auparavant)
 	if GlobalGame.level > 1:
 		_banner(tr("GAME_LEVEL_N") % GlobalGame.level, GlobalGame.LEVEL_SUBTITLES.get(GlobalGame.level, ""), Ui.COLOR_GOLD)
+	# Casque : annonce au niveau ou il arrive ; au-dela (scene rechargee apres
+	# la ville), son armoire est ouverte et remplie sans annonce
 	if GlobalGame.level == GlobalGame.HEADPHONES_LEVEL:
 		_introduce_product(GlobalGame.HEADPHONES)
+	elif GlobalGame.level > GlobalGame.HEADPHONES_LEVEL:
+		_open_reserved(GlobalGame.HEADPHONES)
 	_start()
 
 
@@ -859,7 +863,8 @@ func _restock_shelf(shelf: Shelf, product: String, count: int, announce: bool) -
 func _fill_reserved(shelf: Shelf, text: String) -> void:
 	for i in shelf.slots.size():
 		shelf.set_slot(i, shelf.reserved, -1, true)
-	_float_text(text, shelf.position + Vector2(0, -58), Ui.COLOR_GOLD)
+	if text != "":
+		_float_text(text, shelf.position + Vector2(0, -58), Ui.COLOR_GOLD)
 
 
 ## Carton complet : son chiffre d'affaires est gagne (CA en colis) et il part
@@ -1098,11 +1103,16 @@ func _introduce_product(product: String) -> void:
 	await _wait(1.2)
 	if !_playing:
 		return
+	_open_reserved(product, "GAME_NEW_PRODUCT")
+	GlobalAudio.play_sfx("pickup_life", 0.0, -4.0, 1.2)
+
+
+# Ouvre et remplit l'armoire reservee au produit, si elle est encore vide
+func _open_reserved(product: String, text := "") -> void:
 	for shelf in _shelves:
 		if shelf.reserved == product and shelf.count_of(product) == 0:
 			shelf.set_open(true)
-			_fill_reserved(shelf, "GAME_NEW_PRODUCT")
-	GlobalAudio.play_sfx("pickup_life", 0.0, -4.0, 1.2)
+			_fill_reserved(shelf, text)
 
 
 func _game_over() -> void:

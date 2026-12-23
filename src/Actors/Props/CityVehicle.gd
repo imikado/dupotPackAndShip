@@ -2,7 +2,7 @@ class_name CityVehicle
 extends CharacterBody2D
 
 ## Vehicule conduit en ville (step 3), vu de dessus. La conduite (accel,
-## top_speed, turn, brake) vient de GlobalGame.VEHICLES[kind]. Le noeud ne
+## top_speed, turn, brake, crash_keep) vient de GlobalGame.VEHICLES[kind]. Le noeud ne
 ## tourne pas : le sprite est arrondi a 16 directions, la collision suit le
 ## cap exact.
 
@@ -11,12 +11,19 @@ signal crashed
 enum State { PARKED, DRIVEN, DONE }
 
 const SCENE := "res://src/Actors/Props/CityVehicle.tscn"
+# Les sprites dessines sont 3 fois plus fins que le decor : un pixel du
+# dessin = un pixel d'ecran en 1440x810
+const SPRITE_SCALE := 1.0 / 3.0
 const FRICTION := 70.0
 const REVERSE_RATIO := 0.35
 const STEP_ANGLE := TAU / 16.0
 # En dessous de cette vitesse d'impact, on glisse le long du mur sans rebond
 const CRASH_SPEED := 45.0
 const CRASH_COOLDOWN := 0.5
+# En frottant un mur, la vitesse retombe a cette part de la vitesse de pointe
+# (jamais moins : le vehicule ne peut pas s'y coincer)
+const SCRAPE_RATIO := 0.5
+const SCRAPE_DECEL := 250.0
 
 var kind := "car"
 # Colis restants : [{ca, address}]
@@ -27,6 +34,8 @@ var heading := PI / 2
 var state := State.PARKED
 
 var _crash_time := 0.0
+# Zone opaque de chaque image, calculee une fois
+static var _regions := {}
 
 
 static func create(vehicle_kind: String) -> CityVehicle:
@@ -37,18 +46,42 @@ static func create(vehicle_kind: String) -> CityVehicle:
 
 static func texture_of(vehicle_kind: String) -> Texture2D:
 	var dir: String = GlobalGame.VEHICLES[vehicle_kind].sprite_dir
-	return load("res://src/Actors/Props/Vehicle/%s/%s_city.png" % [dir, dir])
+	return load("res://src/Actors/Props/Vehicle/%s/%s_idle_up.png" % [dir, dir])
+
+
+## Carrosserie dans l'image : les pixels pleins, sans les ombres ni les traits
+## a demi transparents du dessin
+static func body_of(vehicle_kind: String) -> Rect2i:
+	if !_regions.has(vehicle_kind):
+		var image := texture_of(vehicle_kind).get_image()
+		var from := image.get_size()
+		var to := Vector2i.ZERO
+		for y in image.get_height():
+			for x in image.get_width():
+				if image.get_pixel(x, y).a > 0.5:
+					from = from.min(Vector2i(x, y))
+					to = to.max(Vector2i(x + 1, y + 1))
+		_regions[vehicle_kind] = Rect2i(from, to - from)
+	return _regions[vehicle_kind]
+
+
+## Partie affichee : la carrosserie et 3 px autour (ombre du dessin, contour)
+static func region_of(vehicle_kind: String) -> Rect2:
+	return Rect2(body_of(vehicle_kind).grow(3))
 
 
 func _ready() -> void:
 	var texture := texture_of(kind)
-	$Sprite.texture = texture
-	$Shadow.texture = texture
+	for sprite: Sprite2D in [$Sprite, $Shadow]:
+		sprite.texture = texture
+		sprite.region_enabled = true
+		sprite.region_rect = region_of(kind)
+		sprite.scale = Vector2.ONE * SPRITE_SCALE
 	# Capsule dans la longueur : ne s'accroche pas aux angles en tournant
 	var shape := CapsuleShape2D.new()
-	# Sans la marge de 1 px du sprite
-	shape.radius = (texture.get_width() - 2) / 2.0
-	shape.height = maxf(texture.get_height(), texture.get_width()) - 2
+	var body := Vector2(body_of(kind).size) * SPRITE_SCALE
+	shape.radius = body.x / 2.0
+	shape.height = maxf(body.y, body.x)
 	$Collision.shape = shape
 	_orient()
 
@@ -63,8 +96,18 @@ func set_highlight(on: bool) -> void:
 	for side in ["light", "dark"]:
 		outline.set_shader_parameter(side + "_color", Ui.COLOR_GOLD)
 		outline.set_shader_parameter(side + "_strength", 1.0)
+	outline.set_shader_parameter("width", 1.0 / SPRITE_SCALE)
 	$Sprite.material = outline
 
+
+## Portee de livraison propre au vehicule, ajoutee a celle de la ville
+func reach_bonus() -> float:
+	return GlobalGame.VEHICLES[kind].reach_bonus
+
+
+## Choc contre la circulation : ne garde qu'une partie de la vitesse
+func bump() -> void:
+	speed *= GlobalGame.VEHICLES[kind].crash_keep
 
 
 ## Une image de conduite : throttle et steer dans [-1, 1]
@@ -100,12 +143,22 @@ func _advance(delta: float) -> void:
 		return
 	var impact := absf(direction.dot(hit.get_normal()) * speed)
 	if impact > CRASH_SPEED:
-		speed *= -0.25
+		# Un vehicule lourd encaisse : il rebondit peu et repart vite
+		speed *= -0.4 * (1.0 - float(GlobalGame.VEHICLES[kind].crash_keep))
 		if _crash_time <= 0.0:
 			_crash_time = CRASH_COOLDOWN
 			crashed.emit()
 	else:
 		move_and_collide(hit.get_remainder().slide(hit.get_normal()))
+		_scrape(delta)
+
+
+func _scrape(delta: float) -> void:
+	var info: Dictionary = GlobalGame.VEHICLES[kind]
+	var cap: float = info.top_speed * SCRAPE_RATIO
+	if absf(speed) > cap:
+		# L'accel s'ajoute au frein pour qu'un gaz a fond ne l'annule pas
+		speed = move_toward(speed, signf(speed) * cap, (info.accel + SCRAPE_DECEL) * delta)
 
 
 func _orient() -> void:

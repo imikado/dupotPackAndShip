@@ -4,28 +4,67 @@ extends Node2D
 ## Step 3 : livraison en ville, vue du dessus facon GTA 1. Les vehicules
 ## charges au step 2 (GlobalGame.delivery_fleet) sont gares au depot ; le
 ## joueur choisit leur ordre de passage (DriveOrderPicker), puis les conduit
-## un par un sous un chrono partage. La mini-carte montre les clients du
+## un par un sous un chrono partage (20 s par colis charge). Il faut livrer 90 %
+## des colis, sinon la livraison est rejouee. La mini-carte montre les clients du
 ## vehicule conduit : au joueur de choisir son itineraire. Un client livre en
 ## passant pres de lui ; un vehicule vide laisse la place au suivant.
 
 # Grille des rues (memes mesures que tools/buildCity.gd)
-const GRID := 6
-const CELL := 144.0
-const MARGIN := 64.0
-const ROAD_W := 32.0
-const WORLD_SIZE := MARGIN * 2.0 + CELL * (GRID - 1)
+const GRID := CityLayout.GRID
+const CELL := CityLayout.CELL
+const MARGIN := CityLayout.MARGIN
+const ROAD_W := 48.0
+const WORLD_SIZE := CityLayout.WORLD_SIZE
 const VIEW := Vector2(480.0, 270.0)
-# Parking du depot, au-dessus de la rue du bas
-const DEPOT := Vector2(136.0, 740.0)
-const PARK_ORIGIN := Vector2(104.0, 684.0)
+# Cour du depot, au-dessus de la rue du bas : places a gauche, sortie a droite
+const DEPOT := CityLayout.DEPOT
+const PARK_ORIGIN := Vector2(110.0, 768.0)
 const DEPOT_REACH := 26.0
-const DELIVER_REACH := 30.0
+# La porte est a 32 px de l'axe : 46 couvre la voie opposee (44 px)
+const DELIVER_REACH := 46.0
+# Aucun client a moins de cette distance du depot : il serait livre au depart
+# (portee la plus grande, bonus du scooter compris)
+const DEPOT_CLEARANCE := 64.0
+# Chrono : secondes accordees par colis charge
+const TIME_PER_BOX := 20.0
+# Part des colis (en %) a livrer pour passer au cycle suivant
+const GOAL_PERCENT := 90
+# Abandon au depot : duree de maintien d'action et vitesse maximale (quasi a l'arret)
+const SKIP_HOLD := 1.0
+const SKIP_SPEED := 8.0
+# Distance (centre a centre) a laquelle on percute une voiture
+const TRAFFIC_REACH := 18.0
 # Feux : cycle complet, moitie pour chaque sens
 const LIGHT_CYCLE := 8.0
 const TRAFFIC_COUNT := 14
-const TRAFFIC_COLORS := [Color(0.8, 0.82, 0.95), Color(0.65, 0.5, 0.85), Color(0.55, 0.8, 0.85)]
+const TRAFFIC_SKINS := 5
+# Feux grilles toleres par vehicule ; marge de sortie d'un carrefour, pour
+# ne compter qu'une faute par passage
+const RED_LIGHT_LIVES := 3
+const CROSSING_EXIT := 4.0
+const NO_CROSSING := Vector2i(-1, -1)
 # Camera : avance vers l'avant, en secondes de trajet
 const LOOK_AHEAD := 0.35
+# Tic sonore sous ce nombre de secondes ; a zero, la banniere reste
+# TIME_UP_DELAY s avant le bilan, qui ignore la validation CONFIRM_DELAY s
+const ALERT_SECONDS := 10
+const TIME_UP_DELAY := 1.5
+const CONFIRM_DELAY := 0.8
+# Pendant le choix de l'ordre : la pause seule (B20)
+const PICKER_BUTTONS := {"pause": ["Pause", Vector2(464, 14), 1.5]}
+# Mini-carte en haut a droite, carree comme la ville
+const MINIMAP_SIZE := Vector2(80, 80)
+# Tactile : direction a gauche, gaz / frein-recul / frein a main a droite (pas
+# de joystick : il est lu en relatif au vehicule). Voir TouchControls
+const DRIVE_BUTTONS := {
+	"move_left": ["Arrow", Vector2(34, 226), 3.0, PI],
+	"move_right": ["Arrow", Vector2(92, 226), 3.0],
+	"move_up": ["Arrow", Vector2(450, 202), 3.0, -PI / 2, "TOUCH_GAS"],
+	"move_down": ["Arrow", Vector2(398, 228), 2.5, PI / 2, "TOUCH_BRAKE"],
+	"dash": ["Jump", Vector2(430, 146), 2.0, 0.0, "TOUCH_HANDBRAKE"],
+	"action": ["Action", Vector2(452, 250), 2.0],
+	"pause": ["Pause", Vector2(366, 14), 1.5],
+}
 
 @onready var _camera: Camera2D = %Camera
 @onready var _customers_layer: Node2D = %Customers
@@ -36,8 +75,10 @@ const LOOK_AHEAD := 0.35
 @onready var _vehicle_label: Label = %VehicleLabel
 @onready var _left_label: Label = %LeftLabel
 @onready var _ca_label: Label = %CaLabel
+@onready var _goal_label: Label = %GoalLabel
 @onready var _hint: Label = %Hint
 @onready var _banner_label: Label = %Banner
+@onready var _lights_hud: RedLightLives = %RedLights
 
 var _vehicles: Array[CityVehicle] = []
 # Clients : {ca, address, vehicle, ci, pos, done, box, marker}
@@ -53,20 +94,41 @@ var _stage_delivered := 0
 var _started := false
 var _ended := false
 var _cycle_done := false
+# Score d'avant la tentative, rendu en cas d'echec
+var _score_before := 0
 var _time := 0.0
 var _picker: DriveOrderPicker
 var _minimap: MiniMap
 var _pause_column: VBoxContainer
 var _banner_tween: Tween
+var _skip_bar: PixelBar
+var _skip_time := 0.0
+# Arme par un nouvel appui fait en position d'abandonner ; une action deja
+# tenue ne compte pas
+var _skip_armed := false
+var _action_was_down := true
+# Feux grilles par le vehicule conduit, carrefour ou il se trouve
+var _red_faults := 0
+var _crossing := NO_CROSSING
+# Arrete par la police : tout est fige
+var _busted := false
+var _busted_scene: Busted
+var _touch: TouchControls
+var _picker_touch: TouchControls
+# Attente entre la fin du chrono et le bilan
+var _time_up_left := 0.0
+var _last_tick := 0
 
 
 func _ready() -> void:
 	# Le chrono s'affiche des l'arrivee, meme pendant le choix de l'ordre
-	_stage_time = GlobalGame.get_step_time()
+	_score_before = GlobalGame.score
 	_build_vehicles()
 	_build_customers()
+	_stage_time = stage_duration()
 	_spawn_traffic()
 	_build_minimap()
+	_build_skip_bar()
 	_setup_pause()
 	_banner_label.modulate.a = 0.0
 	_snap_camera(DEPOT)
@@ -90,10 +152,10 @@ func _build_vehicles() -> void:
 		_vehicles_layer.add_child(vehicle)
 		vehicle.crashed.connect(_on_crash.bind(2.0))
 		_vehicles.append(vehicle)
-	# Parking : rangees de 5 ; serrees quand il n'y a que de petits vehicules
-	var row_step := 30.0 if _vehicles.size() <= 10 else 14.0
+	# Parking : rangees de 4 ; serrees quand il n'y a que de petits vehicules
+	var row_step := 44.0 if _vehicles.size() <= 8 else 14.0
 	for i in _vehicles.size():
-		_vehicles[i].park(PARK_ORIGIN + Vector2((i % 5) * 16.0, (i / 5) * row_step))
+		_vehicles[i].park(PARK_ORIGIN + Vector2((i % 4) * 20.0, (i / 4) * row_step))
 
 
 func _build_customers() -> void:
@@ -124,23 +186,27 @@ func _spawn_traffic() -> void:
 			start.x += 2
 		var car := TrafficCar.new()
 		_traffic_layer.add_child(car)
-		car.setup(self, start, TRAFFIC_COLORS[i % TRAFFIC_COLORS.size()])
+		car.setup(self, start, i % TRAFFIC_SKINS)
 		_traffic.append(car)
 
 
 func _build_minimap() -> void:
 	_minimap = MiniMap.new()
-	_minimap.grid = _grid_lines()
-	_minimap.depot = DEPOT / WORLD_SIZE
-	_minimap.position = Vector2(382, 36)
+	_minimap.map_size = MINIMAP_SIZE
+	_minimap.position = Vector2(394, 36)
 	_hud_root.add_child(_minimap)
 
 
-func _grid_lines() -> Array[float]:
-	var lines: Array[float] = []
-	for i in GRID:
-		lines.append((MARGIN + i * CELL) / WORLD_SIZE)
-	return lines
+func _build_skip_bar() -> void:
+	_skip_bar = PixelBar.new()
+	_skip_bar.max_value = SKIP_HOLD
+	_skip_bar.value = 0.0
+	_skip_bar.segment_size = 0.0
+	_skip_bar.low_ratio = 0.0
+	_skip_bar.fill_color = Ui.COLOR_GOLD
+	_skip_bar.size = Vector2(40, 6)
+	_skip_bar.visible = false
+	_hud_root.add_child(_skip_bar)
 
 
 func _setup_pause() -> void:
@@ -160,6 +226,7 @@ func _setup_pause() -> void:
 	menu.pressed.connect(_quit_to_menu)
 	_pause_column.add_child(menu)
 	Ui.register_overlay(_pause_column)
+	_refresh_hint()
 	%PauseListener.toggled.connect(_on_pause_toggled)
 
 
@@ -170,6 +237,8 @@ func _on_pause_toggled() -> void:
 
 func _set_paused(paused: bool) -> void:
 	get_tree().paused = paused
+	# L'appui qui ferme la pause ne doit pas armer l'abandon
+	_reset_skip()
 	Ui.show_overlay(_pause_column, paused)
 	GlobalAudio.duck_music(paused)
 	GlobalAudio.play_sfx("pause")
@@ -187,24 +256,25 @@ func _quit_to_menu() -> void:
 # --- geometrie de la ville ------------------------------------------------------
 
 func inter(idx: Vector2i) -> Vector2:
-	return Vector2(MARGIN + idx.x * CELL, MARGIN + idx.y * CELL)
+	return CityLayout.inter(idx)
 
 
 ## Intersection desservie par un client (adresse normalisee 0-1)
 func customer_inter(address: Vector2) -> Vector2i:
-	return Vector2i(clampi(roundi(address.x * (GRID - 1)), 0, GRID - 1), clampi(roundi(address.y * (GRID - 1)), 0, GRID - 1))
+	return CityLayout.customer_inter(address)
 
 
 ## Porte sur le trottoir d'un immeuble voisin : la premiere place libre
 func _customer_pos(ci: Vector2i) -> Vector2:
-	var offsets := [Vector2(48, 24), Vector2(-48, -24), Vector2(-48, 24), Vector2(48, -24),
-			Vector2(24, 48), Vector2(-24, -48), Vector2(24, -48), Vector2(-24, 48)]
+	var offsets := [CityLayout.CUSTOMER_OFFSET, Vector2(-56, -32), Vector2(-56, 32), Vector2(56, -32),
+			Vector2(32, 56), Vector2(-32, -56), Vector2(32, -56), Vector2(-32, 56)]
 	for ring in 4:
 		for offset: Vector2 in offsets:
 			# Au-dela de 8 clients au meme carrefour : on s'eloigne le long de la rue
 			var longer := Vector2(signf(offset.x), 0) if absf(offset.x) > absf(offset.y) else Vector2(0, signf(offset.y))
 			var pos := inter(ci) + offset + longer * ring * 12.0
-			if !_customers.any(func(c): return (c.pos as Vector2).distance_to(pos) < 8.0):
+			if pos.distance_to(DEPOT) >= DEPOT_CLEARANCE \
+					and !_customers.any(func(c): return (c.pos as Vector2).distance_to(pos) < 8.0):
 				return pos
 	return inter(ci) + offsets[0]
 
@@ -227,6 +297,86 @@ func light_green_for(idx: Vector2i, north_south: bool) -> bool:
 	return ns_green if north_south else !ns_green
 
 
+## Carrefour (chaussee commune aux deux rues) qui contient pos, ou NO_CROSSING
+func intersection_at(pos: Vector2) -> Vector2i:
+	var idx := Vector2i(((pos - inter(Vector2i.ZERO)) / CELL).round())
+	if idx.x < 0 or idx.y < 0 or idx.x >= GRID or idx.y >= GRID or !_in_crossing(pos, idx, 0.0):
+		return NO_CROSSING
+	return idx
+
+
+func _in_crossing(pos: Vector2, idx: Vector2i, margin: float) -> bool:
+	var d := (pos - inter(idx)).abs()
+	return maxf(d.x, d.y) <= ROAD_W / 2.0 + margin
+
+
+## Faute a l'entree d'un carrefour au rouge ; le cote d'entree donne le sens
+func _check_red_light(vehicle: CityVehicle) -> void:
+	if _crossing != NO_CROSSING and _in_crossing(vehicle.position, _crossing, CROSSING_EXIT):
+		return
+	_crossing = intersection_at(vehicle.position)
+	if _crossing == NO_CROSSING:
+		return
+	var side := vehicle.position - inter(_crossing)
+	var north_south := absf(side.y) > absf(side.x)
+	if !light_green_for(_crossing, north_south):
+		var axis := Vector2(0, signf(side.y)) if north_south else Vector2(signf(side.x), 0)
+		_red_light_fault(vehicle, axis)
+
+
+## came_from : direction (unitaire) par laquelle le vehicule est arrive
+func _red_light_fault(vehicle: CityVehicle, came_from: Vector2) -> void:
+	_red_faults += 1
+	_lights_hud.burnt = _red_faults
+	_lights_hud.flash()
+	Ui.rising_text(self, tr("CITY_RED_LIGHT"), vehicle.position + Vector2(0, -16), Ui.COLOR_RED)
+	GlobalAudio.play_sfx("empty")
+	_on_crash(2.5)
+	if _red_faults >= RED_LIGHT_LIVES:
+		_bust(vehicle, came_from)
+
+
+## Troisieme feu grille : tout se fige, la police arrive, fin de partie
+func _bust(vehicle: CityVehicle, came_from: Vector2) -> void:
+	_busted = true
+	_ended = true
+	_started = false
+	vehicle.speed = 0.0
+	_reset_skip()
+	if _banner_tween:
+		_banner_tween.kill()
+	_banner_label.modulate.a = 0.0
+	_hint.hide()
+	_touch.active = false
+	GlobalGame.save_score()
+	var target := vehicle.position - _camera.position + VIEW / 2.0
+	_busted_scene = Busted.new(target, came_from)
+	_busted_scene.finished.connect(_show_game_over)
+	add_child(_busted_scene)
+
+
+func _show_game_over() -> void:
+	if GlobalGame.test_mode:
+		return
+	GlobalTransition.change_scene("res://src/UI/Screens/GameOver.tscn")
+
+
+# --- objectif --------------------------------------------------------------------
+
+## Duree du stage (la duree des OPTIONS ne concerne que le step 1)
+func stage_duration() -> float:
+	return _customers.size() * TIME_PER_BOX
+
+
+## Colis a livrer : 90 % des colis charges, arrondi au superieur
+func required_boxes() -> int:
+	return (_customers.size() * GOAL_PERCENT + 99) / 100
+
+
+func delivered_boxes() -> int:
+	return _customers.filter(func(c): return c.done).size()
+
+
 # --- tournee ---------------------------------------------------------------------
 
 func _open_picker() -> void:
@@ -240,12 +390,18 @@ func _open_picker() -> void:
 		"pos": c.pos / WORLD_SIZE,
 		"color": GlobalGame.VEHICLES[_vehicles[c.vehicle].kind].color,
 		"done": false,
+		"vehicle": c.vehicle,
 	}))
-	_picker.grid = _grid_lines()
-	_picker.depot = DEPOT / WORLD_SIZE
+	_picker.grid = CityLayout.grid_lines()
+	_picker.depot = CityLayout.depot_map_pos()
 	_picker.order_confirmed.connect(start_stage)
 	add_child(_picker)
 	_picker.open()
+	_picker_touch = TouchControls.new(Rect2(), Vector2.ZERO, PICKER_BUTTONS)
+	_picker_touch.joystick = false
+	# Au-dessus du choix de l'ordre
+	_picker_touch.layer = 17
+	add_child(_picker_touch)
 
 
 ## Depart du chrono ; order = indices des vehicules dans l'ordre de passage
@@ -256,12 +412,15 @@ func start_stage(order: Array[int] = []) -> void:
 	if _order.is_empty():
 		_order.assign(range(_vehicles.size()))
 	_started = true
-	_stage_time = GlobalGame.get_step_time()
-	# Ajoute seulement maintenant : le joystick ne gene pas le glisser-deposer
-	add_child(TouchControls.new(Rect2(0, 60, 300, 210), Vector2(60, 200), {
-		"action": ["Action", Vector2(452, 222), 2.5],
-		"pause": ["Pause", Vector2(366, 14), 1.5],
-	}))
+	_stage_time = stage_duration()
+	# Ajoutes seulement maintenant : les boutons ne genent pas le glisser-deposer
+	if _picker_touch:
+		remove_child(_picker_touch)
+		_picker_touch.queue_free()
+		_picker_touch = null
+	_touch = TouchControls.new(Rect2(), Vector2.ZERO, DRIVE_BUTTONS)
+	_touch.joystick = false
+	add_child(_touch)
 	_activate(0)
 
 
@@ -274,6 +433,11 @@ func _activate(rank: int) -> void:
 	vehicle.set_highlight(true)
 	_snap_camera(DEPOT)
 	_left_depot = false
+	_reset_skip()
+	# Nouveau vehicule : feux remis a neuf ; deja dans un carrefour = pas de faute
+	_red_faults = 0
+	_lights_hud.burnt = 0
+	_crossing = intersection_at(vehicle.position)
 	for c in _customers:
 		c.marker.visible = c.vehicle == _current
 	_banner("STAGE_DELIVER" if rank == 0 else "CITY_NEXT_VEHICLE")
@@ -293,9 +457,49 @@ func _next_vehicle() -> void:
 		_activate(_order_index + 1)
 
 
-## Revenu au depot en cours de tournee : action = abandonner les colis restants
-func _can_skip() -> bool:
+## Revenu au depot en cours de tournee
+func _at_depot() -> bool:
 	return _started and _left_depot and _vehicles[_current].position.distance_to(DEPOT) < DEPOT_REACH
+
+
+## Abandon possible : au depot et vehicule quasiment a l'arret
+func _can_skip() -> bool:
+	return _at_depot() and absf(_vehicles[_current].speed) <= SKIP_SPEED
+
+
+## Maintenir action SKIP_HOLD secondes abandonne les colis restants ; relacher,
+## rouler ou quitter le depot annule
+func _update_skip(delta: float) -> void:
+	var down := Input.is_action_pressed("action")
+	if !down or !_can_skip():
+		_skip_armed = false
+		_skip_time = 0.0
+	elif !_action_was_down:
+		_skip_armed = true
+	_action_was_down = down
+	if _skip_armed:
+		_skip_time += delta
+		if _skip_time >= SKIP_HOLD:
+			_next_vehicle()
+	_refresh_skip_bar()
+
+
+func _reset_skip() -> void:
+	_skip_armed = false
+	_skip_time = 0.0
+	_action_was_down = true
+	_refresh_skip_bar()
+
+
+## Jauge au-dessus du vehicule conduit
+func _refresh_skip_bar() -> void:
+	if _skip_bar == null:
+		return
+	_skip_bar.visible = _skip_armed
+	_skip_bar.value = _skip_time
+	if _skip_armed:
+		var on_screen := _vehicles[_current].position - _camera.position + VIEW / 2.0
+		_skip_bar.position = (on_screen - Vector2(_skip_bar.size.x / 2.0, 24.0)).round()
 
 
 ## Livraison automatique en passant pres d'un client du vehicule conduit
@@ -304,7 +508,7 @@ func _update_deliveries() -> void:
 	if vehicle.position.distance_to(DEPOT) > DEPOT_REACH * 2.0:
 		_left_depot = true
 	for c in _customers:
-		if c.done or c.vehicle != _current or vehicle.position.distance_to(c.pos) >= DELIVER_REACH:
+		if c.done or c.vehicle != _current or vehicle.position.distance_to(c.pos) >= DELIVER_REACH + vehicle.reach_bonus():
 			continue
 		c.done = true
 		c.marker.done = true
@@ -323,16 +527,91 @@ func _update_deliveries() -> void:
 func _end_stage() -> void:
 	if _ended:
 		return
+	_stop_round()
+	_show_summary()
+
+
+func _stop_round() -> void:
 	_ended = true
 	_started = false
-	var lost := _customers.filter(func(c): return !c.done).size()
+	_reset_skip()
+
+
+## Chrono a zero : tout s'arrete, banniere, puis bilan apres un court delai
+func _time_up() -> void:
+	_stop_round()
+	if _current >= 0:
+		_vehicles[_current].speed = 0.0
+	if _touch:
+		_touch.active = false
+	_hint.hide()
+	_banner("CITY_TIME_UP")
+	GlobalAudio.play_sfx("game_over")
+	_time_up_left = TIME_UP_DELAY
+
+
+func _show_summary() -> void:
+	var delivered := delivered_boxes()
+	if delivered < required_boxes():
+		_fail_stage()
+		return
+	var lost := _customers.size() - delivered
 	var rows: Array = [["SUMMARY_CA_TRUCKED", GlobalGame.ca_trucked], ["SUMMARY_CA_DELIVERED", _stage_delivered]]
 	if lost > 0:
 		rows.append(["SUMMARY_LOST_BOXES", lost])
 	var summary := StageSummary.new("SUMMARY_TITLE_3", rows)
+	summary.notes.assign(summary_notes())
+	summary.confirm_delay = CONFIRM_DELAY
 	summary.confirmed.connect(_next_cycle)
 	add_child(summary)
 	summary.open()
+
+
+## Detail du bilan : colis livres, temps restant, puis livres / charges par
+## type de vehicule (deux types par ligne : la flotte peut compter 24 scooters)
+func summary_notes() -> Array[String]:
+	var seconds := maxi(0, int(_stage_time))
+	var notes: Array[String] = [
+		tr("CITY_DELIVERED") % [delivered_boxes(), _customers.size()],
+		tr("CITY_TIME_LEFT") % [seconds / 60, seconds % 60],
+	]
+	var parts: Array[String] = []
+	for kind: String in GlobalGame.VEHICLE_ORDER:
+		var count := _vehicles.filter(func(v): return v.kind == kind).size()
+		if count == 0:
+			continue
+		var mine := _customers.filter(func(c): return _vehicles[c.vehicle].kind == kind)
+		parts.append("%s X%d : %d/%d" % [tr(GlobalGame.VEHICLES[kind].name), count,
+				mine.filter(func(c): return c.done).size(), mine.size()])
+	for i in range(0, parts.size(), 2):
+		notes.append(" - ".join(parts.slice(i, i + 2)))
+	return notes
+
+
+## Objectif manque : le CA de la tentative est annule, puis on rejoue ou on quitte
+func _fail_stage() -> void:
+	GlobalGame.ca_delivered -= _stage_delivered
+	GlobalGame.score = _score_before
+	var summary := StageSummary.new("SUMMARY_TITLE_3_FAILED", [])
+	summary.notes.assign(summary_notes() + [tr("CITY_REQUIRED") % required_boxes(), tr("CITY_REVENUE_CANCELLED")])
+	summary.confirm_delay = CONFIRM_DELAY
+	summary.confirm_key = "SUMMARY_RETRY"
+	summary.with_menu = true
+	summary.confirmed.connect(_retry_stage)
+	summary.menu_requested.connect(_quit_to_menu)
+	add_child(summary)
+	summary.open()
+
+
+## Meme flotte et memes colis (delivery_fleet n'est jamais modifiee) : la scene
+## est rechargee pour repartir propre
+func _retry_stage() -> void:
+	if _cycle_done:
+		return
+	_cycle_done = true
+	if GlobalGame.test_mode:
+		return
+	GlobalTransition.change_scene("res://src/Levels/City.tscn")
 
 
 func _next_cycle() -> void:
@@ -347,18 +626,37 @@ func _next_cycle() -> void:
 	GlobalTransition.change_scene("res://src/Levels/Warehouse.tscn")
 
 
+## Aide du bas d'ecran : commandes et but, ou abandon au depot, avec les noms
+## du dernier peripherique utilise
+func _refresh_hint() -> void:
+	if _started and _at_depot():
+		_hint.text = tr("CITY_SKIP") % GlobalInput.action_label("action", GlobalInput.last_device)
+		return
+	var drive := GlobalInput.city_drive_hint_text()
+	var goal := tr("CITY_HINT")
+	_hint.text = goal if drive.is_empty() else drive + "\n" + goal
+
+
 # --- boucle de jeu ----------------------------------------------------------------
 
 func _process(delta: float) -> void:
 	if _started:
 		_stage_time -= delta
 		_update_timer_hud()
+		_tick_alert()
 		if _stage_time <= 0.0:
-			_end_stage()
+			_time_up()
+	elif _time_up_left > 0.0:
+		_time_up_left -= delta
+		if _time_up_left <= 0.0:
+			_show_summary()
 	_refresh_minimap()
 
 
 func _physics_process(delta: float) -> void:
+	# Arrestation : circulation, feux et vehicule restent figes
+	if _busted:
+		return
 	_time += delta
 	for car in _traffic:
 		car.advance(delta)
@@ -370,30 +668,26 @@ func _physics_process(delta: float) -> void:
 	var half := vehicle.position.clamp(Vector2(8, 8), Vector2(WORLD_SIZE - 8, WORLD_SIZE - 8))
 	vehicle.position = half
 	_collide_traffic(vehicle)
+	_check_red_light(vehicle)
+	if _busted:
+		return
 	_update_deliveries()
 	if _started:
 		_update_camera(delta)
 		_fade_minimap()
-		_hint.text = "CITY_SKIP" if _can_skip() else "CITY_HINT"
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if get_tree().paused or !_can_skip():
-		return
-	if event.is_action_pressed("action"):
-		get_viewport().set_input_as_handled()
-		_next_vehicle()
+		_update_skip(delta)
+		_refresh_hint()
 
 
 func _collide_traffic(vehicle: CityVehicle) -> void:
 	for car in _traffic:
 		var distance := vehicle.position.distance_to(car.position)
-		if distance >= 13.0 or distance < 0.01:
+		if distance >= TRAFFIC_REACH or distance < 0.01:
 			continue
 		var push := (vehicle.position - car.position) / distance
-		vehicle.move_and_collide(push * (13.0 - distance))
+		vehicle.move_and_collide(push * (TRAFFIC_REACH - distance))
 		if car.wait <= 0.0:
-			vehicle.speed *= 0.3
+			vehicle.bump()
 			car.wait = 1.0
 			_on_crash(3.0)
 
@@ -442,6 +736,7 @@ func _refresh_minimap() -> void:
 
 func _refresh_hud() -> void:
 	_ca_label.text = "CA %d" % _stage_delivered
+	_goal_label.text = tr("CITY_GOAL") % [delivered_boxes(), required_boxes()]
 	if _current < 0:
 		_vehicle_label.text = ""
 		_left_label.text = ""
@@ -458,6 +753,14 @@ func _update_timer_hud() -> void:
 	_time_label.add_theme_color_override("font_color", Ui.COLOR_RED if danger else Ui.COLOR_GOLD)
 	# Clignote sous 10 s, comme les cartons
 	_time_label.modulate.a = 0.35 if danger and fmod(_stage_time, 0.5) < 0.2 else 1.0
+
+
+## Un tic par seconde sous ALERT_SECONDS
+func _tick_alert() -> void:
+	var seconds := int(ceil(_stage_time))
+	if seconds > 0 and seconds <= ALERT_SECONDS and seconds != _last_tick:
+		_last_tick = seconds
+		GlobalAudio.play_sfx("tick")
 
 
 func _banner(key: String) -> void:

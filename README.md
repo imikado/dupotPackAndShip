@@ -51,6 +51,14 @@ A remake of *Logistique en Folie*, an old Android game, starring Gordon from [Sa
 |:---:|:---:|:---:|
 | ![The sheep from Save the Sheep sleeps in an aisle](export/screenshots/sheep.png) | ![Main menu](export/screenshots/menu.png) | ![Controls screen with its test area](export/screenshots/controls.png) |
 
+| Stage 2: push the pallet jack | Full trucks leave | Your fleet is ready |
+|:---:|:---:|:---:|
+| ![Gordon pushes a loaded pallet jack at the loading dock](export/screenshots/push.png) | ![A full vehicle drives away from the loading dock](export/screenshots/depart.png) | ![Picking the fleet before loading](export/screenshots/fleet.png) |
+
+| Stage 3: choose your driving order | Drive through the city | Deliver to the customers |
+|:---:|:---:|:---:|
+| ![Choosing the driving order of the vehicles](export/screenshots/order.png) | ![A delivery vehicle in the city streets](export/screenshots/city.png) | ![A parcel delivered to a customer](export/screenshots/delivery.png) |
+
 </div>
 
 ## 🎮 Controls

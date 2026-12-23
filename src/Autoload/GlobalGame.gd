@@ -64,14 +64,16 @@ const STEP_MINUTES_CHOICES := [1, 2, 3, 5, 10]
 const DEFAULT_STEP_MINUTES := 3
 
 # Flotte du step 2 : le parking offre 6 emplacements (24 quarts) ; le joueur
-# compose sa flotte. quarters = place occupee, capacity = colis transportes,
-# agility = maniabilite en ville (step 3), speed = vitesse de pointe
+# compose sa flotte. quarters = place occupee, capacity = colis transportes ;
+# conduite en ville (step 3) : accel, top_speed, turn, brake, crash_keep (part
+# de vitesse gardee au choc), reach_bonus (px ajoutes a la portee de
+# livraison) ; perk = cle de la ligne d'atout du choix de flotte
 const FLEET_QUARTERS := 24
 const VEHICLES := {
-	"truck_big": {"quarters": 4, "capacity": 6, "agility": 0.7, "speed": 80.0, "sprite_dir": "big_truck", "accel": 45.0, "top_speed": 95.0, "turn": 1.8, "brake": 160.0, "color": Color(0.85, 0.3, 0.3), "name": "VEHICLE_TRUCK_BIG"},
-	"truck_med": {"quarters": 4, "capacity": 4, "agility": 1.0, "speed": 95.0, "sprite_dir": "truck", "accel": 80.0, "top_speed": 95.0, "turn": 2.2, "brake": 200.0, "color": Color(0.35, 0.55, 0.85), "name": "VEHICLE_TRUCK_MED"},
-	"car": {"quarters": 2, "capacity": 2, "agility": 1.4, "speed": 120.0, "sprite_dir": "car", "accel": 120.0, "top_speed": 150.0, "turn": 2.8, "brake": 260.0, "color": Color(0.35, 0.75, 0.45), "name": "VEHICLE_CAR"},
-	"scooter": {"quarters": 1, "capacity": 1, "agility": 1.8, "speed": 140.0, "sprite_dir": "scooter", "accel": 200.0, "top_speed": 80.0, "turn": 3.4, "brake": 300.0, "color": Color(1.0, 0.84, 0.36), "name": "VEHICLE_SCOOTER"},
+	"truck_big": {"quarters": 4, "capacity": 6, "sprite_dir": "big_truck", "accel": 45.0, "top_speed": 90.0, "turn": 2.4, "brake": 140.0, "crash_keep": 0.6, "reach_bonus": 0.0, "color": Color(0.85, 0.3, 0.3), "name": "VEHICLE_TRUCK_BIG", "perk": "PERK_TRUCK_BIG"},
+	"truck_med": {"quarters": 4, "capacity": 4, "sprite_dir": "truck", "accel": 80.0, "top_speed": 115.0, "turn": 3.1, "brake": 200.0, "crash_keep": 0.45, "reach_bonus": 0.0, "color": Color(0.35, 0.55, 0.85), "name": "VEHICLE_TRUCK_MED", "perk": "PERK_TRUCK_MED"},
+	"car": {"quarters": 2, "capacity": 2, "sprite_dir": "car", "accel": 120.0, "top_speed": 160.0, "turn": 4.0, "brake": 260.0, "crash_keep": 0.3, "reach_bonus": 0.0, "color": Color(0.35, 0.75, 0.45), "name": "VEHICLE_CAR", "perk": "PERK_CAR"},
+	"scooter": {"quarters": 1, "capacity": 1, "sprite_dir": "scooter", "accel": 200.0, "top_speed": 130.0, "turn": 4.8, "brake": 300.0, "crash_keep": 0.1, "reach_bonus": 12.0, "color": Color(1.0, 0.84, 0.36), "name": "VEHICLE_SCOOTER", "perk": "PERK_SCOOTER"},
 }
 # Ordre d'affichage du choix de flotte (du plus gros au plus petit)
 const VEHICLE_ORDER := ["truck_big", "truck_med", "car", "scooter"]
@@ -178,6 +180,11 @@ var delivery_fleet: Array[Dictionary] = []
 var returning_from_city := false
 # Tests unitaires : les changements de scene Warehouse <-> Ville sont coupes
 var test_mode := false
+# Lance avec la variable d'environnement DEBUG=1 : le menu propose d'aller
+# directement au step 2 ou 3
+var debug_mode := OS.get_environment("DEBUG") == "1"
+# Partie demarree par un raccourci debug : son score n'est pas enregistre
+var debug_run := false
 # Identifie la derniere partie dans le tableau des scores
 var run_id := ""
 # Fichier des scores (modifiable pour les tests)
@@ -210,6 +217,7 @@ func reset_game() -> void:
 	delivery_fleet = []
 	dock_boxes = []
 	returning_from_city = false
+	debug_run = false
 	reset_cycle()
 
 
@@ -222,6 +230,39 @@ func reset_cycle() -> void:
 	dock_boxes = []
 	# La flotte chargee du cycle precedent ne repart pas en ville
 	delivery_fleet = []
+
+
+## Raccourci debug : partie neuve au step 2, le quai recoit des colis complets
+## (la flotte est choisie a l'arrivee)
+func debug_start_dock(count := 8) -> void:
+	reset_game()
+	debug_run = true
+	for i in count:
+		var box := Box.create()
+		box.setup(get_order_template(3, i), i + 1)
+		# Carton ferme : ship() a besoin des noeuds, donc a l'ajout en scene
+		box.ready.connect(box.ship, CONNECT_ONE_SHOT)
+		dock_boxes.append(box)
+		ca_orders += box.ca
+		ca_boxed += box.ca
+	shipped = count
+
+
+## Raccourci debug : partie neuve au step 3, une flotte chargee part en ville
+func debug_start_city() -> void:
+	reset_game()
+	debug_run = true
+	fleet.assign(["truck_med", "car", "scooter"])
+	for kind in fleet:
+		var boxes: Array = []
+		for i in int(VEHICLES[kind].capacity):
+			var ca := ca_order(get_order_template(3, shipped))
+			boxes.append({"ca": ca, "address": CityLayout.random_address()})
+			ca_trucked += ca
+			shipped += 1
+		delivery_fleet.append({"kind": kind, "boxes": boxes})
+	ca_orders = ca_trucked
+	ca_boxed = ca_trucked
 
 
 ## Quarts d'emplacement occupes par une flotte
@@ -418,7 +459,7 @@ func get_best_score() -> int:
 
 
 func save_score() -> void:
-	if score <= 0:
+	if score <= 0 or debug_run:
 		return
 	run_id = str(Time.get_unix_time_from_system()) + "-" + str(randi())
 	var list := get_high_scores()

@@ -4,10 +4,17 @@ extends CanvasLayer
 ## Composition de la flotte (debut du step 2) : le parking offre 6
 ## emplacements (24 quarts, GlobalGame.FLEET_QUARTERS). On ajoute des
 ## vehicules (gros camion et camion = 1 place, voiture 1/2, scooter 1/4),
-## capacite et agilite affichees, puis on valide : les vehicules sont gares
+## barres de capacite / acceleration / vitesse / maniabilite et ligne
+## d'atout affichees, puis on valide : les vehicules sont gares
 ## dans l'allee centrale de l'entrepot.
 
 signal confirmed(fleet: Array[String])
+
+# Colonnes des barres : cle de l'en-tete et caracteristique de VEHICLES
+const STATS := [["STAT_CAPACITY", "capacity"], ["STAT_ACCEL", "accel"], ["STAT_SPEED", "top_speed"], ["STAT_HANDLING", "turn"]]
+const STAT_WIDTH := 38.0
+const NAME_WIDTH := 92.0
+const PERK_WIDTH := 146.0
 
 var fleet: Array[String] = []
 # Nombre de colis a charger au quai (0 = inconnu) : compare a la capacite
@@ -43,15 +50,33 @@ class Gauge extends Control:
 			x += cell
 
 
+## Barres d'un vehicule : 6 crans par caracteristique, le meilleur est plein
+class StatBars extends Control:
+	var kind := ""
+
+	func _draw() -> void:
+		var x := 0.0
+		for stat in STATS:
+			var best := 0.0
+			for other in GlobalGame.VEHICLES.values():
+				best = maxf(best, other[stat[1]])
+			var filled := roundi(6.0 * GlobalGame.VEHICLES[kind][stat[1]] / best)
+			for i in 6:
+				var color: Color = GlobalGame.VEHICLES[kind].color if i < filled else Color(0.14, 0.17, 0.3)
+				draw_rect(Rect2(x + 4 + i * 5, 4, 4, 7), color)
+			x += STAT_WIDTH
+
+
 func _ready() -> void:
 	layer = 16
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
-	_column = Ui.overlay_panel(root, "FLEET_TITLE", 320)
+	_column = Ui.overlay_panel(root, "FLEET_TITLE", 440)
 
 	_gauge = Gauge.new()
 	_gauge.custom_minimum_size = Vector2(244, 14)
+	_gauge.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_column.add_child(_gauge)
 
 	_capacity_label = Ui.label("", 8, Ui.COLOR_DIM)
@@ -59,20 +84,37 @@ func _ready() -> void:
 	_capacity_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_column.add_child(_capacity_label)
 
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 6)
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(NAME_WIDTH, 0)
+	header.add_child(spacer)
+	var titles := HBoxContainer.new()
+	titles.add_theme_constant_override("separation", 0)
+	for stat in STATS:
+		var title := Ui.label(stat[0], 8, Ui.COLOR_DIM)
+		title.custom_minimum_size = Vector2(STAT_WIDTH, 0)
+		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		titles.add_child(title)
+	header.add_child(titles)
+	_column.add_child(header)
+
 	for kind in GlobalGame.VEHICLE_ORDER:
 		var info: Dictionary = GlobalGame.VEHICLES[kind]
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		var button := Ui.small_button(info.name)
-		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size.x = NAME_WIDTH
 		button.pressed.connect(_add.bind(kind))
 		row.add_child(button)
 		_add_buttons[kind] = button
-		var detail := Ui.label("FLEET_INFO", 8, Ui.COLOR_DIM)
-		detail.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-		detail.text = tr("FLEET_INFO_ONE" if info.capacity == 1 else "FLEET_INFO") % [info.capacity, info.agility]
-		detail.custom_minimum_size = Vector2(110, 0)
-		row.add_child(detail)
+		var bars := StatBars.new()
+		bars.kind = kind
+		bars.custom_minimum_size = Vector2(STAT_WIDTH * STATS.size(), 15)
+		row.add_child(bars)
+		var perk := Ui.label(info.perk, 8, Ui.COLOR_TEXT)
+		perk.custom_minimum_size = Vector2(PERK_WIDTH, 0)
+		row.add_child(perk)
 		_column.add_child(row)
 
 	var row := HBoxContainer.new()
@@ -130,14 +172,22 @@ func _refresh() -> void:
 		(_add_buttons[kind] as Button).disabled = !GlobalGame.fleet_fits(candidate)
 	_remove_button.disabled = fleet.is_empty()
 	_start_button.disabled = fleet.is_empty()
+	# Parking plein : le curseur va sur CHARGER
+	if !fleet.is_empty() and _add_buttons.values().all(func(b: Button) -> bool: return b.disabled):
+		if _start_button.is_inside_tree():
+			_start_button.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _closed:
 		return
-	if event.is_action_pressed("action") or event.is_action_pressed("ui_accept"):
+	# action (E, bouton manette) = appuyer sur le bouton choisi, jamais
+	# valider d'office : seul CHARGER valide la flotte
+	if event.is_action_pressed("action"):
 		get_viewport().set_input_as_handled()
-		confirm()
+		var focused := get_viewport().gui_get_focus_owner() as Button
+		if focused != null and is_ancestor_of(focused) and !focused.disabled:
+			focused.pressed.emit()
 
 
 func confirm() -> void:
