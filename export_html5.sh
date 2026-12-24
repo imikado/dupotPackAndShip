@@ -1,9 +1,12 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Exporte Pack & Ship en HTML5 (preset « Web ») puis crée le zip à publier
 # sur itch.io (index.html à la racine du zip).
+# NixOS : se relance tout seul dans nix develop (flake.nix) si godot ou zip manque.
 set -e
 
 cd "$(dirname "$0")"
+
+ORIG_ARGS=("$@"); . tools/nix-shell-reenter.sh godot zip
 
 GODOT="${GODOT:-$(command -v godot || echo "$HOME/apps/Godot_v4.7.2-stable_linux.x86_64")}"
 PRESET="Web"
@@ -24,7 +27,7 @@ if ! grep -q "^name=\"$PRESET\"" export_presets.cfg 2>/dev/null; then
 fi
 
 # Les modèles d'export Web doivent correspondre à la version de Godot
-GODOT_VERSION="$("$GODOT" --version | sed "s/\.official.*//")"
+GODOT_VERSION="$("$GODOT" --version | sed -E "s/^([0-9]+(\.[0-9]+)+\.[a-z0-9]+)\..*/\1/")"
 TEMPLATES="$HOME/.local/share/godot/export_templates/$GODOT_VERSION"
 if [ ! -f "$TEMPLATES/web_nothreads_release.zip" ]; then
 	echo "Modèles d'export Web absents pour Godot $GODOT_VERSION ($TEMPLATES)" >&2

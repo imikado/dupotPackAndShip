@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Génère les assets de la page itch.io dans export/itchio à partir des captures
 # (tools/capture/capture.sh) et de l'icône (tools/icons/generate_icons.py) :
 #   cover.png (vignette 630x500), banner.png (bannière 960x300),
@@ -8,7 +8,7 @@
 # Une vignette faite main (sans la signature du script) est conservée sauf FORCE=1.
 #
 # Usage : ./generate_itchio.sh        Variables : FORCE=1, OUT_DIR
-# Dépendance : python3-pil
+# Dépendance : python3-pil (apt) ou nix develop (flake.nix)
 set -e
 
 TITLE="Pack & Ship"
@@ -37,9 +37,10 @@ OUT_DIR="${OUT_DIR:-export/itchio}"
 FORCE="${FORCE:-0}"
 
 cd "$(dirname "$0")"
+ORIG_ARGS=("$@"); . tools/nix-shell-reenter.sh python3 ffmpeg
 
 if ! python3 -c "import PIL" 2>/dev/null; then
-	echo "Python Pillow requis (apt install python3-pil)" >&2
+	echo "Python Pillow requis (apt install python3-pil, ou nix develop)" >&2
 	exit 1
 fi
 if ! ls "$SHOTS_DIR"/*.png >/dev/null 2>&1; then

@@ -96,6 +96,24 @@ func test_acceleration_and_top_speed() -> void:
 	assert_true(speeds.car_6 > speeds.scooter_6)
 
 
+func test_steering_needs_speed_and_is_progressive() -> void:
+	var v := CityVehicle.create("car")
+	add_child(v)
+	v.drive(1.0 / 60.0, 0.0, 1.0)
+	assert_almost(v.heading, PI / 2)
+	assert_true(v.steering > 0.0 and v.steering < 1.0, "volant progressif")
+	v.speed = 100.0
+	for i in 30:
+		v.drive(1.0 / 60.0, 1.0, 1.0)
+	assert_true(v.slip > 0.0 and v.slip < 0.5, "legere derive : %s" % v.slip)
+	assert_almost(v.get_node("Sprite").rotation, v.get_node("Collision").rotation)
+	for i in 60:
+		v.drive(1.0 / 60.0, 1.0, 0.0)
+	assert_almost(v.steering, 0.0)
+	assert_true(absf(v.slip) < 0.01, "trajectoire revenue sur le cap")
+	v.queue_free()
+
+
 func test_only_the_scooter_delivers_from_further() -> void:
 	_city.start_stage([0, 1] as Array[int])
 	var offset := Vector2(City.DELIVER_REACH + 6.0, 0)
@@ -298,13 +316,22 @@ func test_traffic_lights_alternate() -> void:
 	assert_true(_city.light_green_for(Vector2i(1, 0), true), "carrefour sans feu")
 
 
+func test_orange_light_ends_the_green_without_fine() -> void:
+	_city._time = City.LIGHT_CYCLE * 0.5 - City.LIGHT_ORANGE * 0.5
+	assert_eq(_city.light_state(Vector2i.ZERO, true), City.LightState.ORANGE)
+	assert_eq(_city.light_state(Vector2i.ZERO, false), City.LightState.RED)
+	assert_true(_city.light_green_for(Vector2i.ZERO, true), "pas d'amende a l'orange")
+	_city._time = 0.0
+	assert_eq(_city.light_state(Vector2i.ZERO, true), City.LightState.GREEN)
+
+
 ## Pose le vehicule a l'entree sud du carrefour (0,0), feu au rouge ou au vert
 func _enter_crossing(red: bool) -> void:
 	var v := _city._vehicles[_city._current]
 	_city._time = City.LIGHT_CYCLE * (0.75 if red else 0.25)
-	v.position = _city.inter(Vector2i.ZERO) + Vector2(12, 60)
+	v.position = _city.inter(Vector2i.ZERO) + Vector2(18, 72)
 	_city._check_red_light(v)
-	v.position = _city.inter(Vector2i.ZERO) + Vector2(12, 20)
+	v.position = _city.inter(Vector2i.ZERO) + Vector2(18, 30)
 	_city._check_red_light(v)
 
 
@@ -317,7 +344,7 @@ func test_red_light_counts_once_per_crossing() -> void:
 	assert_eq(_city._lights_hud.burnt, 1)
 	var v := _city._vehicles[0]
 	# Va-et-vient sur le bord, puis traversee et sortie
-	for offset in [Vector2(12, 26), Vector2(12, 22), Vector2(12, 0), Vector2(12, -40)]:
+	for offset in [Vector2(18, 38), Vector2(18, 34), Vector2(18, 0), Vector2(18, -52)]:
 		v.position = _city.inter(Vector2i.ZERO) + offset
 		_city._check_red_light(v)
 	assert_eq(_city._red_faults, 1)
@@ -406,7 +433,8 @@ func test_buildings_stop_the_vehicle() -> void:
 func test_camera_follows_and_stays_in_the_world() -> void:
 	_city.start_stage([0, 1] as Array[int])
 	var v := _city._vehicles[0]
-	var half := City.VIEW / 2.0
+	var half := City.VIEW / (2.0 * City.ZOOM)
+	assert_almost(_city._camera.zoom.x, City.ZOOM)
 	v.position = _city.inter(Vector2i(3, 2))
 	for i in 120:
 		_city._update_camera(1.0 / 60.0)
@@ -436,7 +464,7 @@ func test_camera_jumps_to_the_next_vehicle() -> void:
 func test_minimap_fades_over_the_vehicle() -> void:
 	_city.start_stage([0, 1] as Array[int])
 	_city._camera.position = Vector2(600, 135)
-	_city._vehicles[0].position = Vector2(784, 64)
+	_city._vehicles[0].position = Vector2(716, 100)
 	_city._fade_minimap()
 	assert_true(_city._minimap.modulate.a < 1.0)
 	_city._vehicles[0].position = Vector2(600, 135)
@@ -501,8 +529,8 @@ func test_touch_driving_has_pedals_and_no_joystick() -> void:
 func test_delivery_from_the_opposite_lane() -> void:
 	_city.start_stage([0, 1] as Array[int])
 	var door: Vector2 = _city._customers[0].pos
-	# Porte a 32 px de l'axe, voie opposee 12 px plus loin
-	_city._vehicles[0].position = door + Vector2(0, 44)
+	# Porte a 44 px de l'axe, voie opposee 18 px plus loin
+	_city._vehicles[0].position = door + Vector2(0, 62)
 	_city._update_deliveries()
 	assert_true(_city._customers[0].done)
 
@@ -599,3 +627,43 @@ func test_hint_explains_the_driving_keys_per_device() -> void:
 				assert_true(width <= 480.0, "%s : %d px" % [line, width])
 	GlobalInput.last_device = device
 	TranslationServer.set_locale(locale)
+
+
+func test_traffic_and_parked_vehicles_are_solid_and_bounce() -> void:
+	_city.start_stage([0, 1] as Array[int])
+	var v := _city._vehicles[0]
+	var parked := _city._vehicles[1]
+	var car: TrafficCar = _city._traffic[0]
+	for other in _city._traffic:
+		other.position = Vector2(900, 100)
+	# Arrivee par le bas sur le scooter gare, puis sur une voiture en travers
+	for target: Node2D in [parked, car]:
+		if target == car:
+			car.position = Vector2(500, 500)
+			car.rotation = PI / 2
+		v.park(target.position + Vector2(0, 30))
+		v.heading = -PI / 2
+		v.speed = 100.0
+		var bounced := false
+		for i in 40:
+			v.drive(1.0 / 60.0, 1.0 if !bounced else 0.0, 0.0)
+			_city._collide_vehicles(v)
+			bounced = bounced or v.knock.y > 0.0
+			assert_true(v.position.y > target.position.y + 6.0, "pas de traversee : %s" % v.position)
+		assert_true(bounced, "rebond")
+
+
+func test_traffic_waits_instead_of_driving_through_the_player() -> void:
+	_city.start_stage([0, 1] as Array[int])
+	var v := _city._vehicles[0]
+	var car: TrafficCar = _city._traffic[0]
+	car.wait = 0.0
+	var forward := Vector2.from_angle(car.rotation - PI / 2)
+	v.position = car.position + forward * (v.half_length + v.radius + car.half_length + car.radius)
+	v.heading = forward.angle()
+	var at := car.position
+	car.advance(1.0 / 60.0)
+	assert_eq(car.position, at)
+	v.position += forward * 40.0
+	car.advance(1.0 / 60.0)
+	assert_true(car.position != at, "repart")

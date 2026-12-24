@@ -39,6 +39,8 @@ func _ready() -> void:
 	_police = Sprite2D.new()
 	_police.texture = load("res://src/Levels/City/police.png")
 	_police.hframes = 2
+	# Meme echelle que le monde vu par la camera
+	_police.scale = Vector2(City.ZOOM, City.ZOOM)
 	# Le sprite regarde vers le haut : nez vers le vehicule
 	_police.rotation = (-_from).angle() + PI / 2
 	add_child(_police)
@@ -64,7 +66,7 @@ func advance(delta: float) -> void:
 		if _time < ARRIVAL:
 			GlobalAudio.play_sfx("tick")
 	var t := ease(clampf(_time / ARRIVAL, 0.0, 1.0), 0.4)
-	_police.position = (target + _from * lerpf(START_DISTANCE, STOP_DISTANCE, t)).round()
+	_police.position = (target + _from * lerpf(START_DISTANCE, STOP_DISTANCE * City.ZOOM, t)).round()
 	if _time >= ARRIVAL and !_title.visible:
 		_title.visible = true
 		GlobalAudio.play_jingle("game_over")

@@ -189,6 +189,16 @@ func test_endless_makes_orders_tighter() -> void:
 	GlobalGame.level = 1
 
 
+func test_orders_keep_coming_after_max_level() -> void:
+	var last := GlobalGame.MAX_LEVEL
+	for level in [last + 1, 50]:
+		GlobalGame.level = level
+		for index in GlobalGame.ORDER_TEMPLATES[last].size():
+			assert_eq(GlobalGame.get_order_template(level, index), GlobalGame.get_order_template(last, index))
+		assert_true(GlobalGame.get_order_delay(level) > 0.0)
+	GlobalGame.level = 1
+
+
 func test_restock_delay_grows_with_level() -> void:
 	assert_almost(GlobalGame.get_restock_delay(1), GlobalGame.RESTOCK_DELAY)
 	assert_true(GlobalGame.get_restock_delay(6) > GlobalGame.get_restock_delay(2))

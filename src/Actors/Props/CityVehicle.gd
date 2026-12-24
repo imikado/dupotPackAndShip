@@ -2,9 +2,9 @@ class_name CityVehicle
 extends CharacterBody2D
 
 ## Vehicule conduit en ville (step 3), vu de dessus. La conduite (accel,
-## top_speed, turn, brake, crash_keep) vient de GlobalGame.VEHICLES[kind]. Le noeud ne
-## tourne pas : le sprite est arrondi a 16 directions, la collision suit le
-## cap exact.
+## top_speed, turn, steer_rate, grip, brake, crash_keep) vient de
+## GlobalGame.VEHICLES[kind]. Le noeud ne tourne pas : le sprite et la collision
+## suivent le cap exact.
 
 signal crashed
 
@@ -16,10 +16,27 @@ const SCENE := "res://src/Actors/Props/CityVehicle.tscn"
 const SPRITE_SCALE := 1.0 / 3.0
 const FRICTION := 70.0
 const REVERSE_RATIO := 0.35
-const STEP_ANGLE := TAU / 16.0
+# Vitesse a partir de laquelle le braquage donne toute sa rotation ; en dessous
+# elle est proportionnelle (a l'arret le vehicule ne pivote pas)
+const TURN_SPEED := 45.0
+# Part de la rotation conservee a la vitesse de pointe (virages plus larges)
+const FAST_TURN := 0.75
+# Le volant revient au centre plus vite qu'il ne braque
+const STEER_RETURN := 1.6
+const HANDBRAKE_TURN := 1.5
+# Au frein a main l'arriere decroche : adherence reduite
+const HANDBRAKE_GRIP := 0.35
+const MAX_SLIP := 0.9
 # En dessous de cette vitesse d'impact, on glisse le long du mur sans rebond
 const CRASH_SPEED := 45.0
 const CRASH_COOLDOWN := 0.5
+# Rebond : elan qui repousse de l'obstacle (px/s), amorti tres vite
+const KNOCK_RATIO := 0.8
+const KNOCK_MIN := 40.0
+const KNOCK_MAX := 110.0
+const KNOCK_DAMP := 8.0
+# En dessous de cette vitesse de rapprochement, contact sans rebond
+const BOUNCE_SPEED := 20.0
 # En frottant un mur, la vitesse retombe a cette part de la vitesse de pointe
 # (jamais moins : le vehicule ne peut pas s'y coincer)
 const SCRAPE_RATIO := 0.5
@@ -31,11 +48,20 @@ var boxes: Array = []
 var total := 0
 var speed := 0.0
 var heading := PI / 2
+# Position du volant dans [-1, 1], rejoint la commande progressivement
+var steering := 0.0
+# Ecart entre le cap et la direction reellement suivie (derive)
+var slip := 0.0
+var knock := Vector2.ZERO
 var state := State.PARKED
 
 var _crash_time := 0.0
 # Zone opaque de chaque image, calculee une fois
 static var _regions := {}
+
+# Capsule de la carrosserie, en px du monde
+var radius := 0.0
+var half_length := 0.0
 
 
 static func create(vehicle_kind: String) -> CityVehicle:
@@ -83,6 +109,8 @@ func _ready() -> void:
 	shape.radius = body.x / 2.0
 	shape.height = maxf(body.y, body.x)
 	$Collision.shape = shape
+	radius = shape.radius
+	half_length = shape.height / 2.0 - radius
 	_orient()
 
 
@@ -110,6 +138,37 @@ func bump() -> void:
 	speed *= GlobalGame.VEHICLES[kind].crash_keep
 
 
+## Vitesse reelle, derive comprise
+func motion() -> Vector2:
+	return Vector2.from_angle(heading - slip) * speed
+
+
+## Choc contre un autre vehicule : normal va de l'obstacle vers nous, closing
+## est la vitesse de rapprochement. Faux si le contact est trop mou
+func rebound(normal: Vector2, closing: float) -> bool:
+	if closing < BOUNCE_SPEED:
+		return false
+	if motion().dot(normal) < 0.0:
+		bump()
+		speed = -speed
+	_kick(normal, closing)
+	return true
+
+
+## Vrai si le choc merite son et secousse (un seul par CRASH_COOLDOWN)
+func take_crash() -> bool:
+	if _crash_time > 0.0:
+		return false
+	_crash_time = CRASH_COOLDOWN
+	return true
+
+
+func _kick(normal: Vector2, closing: float) -> void:
+	# Un vehicule lourd recule moins
+	var weight := 1.0 - float(GlobalGame.VEHICLES[kind].crash_keep) * 0.4
+	knock = normal * clampf(closing * KNOCK_RATIO * weight, KNOCK_MIN, KNOCK_MAX)
+
+
 ## Une image de conduite : throttle et steer dans [-1, 1]
 func drive(delta: float, throttle: float, steer: float, handbrake := false) -> void:
 	var info: Dictionary = GlobalGame.VEHICLES[kind]
@@ -128,16 +187,39 @@ func drive(delta: float, throttle: float, steer: float, handbrake := false) -> v
 			speed = maxf(speed + info.accel * throttle * delta, -top * REVERSE_RATIO)
 	else:
 		speed = move_toward(speed, 0.0, FRICTION * delta)
-	var grip := clampf(absf(speed) / 50.0, 0.25, 1.0)
-	var turn: float = info.turn * (1.6 if handbrake else 1.0)
-	heading = wrapf(heading + steer * turn * grip * delta * (-1.0 if speed < 0.0 else 1.0), -PI, PI)
+	_turn(delta, steer, handbrake)
 	_orient()
 	_crash_time = maxf(0.0, _crash_time - delta)
 	_advance(delta)
+	if knock != Vector2.ZERO:
+		move_and_collide(knock * delta)
+		knock *= exp(-KNOCK_DAMP * delta)
+		if knock.length_squared() < 1.0:
+			knock = Vector2.ZERO
+
+
+## Braquage progressif, rotation liee a la vitesse, puis l'adherence ramene la
+## trajectoire sur le cap
+func _turn(delta: float, steer: float, handbrake: bool) -> void:
+	var info: Dictionary = GlobalGame.VEHICLES[kind]
+	var rate: float = info.steer_rate
+	if absf(steer) < absf(steering) or steer * steering < 0.0:
+		rate *= STEER_RETURN
+	steering = move_toward(steering, steer, rate * delta)
+	var pace := absf(speed)
+	var yaw: float = info.turn * steering * minf(pace / TURN_SPEED, 1.0)
+	yaw *= lerpf(1.0, FAST_TURN, clampf(inverse_lerp(TURN_SPEED, info.top_speed, pace), 0.0, 1.0))
+	if handbrake:
+		yaw *= HANDBRAKE_TURN
+	# En marche arriere le volant agit a l'envers, comme sur une voiture
+	var turned := yaw * delta * (-1.0 if speed < 0.0 else 1.0)
+	heading = wrapf(heading + turned, -PI, PI)
+	var grip: float = info.grip * (HANDBRAKE_GRIP if handbrake else 1.0)
+	slip = clampf(slip + turned, -MAX_SLIP, MAX_SLIP) * exp(-grip * delta)
 
 
 func _advance(delta: float) -> void:
-	var direction := Vector2.from_angle(heading)
+	var direction := Vector2.from_angle(heading - slip)
 	var hit := move_and_collide(direction * speed * delta)
 	if hit == null:
 		return
@@ -145,8 +227,8 @@ func _advance(delta: float) -> void:
 	if impact > CRASH_SPEED:
 		# Un vehicule lourd encaisse : il rebondit peu et repart vite
 		speed *= -0.4 * (1.0 - float(GlobalGame.VEHICLES[kind].crash_keep))
-		if _crash_time <= 0.0:
-			_crash_time = CRASH_COOLDOWN
+		_kick(hit.get_normal(), impact)
+		if take_crash():
 			crashed.emit()
 	else:
 		move_and_collide(hit.get_remainder().slide(hit.get_normal()))
@@ -164,9 +246,8 @@ func _scrape(delta: float) -> void:
 func _orient() -> void:
 	# Les sprites regardent vers le haut : cap -PI/2 = rotation nulle
 	$Collision.rotation = heading + PI / 2
-	var snapped_angle := snappedf(heading + PI / 2, STEP_ANGLE)
-	$Sprite.rotation = snapped_angle
-	$Shadow.rotation = snapped_angle
+	$Sprite.rotation = heading + PI / 2
+	$Shadow.rotation = heading + PI / 2
 
 
 ## Gare le vehicule a cette place
@@ -174,6 +255,9 @@ func park(at: Vector2) -> void:
 	position = at
 	speed = 0.0
 	heading = PI / 2
+	steering = 0.0
+	slip = 0.0
+	knock = Vector2.ZERO
 	_orient()
 	reset_physics_interpolation()
 

@@ -359,7 +359,7 @@ func _plan_city(city, vehicle) -> void:
 	var from := Vector2i(clampi(roundi(here.x), 0, city.GRID - 1), clampi(roundi(here.y), 0, city.GRID - 1))
 	# Au depart du depot : d'abord rejoindre la rue du bas
 	if vehicle.position.distance_to(city.DEPOT) < city.DEPOT_REACH:
-		_city_path.append(Vector2(170, 784))
+		_city_path.append(Vector2(city.DEPOT.x, city.inter(Vector2i(0, city.GRID - 1)).y))
 		from = Vector2i(1, city.GRID - 1)
 	var ci: Vector2i = _city_target.ci
 	var door: Vector2 = _city_target.pos
@@ -371,9 +371,9 @@ func _plan_city(city, vehicle) -> void:
 	_city_path.append(city.inter(corner))
 	_city_path.append(city.inter(ci))
 	if along_x:
-		_city_path.append(Vector2(door.x, city.inter(ci).y + signf(off.y) * 8.0))
+		_city_path.append(Vector2(door.x, city.inter(ci).y + signf(off.y) * 12.0))
 	else:
-		_city_path.append(Vector2(city.inter(ci).x + signf(off.x) * 8.0, door.y))
+		_city_path.append(Vector2(city.inter(ci).x + signf(off.x) * 12.0, door.y))
 
 
 ## Composition de la flotte : le selecteur est montre vide, puis les

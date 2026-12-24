@@ -5,13 +5,13 @@ extends RefCounted
 ## mini-carte (MiniMap, steps 2 et 3).
 
 const GRID := 6
-const CELL := 160.0
-const MARGIN := 72.0
+const CELL := 184.0
+const MARGIN := 84.0
 const WORLD_SIZE := MARGIN * 2.0 + CELL * (GRID - 1)
 # Cour du depot, au-dessus de la rue du bas
-const DEPOT := Vector2(192.0, 816.0)
+const DEPOT := Vector2(216.0, 936.0)
 # Porte d'un client par rapport a son carrefour (1re place libre)
-const CUSTOMER_OFFSET := Vector2(56, 32)
+const CUSTOMER_OFFSET := Vector2(68, 44)
 
 
 static func inter(idx: Vector2i) -> Vector2:

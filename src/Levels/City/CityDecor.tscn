@@ -6,23 +6,29 @@
 [sub_resource type="RectangleShape2D" id="Shape_28_32"]
 size = Vector2(28, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_30_35"]
-size = Vector2(30, 35)
+[sub_resource type="RectangleShape2D" id="Shape_29_30"]
+size = Vector2(29, 30)
 
-[sub_resource type="RectangleShape2D" id="Shape_30_45"]
-size = Vector2(30, 45)
+[sub_resource type="RectangleShape2D" id="Shape_29_32"]
+size = Vector2(29, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_31_31"]
-size = Vector2(31, 31)
+[sub_resource type="RectangleShape2D" id="Shape_29_36"]
+size = Vector2(29, 36)
 
-[sub_resource type="RectangleShape2D" id="Shape_31_38"]
-size = Vector2(31, 38)
+[sub_resource type="RectangleShape2D" id="Shape_29_44"]
+size = Vector2(29, 44)
 
-[sub_resource type="RectangleShape2D" id="Shape_31_42"]
-size = Vector2(31, 42)
+[sub_resource type="RectangleShape2D" id="Shape_29_50"]
+size = Vector2(29, 50)
 
-[sub_resource type="RectangleShape2D" id="Shape_31_49"]
-size = Vector2(31, 49)
+[sub_resource type="RectangleShape2D" id="Shape_30_32"]
+size = Vector2(30, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_30_48"]
+size = Vector2(30, 48)
+
+[sub_resource type="RectangleShape2D" id="Shape_30_80"]
+size = Vector2(30, 80)
 
 [sub_resource type="RectangleShape2D" id="Shape_32_28"]
 size = Vector2(32, 28)
@@ -30,38 +36,44 @@ size = Vector2(32, 28)
 [sub_resource type="RectangleShape2D" id="Shape_32_29"]
 size = Vector2(32, 29)
 
-[sub_resource type="RectangleShape2D" id="Shape_32_30"]
-size = Vector2(32, 30)
-
 [sub_resource type="RectangleShape2D" id="Shape_32_31"]
 size = Vector2(32, 31)
 
 [sub_resource type="RectangleShape2D" id="Shape_32_32"]
 size = Vector2(32, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_32_35"]
-size = Vector2(32, 35)
+[sub_resource type="RectangleShape2D" id="Shape_32_33"]
+size = Vector2(32, 33)
 
-[sub_resource type="RectangleShape2D" id="Shape_32_36"]
-size = Vector2(32, 36)
+[sub_resource type="RectangleShape2D" id="Shape_32_34"]
+size = Vector2(32, 34)
+
+[sub_resource type="RectangleShape2D" id="Shape_32_37"]
+size = Vector2(32, 37)
 
 [sub_resource type="RectangleShape2D" id="Shape_32_38"]
 size = Vector2(32, 38)
 
+[sub_resource type="RectangleShape2D" id="Shape_32_39"]
+size = Vector2(32, 39)
+
+[sub_resource type="RectangleShape2D" id="Shape_32_41"]
+size = Vector2(32, 41)
+
 [sub_resource type="RectangleShape2D" id="Shape_32_42"]
 size = Vector2(32, 42)
 
-[sub_resource type="RectangleShape2D" id="Shape_32_44"]
-size = Vector2(32, 44)
+[sub_resource type="RectangleShape2D" id="Shape_32_43"]
+size = Vector2(32, 43)
 
-[sub_resource type="RectangleShape2D" id="Shape_32_45"]
-size = Vector2(32, 45)
+[sub_resource type="RectangleShape2D" id="Shape_32_46"]
+size = Vector2(32, 46)
+
+[sub_resource type="RectangleShape2D" id="Shape_32_47"]
+size = Vector2(32, 47)
 
 [sub_resource type="RectangleShape2D" id="Shape_32_49"]
 size = Vector2(32, 49)
-
-[sub_resource type="RectangleShape2D" id="Shape_32_50"]
-size = Vector2(32, 50)
 
 [sub_resource type="RectangleShape2D" id="Shape_32_51"]
 size = Vector2(32, 51)
@@ -72,152 +84,170 @@ size = Vector2(32, 52)
 [sub_resource type="RectangleShape2D" id="Shape_32_80"]
 size = Vector2(32, 80)
 
+[sub_resource type="RectangleShape2D" id="Shape_33_29"]
+size = Vector2(33, 29)
+
 [sub_resource type="RectangleShape2D" id="Shape_33_32"]
 size = Vector2(33, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_34_32"]
-size = Vector2(34, 32)
+[sub_resource type="RectangleShape2D" id="Shape_33_51"]
+size = Vector2(33, 51)
 
-[sub_resource type="RectangleShape2D" id="Shape_34_37"]
-size = Vector2(34, 37)
+[sub_resource type="RectangleShape2D" id="Shape_33_80"]
+size = Vector2(33, 80)
 
-[sub_resource type="RectangleShape2D" id="Shape_34_43"]
-size = Vector2(34, 43)
+[sub_resource type="RectangleShape2D" id="Shape_34_30"]
+size = Vector2(34, 30)
 
-[sub_resource type="RectangleShape2D" id="Shape_35_38"]
-size = Vector2(35, 38)
+[sub_resource type="RectangleShape2D" id="Shape_34_36"]
+size = Vector2(34, 36)
 
-[sub_resource type="RectangleShape2D" id="Shape_35_42"]
-size = Vector2(35, 42)
+[sub_resource type="RectangleShape2D" id="Shape_34_44"]
+size = Vector2(34, 44)
 
-[sub_resource type="RectangleShape2D" id="Shape_36_29"]
-size = Vector2(36, 29)
+[sub_resource type="RectangleShape2D" id="Shape_34_50"]
+size = Vector2(34, 50)
 
 [sub_resource type="RectangleShape2D" id="Shape_36_32"]
 size = Vector2(36, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_36_51"]
-size = Vector2(36, 51)
+[sub_resource type="RectangleShape2D" id="Shape_36_39"]
+size = Vector2(36, 39)
 
-[sub_resource type="RectangleShape2D" id="Shape_38_31"]
-size = Vector2(38, 31)
+[sub_resource type="RectangleShape2D" id="Shape_36_41"]
+size = Vector2(36, 41)
 
-[sub_resource type="RectangleShape2D" id="Shape_38_36"]
-size = Vector2(38, 36)
+[sub_resource type="RectangleShape2D" id="Shape_37_32"]
+size = Vector2(37, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_38_44"]
-size = Vector2(38, 44)
+[sub_resource type="RectangleShape2D" id="Shape_38_30"]
+size = Vector2(38, 30)
 
-[sub_resource type="RectangleShape2D" id="Shape_38_49"]
-size = Vector2(38, 49)
+[sub_resource type="RectangleShape2D" id="Shape_38_32"]
+size = Vector2(38, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_39_37"]
-size = Vector2(39, 37)
+[sub_resource type="RectangleShape2D" id="Shape_38_40"]
+size = Vector2(38, 40)
 
-[sub_resource type="RectangleShape2D" id="Shape_39_43"]
-size = Vector2(39, 43)
+[sub_resource type="RectangleShape2D" id="Shape_38_50"]
+size = Vector2(38, 50)
 
-[sub_resource type="RectangleShape2D" id="Shape_39_80"]
-size = Vector2(39, 80)
+[sub_resource type="RectangleShape2D" id="Shape_38_80"]
+size = Vector2(38, 80)
 
-[sub_resource type="RectangleShape2D" id="Shape_40_34"]
-size = Vector2(40, 34)
+[sub_resource type="RectangleShape2D" id="Shape_39_32"]
+size = Vector2(39, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_40_35"]
-size = Vector2(40, 35)
+[sub_resource type="RectangleShape2D" id="Shape_39_36"]
+size = Vector2(39, 36)
 
-[sub_resource type="RectangleShape2D" id="Shape_40_45"]
-size = Vector2(40, 45)
+[sub_resource type="RectangleShape2D" id="Shape_39_44"]
+size = Vector2(39, 44)
 
-[sub_resource type="RectangleShape2D" id="Shape_40_46"]
-size = Vector2(40, 46)
+[sub_resource type="RectangleShape2D" id="Shape_39_48"]
+size = Vector2(39, 48)
 
-[sub_resource type="RectangleShape2D" id="Shape_41_32"]
-size = Vector2(41, 32)
+[sub_resource type="RectangleShape2D" id="Shape_41_30"]
+size = Vector2(41, 30)
 
-[sub_resource type="RectangleShape2D" id="Shape_41_37"]
-size = Vector2(41, 37)
+[sub_resource type="RectangleShape2D" id="Shape_41_50"]
+size = Vector2(41, 50)
 
-[sub_resource type="RectangleShape2D" id="Shape_41_43"]
-size = Vector2(41, 43)
+[sub_resource type="RectangleShape2D" id="Shape_41_80"]
+size = Vector2(41, 80)
 
-[sub_resource type="RectangleShape2D" id="Shape_41_48"]
-size = Vector2(41, 48)
+[sub_resource type="RectangleShape2D" id="Shape_42_28"]
+size = Vector2(42, 28)
 
-[sub_resource type="RectangleShape2D" id="Shape_42_30"]
-size = Vector2(42, 30)
+[sub_resource type="RectangleShape2D" id="Shape_42_32"]
+size = Vector2(42, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_42_35"]
-size = Vector2(42, 35)
+[sub_resource type="RectangleShape2D" id="Shape_42_36"]
+size = Vector2(42, 36)
 
-[sub_resource type="RectangleShape2D" id="Shape_42_45"]
-size = Vector2(42, 45)
+[sub_resource type="RectangleShape2D" id="Shape_42_44"]
+size = Vector2(42, 44)
 
-[sub_resource type="RectangleShape2D" id="Shape_42_50"]
-size = Vector2(42, 50)
+[sub_resource type="RectangleShape2D" id="Shape_42_52"]
+size = Vector2(42, 52)
 
-[sub_resource type="RectangleShape2D" id="Shape_44_29"]
-size = Vector2(44, 29)
+[sub_resource type="RectangleShape2D" id="Shape_42_80"]
+size = Vector2(42, 80)
+
+[sub_resource type="RectangleShape2D" id="Shape_43_32"]
+size = Vector2(43, 32)
 
 [sub_resource type="RectangleShape2D" id="Shape_44_32"]
 size = Vector2(44, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_44_51"]
-size = Vector2(44, 51)
+[sub_resource type="RectangleShape2D" id="Shape_44_38"]
+size = Vector2(44, 38)
 
-[sub_resource type="RectangleShape2D" id="Shape_45_35"]
-size = Vector2(45, 35)
-
-[sub_resource type="RectangleShape2D" id="Shape_45_39"]
-size = Vector2(45, 39)
-
-[sub_resource type="RectangleShape2D" id="Shape_45_41"]
-size = Vector2(45, 41)
-
-[sub_resource type="RectangleShape2D" id="Shape_45_45"]
-size = Vector2(45, 45)
+[sub_resource type="RectangleShape2D" id="Shape_44_42"]
+size = Vector2(44, 42)
 
 [sub_resource type="RectangleShape2D" id="Shape_46_32"]
 size = Vector2(46, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_46_37"]
-size = Vector2(46, 37)
+[sub_resource type="RectangleShape2D" id="Shape_46_48"]
+size = Vector2(46, 48)
 
-[sub_resource type="RectangleShape2D" id="Shape_46_43"]
-size = Vector2(46, 43)
+[sub_resource type="RectangleShape2D" id="Shape_46_80"]
+size = Vector2(46, 80)
+
+[sub_resource type="RectangleShape2D" id="Shape_47_29"]
+size = Vector2(47, 29)
 
 [sub_resource type="RectangleShape2D" id="Shape_47_32"]
 size = Vector2(47, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_48_39"]
-size = Vector2(48, 39)
+[sub_resource type="RectangleShape2D" id="Shape_47_48"]
+size = Vector2(47, 48)
 
-[sub_resource type="RectangleShape2D" id="Shape_48_41"]
-size = Vector2(48, 41)
+[sub_resource type="RectangleShape2D" id="Shape_47_51"]
+size = Vector2(47, 51)
 
-[sub_resource type="RectangleShape2D" id="Shape_49_31"]
-size = Vector2(49, 31)
+[sub_resource type="RectangleShape2D" id="Shape_48_32"]
+size = Vector2(48, 32)
 
-[sub_resource type="RectangleShape2D" id="Shape_49_34"]
-size = Vector2(49, 34)
+[sub_resource type="RectangleShape2D" id="Shape_48_37"]
+size = Vector2(48, 37)
 
-[sub_resource type="RectangleShape2D" id="Shape_49_46"]
-size = Vector2(49, 46)
+[sub_resource type="RectangleShape2D" id="Shape_48_43"]
+size = Vector2(48, 43)
 
-[sub_resource type="RectangleShape2D" id="Shape_49_49"]
-size = Vector2(49, 49)
+[sub_resource type="RectangleShape2D" id="Shape_48_48"]
+size = Vector2(48, 48)
 
-[sub_resource type="RectangleShape2D" id="Shape_50_30"]
-size = Vector2(50, 30)
+[sub_resource type="RectangleShape2D" id="Shape_50_28"]
+size = Vector2(50, 28)
 
-[sub_resource type="RectangleShape2D" id="Shape_50_50"]
-size = Vector2(50, 50)
+[sub_resource type="RectangleShape2D" id="Shape_50_32"]
+size = Vector2(50, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_50_52"]
+size = Vector2(50, 52)
+
+[sub_resource type="RectangleShape2D" id="Shape_50_80"]
+size = Vector2(50, 80)
+
+[sub_resource type="RectangleShape2D" id="Shape_51_32"]
+size = Vector2(51, 32)
+
+[sub_resource type="RectangleShape2D" id="Shape_51_33"]
+size = Vector2(51, 33)
+
+[sub_resource type="RectangleShape2D" id="Shape_51_36"]
+size = Vector2(51, 36)
+
+[sub_resource type="RectangleShape2D" id="Shape_51_44"]
+size = Vector2(51, 44)
+
+[sub_resource type="RectangleShape2D" id="Shape_51_47"]
+size = Vector2(51, 47)
 
 [sub_resource type="RectangleShape2D" id="Shape_52_32"]
 size = Vector2(52, 32)
-
-[sub_resource type="RectangleShape2D" id="Shape_80_32"]
-size = Vector2(80, 32)
 
 [sub_resource type="RectangleShape2D" id="Shape_80_80"]
 size = Vector2(80, 80)
@@ -245,1294 +275,1372 @@ position = Vector2(16.0, 16.0)
 shape = SubResource("Shape_32_32")
 
 [node name="Building1" type="Sprite2D" parent="Buildings"]
-position = Vector2(112, 0)
+position = Vector2(136, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(33, 0, 28, 32)
+region_rect = Rect2(33, 0, 52, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building1"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building1/Body"]
-position = Vector2(14.0, 16.0)
-shape = SubResource("Shape_28_32")
+position = Vector2(26.0, 16.0)
+shape = SubResource("Shape_52_32")
 
 [node name="Building2" type="Sprite2D" parent="Buildings"]
-position = Vector2(140, 0)
+position = Vector2(188, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(62, 0, 52, 32)
+region_rect = Rect2(86, 0, 28, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building2"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building2/Body"]
-position = Vector2(26.0, 16.0)
-shape = SubResource("Shape_52_32")
+position = Vector2(14.0, 16.0)
+shape = SubResource("Shape_28_32")
 
 [node name="Building3" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 0)
+position = Vector2(320, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(115, 0, 80, 32)
+region_rect = Rect2(115, 0, 32, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building3"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building3/Body"]
-position = Vector2(40.0, 16.0)
-shape = SubResource("Shape_80_32")
+position = Vector2(16.0, 16.0)
+shape = SubResource("Shape_32_32")
 
 [node name="Building4" type="Sprite2D" parent="Buildings"]
-position = Vector2(432, 0)
+position = Vector2(352, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(196, 0, 80, 32)
+region_rect = Rect2(148, 0, 48, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building4"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building4/Body"]
-position = Vector2(40.0, 16.0)
-shape = SubResource("Shape_80_32")
+position = Vector2(24.0, 16.0)
+shape = SubResource("Shape_48_32")
 
 [node name="Building5" type="Sprite2D" parent="Buildings"]
-position = Vector2(592, 0)
+position = Vector2(504, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(277, 0, 52, 32)
+region_rect = Rect2(197, 0, 51, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building5"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building5/Body"]
-position = Vector2(26.0, 16.0)
-shape = SubResource("Shape_52_32")
+position = Vector2(25.5, 16.0)
+shape = SubResource("Shape_51_32")
 
 [node name="Building6" type="Sprite2D" parent="Buildings"]
-position = Vector2(644, 0)
+position = Vector2(555, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(330, 0, 28, 32)
+region_rect = Rect2(249, 0, 29, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building6"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building6/Body"]
-position = Vector2(14.0, 16.0)
-shape = SubResource("Shape_28_32")
+position = Vector2(14.5, 16.0)
+shape = SubResource("Shape_29_32")
 
 [node name="Building7" type="Sprite2D" parent="Buildings"]
-position = Vector2(752, 0)
+position = Vector2(688, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(359, 0, 34, 32)
+region_rect = Rect2(279, 0, 30, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building7"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building7/Body"]
-position = Vector2(17.0, 16.0)
-shape = SubResource("Shape_34_32")
+position = Vector2(15.0, 16.0)
+shape = SubResource("Shape_30_32")
 
 [node name="Building8" type="Sprite2D" parent="Buildings"]
-position = Vector2(786, 0)
+position = Vector2(718, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(394, 0, 46, 32)
+region_rect = Rect2(310, 0, 50, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building8"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building8/Body"]
-position = Vector2(23.0, 16.0)
-shape = SubResource("Shape_46_32")
+position = Vector2(25.0, 16.0)
+shape = SubResource("Shape_50_32")
 
 [node name="Building9" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 0)
+position = Vector2(872, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(441, 0, 32, 32)
+region_rect = Rect2(361, 0, 33, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building9"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building9/Body"]
-position = Vector2(16.0, 16.0)
-shape = SubResource("Shape_32_32")
+position = Vector2(16.5, 16.0)
+shape = SubResource("Shape_33_32")
 
 [node name="Building10" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 112)
+position = Vector2(905, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(474, 0, 32, 44)
+region_rect = Rect2(395, 0, 47, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building10"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building10/Body"]
-position = Vector2(16.0, 22.0)
-shape = SubResource("Shape_32_44")
+position = Vector2(23.5, 16.0)
+shape = SubResource("Shape_47_32")
 
 [node name="Building11" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 156)
+position = Vector2(1056, 0)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(507, 0, 32, 36)
+region_rect = Rect2(443, 0, 32, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building11"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building11/Body"]
-position = Vector2(16.0, 18.0)
-shape = SubResource("Shape_32_36")
+position = Vector2(16.0, 16.0)
+shape = SubResource("Shape_32_32")
 
 [node name="Building12" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 112)
+position = Vector2(0, 136)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(540, 0, 41, 32)
+region_rect = Rect2(476, 0, 32, 38)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building12"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building12/Body"]
-position = Vector2(20.5, 16.0)
-shape = SubResource("Shape_41_32")
+position = Vector2(16.0, 19.0)
+shape = SubResource("Shape_32_38")
 
 [node name="Building13" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 144)
+position = Vector2(0, 174)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(582, 0, 41, 48)
+region_rect = Rect2(509, 0, 32, 42)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building13"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building13/Body"]
-position = Vector2(20.5, 24.0)
-shape = SubResource("Shape_41_48")
+position = Vector2(16.0, 21.0)
+shape = SubResource("Shape_32_42")
 
 [node name="Building14" type="Sprite2D" parent="Buildings"]
-position = Vector2(313, 112)
+position = Vector2(320, 136)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(624, 0, 39, 80)
+region_rect = Rect2(542, 0, 30, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building14"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building14/Body"]
-position = Vector2(19.5, 40.0)
-shape = SubResource("Shape_39_80")
+position = Vector2(15.0, 40.0)
+shape = SubResource("Shape_30_80")
 
 [node name="Building15" type="Sprite2D" parent="Buildings"]
-position = Vector2(432, 112)
+position = Vector2(350, 136)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(664, 0, 34, 43)
+region_rect = Rect2(573, 0, 50, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building15"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building15/Body"]
-position = Vector2(17.0, 21.5)
-shape = SubResource("Shape_34_43")
+position = Vector2(25.0, 40.0)
+shape = SubResource("Shape_50_80")
 
 [node name="Building16" type="Sprite2D" parent="Buildings"]
-position = Vector2(432, 155)
+position = Vector2(504, 136)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(699, 0, 34, 37)
+region_rect = Rect2(624, 0, 38, 50)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building16"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building16/Body"]
-position = Vector2(17.0, 18.5)
-shape = SubResource("Shape_34_37")
+position = Vector2(19.0, 25.0)
+shape = SubResource("Shape_38_50")
 
 [node name="Building17" type="Sprite2D" parent="Buildings"]
-position = Vector2(466, 112)
+position = Vector2(504, 186)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(734, 0, 46, 37)
+region_rect = Rect2(663, 0, 38, 30)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building17"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building17/Body"]
-position = Vector2(23.0, 18.5)
-shape = SubResource("Shape_46_37")
+position = Vector2(19.0, 15.0)
+shape = SubResource("Shape_38_30")
 
 [node name="Building18" type="Sprite2D" parent="Buildings"]
-position = Vector2(466, 149)
+position = Vector2(542, 136)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(781, 0, 46, 43)
+region_rect = Rect2(702, 0, 42, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building18"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building18/Body"]
-position = Vector2(23.0, 21.5)
-shape = SubResource("Shape_46_43")
+position = Vector2(21.0, 40.0)
+shape = SubResource("Shape_42_80")
 
 [node name="Building19" type="Sprite2D" parent="Buildings"]
-position = Vector2(752, 112)
+position = Vector2(872, 136)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(828, 0, 48, 41)
+region_rect = Rect2(745, 0, 30, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building19"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building19/Body"]
-position = Vector2(24.0, 20.5)
-shape = SubResource("Shape_48_41")
+position = Vector2(15.0, 16.0)
+shape = SubResource("Shape_30_32")
 
 [node name="Building20" type="Sprite2D" parent="Buildings"]
-position = Vector2(752, 153)
+position = Vector2(872, 168)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(877, 0, 48, 39)
+region_rect = Rect2(776, 0, 30, 48)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building20"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building20/Body"]
-position = Vector2(24.0, 19.5)
-shape = SubResource("Shape_48_39")
+position = Vector2(15.0, 24.0)
+shape = SubResource("Shape_30_48")
 
 [node name="Building21" type="Sprite2D" parent="Buildings"]
-position = Vector2(800, 112)
+position = Vector2(902, 136)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(926, 0, 32, 28)
+region_rect = Rect2(807, 0, 50, 28)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building21"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building21/Body"]
-position = Vector2(16.0, 14.0)
-shape = SubResource("Shape_32_28")
+position = Vector2(25.0, 14.0)
+shape = SubResource("Shape_50_28")
 
 [node name="Building22" type="Sprite2D" parent="Buildings"]
-position = Vector2(800, 140)
+position = Vector2(902, 164)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(959, 0, 32, 52)
+region_rect = Rect2(858, 0, 50, 52)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building22"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building22/Body"]
-position = Vector2(16.0, 26.0)
-shape = SubResource("Shape_32_52")
+position = Vector2(25.0, 26.0)
+shape = SubResource("Shape_50_52")
 
 [node name="Building23" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 112)
+position = Vector2(1056, 136)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(992, 0, 32, 36)
+region_rect = Rect2(909, 0, 32, 49)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building23"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building23/Body"]
-position = Vector2(16.0, 18.0)
-shape = SubResource("Shape_32_36")
+position = Vector2(16.0, 24.5)
+shape = SubResource("Shape_32_49")
 
 [node name="Building24" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 148)
+position = Vector2(1056, 185)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 81, 32, 44)
+region_rect = Rect2(942, 0, 32, 31)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building24"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building24/Body"]
-position = Vector2(16.0, 22.0)
-shape = SubResource("Shape_32_44")
+position = Vector2(16.0, 15.5)
+shape = SubResource("Shape_32_31")
 
 [node name="Building25" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 272)
+position = Vector2(0, 320)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(33, 81, 32, 31)
+region_rect = Rect2(975, 0, 32, 38)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building25"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building25/Body"]
-position = Vector2(16.0, 15.5)
-shape = SubResource("Shape_32_31")
+position = Vector2(16.0, 19.0)
+shape = SubResource("Shape_32_38")
 
 [node name="Building26" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 303)
+position = Vector2(0, 358)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(66, 81, 32, 49)
+region_rect = Rect2(0, 81, 32, 42)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building26"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building26/Body"]
-position = Vector2(16.0, 24.5)
-shape = SubResource("Shape_32_49")
+position = Vector2(16.0, 21.0)
+shape = SubResource("Shape_32_42")
 
 [node name="Building27" type="Sprite2D" parent="Buildings"]
-position = Vector2(112, 272)
+position = Vector2(136, 320)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(99, 81, 80, 80)
+region_rect = Rect2(33, 81, 39, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building27"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building27/Body"]
-position = Vector2(40.0, 40.0)
-shape = SubResource("Shape_80_80")
+position = Vector2(19.5, 16.0)
+shape = SubResource("Shape_39_32")
 
 [node name="Building28" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 272)
+position = Vector2(136, 352)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(180, 81, 41, 43)
+region_rect = Rect2(73, 81, 39, 48)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building28"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building28/Body"]
-position = Vector2(20.5, 21.5)
-shape = SubResource("Shape_41_43")
+position = Vector2(19.5, 24.0)
+shape = SubResource("Shape_39_48")
 
 [node name="Building29" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 315)
+position = Vector2(175, 320)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(222, 81, 41, 37)
+region_rect = Rect2(113, 81, 41, 50)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building29"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building29/Body"]
-position = Vector2(20.5, 18.5)
-shape = SubResource("Shape_41_37")
+position = Vector2(20.5, 25.0)
+shape = SubResource("Shape_41_50")
 
 [node name="Building30" type="Sprite2D" parent="Buildings"]
-position = Vector2(313, 272)
+position = Vector2(175, 370)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(264, 81, 39, 37)
+region_rect = Rect2(155, 81, 41, 30)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building30"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building30/Body"]
-position = Vector2(19.5, 18.5)
-shape = SubResource("Shape_39_37")
+position = Vector2(20.5, 15.0)
+shape = SubResource("Shape_41_30")
 
 [node name="Building31" type="Sprite2D" parent="Buildings"]
-position = Vector2(313, 309)
+position = Vector2(320, 320)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(304, 81, 39, 43)
+region_rect = Rect2(197, 81, 33, 51)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building31"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building31/Body"]
-position = Vector2(19.5, 21.5)
-shape = SubResource("Shape_39_43")
+position = Vector2(16.5, 25.5)
+shape = SubResource("Shape_33_51")
 
 [node name="Building32" type="Sprite2D" parent="Buildings"]
-position = Vector2(592, 272)
+position = Vector2(320, 371)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(344, 81, 35, 42)
+region_rect = Rect2(231, 81, 33, 29)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building32"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building32/Body"]
-position = Vector2(17.5, 21.0)
-shape = SubResource("Shape_35_42")
+position = Vector2(16.5, 14.5)
+shape = SubResource("Shape_33_29")
 
 [node name="Building33" type="Sprite2D" parent="Buildings"]
-position = Vector2(592, 314)
+position = Vector2(353, 320)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(380, 81, 35, 38)
+region_rect = Rect2(265, 81, 47, 29)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building33"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building33/Body"]
-position = Vector2(17.5, 19.0)
-shape = SubResource("Shape_35_38")
+position = Vector2(23.5, 14.5)
+shape = SubResource("Shape_47_29")
 
 [node name="Building34" type="Sprite2D" parent="Buildings"]
-position = Vector2(627, 272)
+position = Vector2(353, 349)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(416, 81, 45, 39)
+region_rect = Rect2(313, 81, 47, 51)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building34"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building34/Body"]
-position = Vector2(22.5, 19.5)
-shape = SubResource("Shape_45_39")
+position = Vector2(23.5, 25.5)
+shape = SubResource("Shape_47_51")
 
 [node name="Building35" type="Sprite2D" parent="Buildings"]
-position = Vector2(627, 311)
+position = Vector2(688, 320)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(462, 81, 45, 41)
+region_rect = Rect2(361, 81, 39, 44)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building35"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building35/Body"]
-position = Vector2(22.5, 20.5)
-shape = SubResource("Shape_45_41")
+position = Vector2(19.5, 22.0)
+shape = SubResource("Shape_39_44")
 
 [node name="Building36" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 272)
+position = Vector2(688, 364)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(508, 81, 32, 51)
+region_rect = Rect2(401, 81, 39, 36)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building36"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building36/Body"]
-position = Vector2(16.0, 25.5)
-shape = SubResource("Shape_32_51")
+position = Vector2(19.5, 18.0)
+shape = SubResource("Shape_39_36")
 
 [node name="Building37" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 323)
+position = Vector2(727, 320)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(541, 81, 32, 29)
+region_rect = Rect2(441, 81, 41, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building37"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building37/Body"]
-position = Vector2(16.0, 14.5)
-shape = SubResource("Shape_32_29")
+position = Vector2(20.5, 40.0)
+shape = SubResource("Shape_41_80")
 
 [node name="Building38" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 432)
+position = Vector2(1056, 320)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(574, 81, 32, 42)
+region_rect = Rect2(483, 81, 32, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building38"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building38/Body"]
-position = Vector2(16.0, 21.0)
-shape = SubResource("Shape_32_42")
+position = Vector2(16.0, 40.0)
+shape = SubResource("Shape_32_80")
 
 [node name="Building39" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 474)
+position = Vector2(0, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(607, 81, 32, 38)
+region_rect = Rect2(516, 81, 32, 34)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building39"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building39/Body"]
-position = Vector2(16.0, 19.0)
-shape = SubResource("Shape_32_38")
+position = Vector2(16.0, 17.0)
+shape = SubResource("Shape_32_34")
 
 [node name="Building40" type="Sprite2D" parent="Buildings"]
-position = Vector2(112, 432)
+position = Vector2(0, 538)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(640, 81, 42, 35)
+region_rect = Rect2(549, 81, 32, 46)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building40"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building40/Body"]
-position = Vector2(21.0, 17.5)
-shape = SubResource("Shape_42_35")
+position = Vector2(16.0, 23.0)
+shape = SubResource("Shape_32_46")
 
 [node name="Building41" type="Sprite2D" parent="Buildings"]
-position = Vector2(112, 467)
+position = Vector2(136, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(683, 81, 42, 45)
+region_rect = Rect2(582, 81, 44, 42)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building41"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building41/Body"]
-position = Vector2(21.0, 22.5)
-shape = SubResource("Shape_42_45")
+position = Vector2(22.0, 21.0)
+shape = SubResource("Shape_44_42")
 
 [node name="Building42" type="Sprite2D" parent="Buildings"]
-position = Vector2(154, 432)
+position = Vector2(136, 546)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(726, 81, 38, 44)
+region_rect = Rect2(627, 81, 44, 38)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building42"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building42/Body"]
-position = Vector2(19.0, 22.0)
-shape = SubResource("Shape_38_44")
+position = Vector2(22.0, 19.0)
+shape = SubResource("Shape_44_38")
 
 [node name="Building43" type="Sprite2D" parent="Buildings"]
-position = Vector2(154, 476)
+position = Vector2(180, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(765, 81, 38, 36)
+region_rect = Rect2(672, 81, 36, 39)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building43"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building43/Body"]
-position = Vector2(19.0, 18.0)
-shape = SubResource("Shape_38_36")
+position = Vector2(18.0, 19.5)
+shape = SubResource("Shape_36_39")
 
 [node name="Building44" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 432)
+position = Vector2(180, 543)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(804, 81, 35, 42)
+region_rect = Rect2(709, 81, 36, 41)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building44"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building44/Body"]
-position = Vector2(17.5, 21.0)
-shape = SubResource("Shape_35_42")
+position = Vector2(18.0, 20.5)
+shape = SubResource("Shape_36_41")
 
 [node name="Building45" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 474)
+position = Vector2(320, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(840, 81, 35, 38)
+region_rect = Rect2(746, 81, 33, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building45"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building45/Body"]
-position = Vector2(17.5, 19.0)
-shape = SubResource("Shape_35_38")
+position = Vector2(16.5, 40.0)
+shape = SubResource("Shape_33_80")
 
 [node name="Building46" type="Sprite2D" parent="Buildings"]
-position = Vector2(307, 432)
+position = Vector2(353, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(876, 81, 45, 45)
+region_rect = Rect2(780, 81, 47, 48)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building46"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building46/Body"]
-position = Vector2(22.5, 22.5)
-shape = SubResource("Shape_45_45")
+position = Vector2(23.5, 24.0)
+shape = SubResource("Shape_47_48")
 
 [node name="Building47" type="Sprite2D" parent="Buildings"]
-position = Vector2(307, 477)
+position = Vector2(353, 552)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(922, 81, 45, 35)
+region_rect = Rect2(828, 81, 47, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building47"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building47/Body"]
-position = Vector2(22.5, 17.5)
-shape = SubResource("Shape_45_35")
+position = Vector2(23.5, 16.0)
+shape = SubResource("Shape_47_32")
 
 [node name="Building48" type="Sprite2D" parent="Buildings"]
-position = Vector2(592, 432)
+position = Vector2(688, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(968, 81, 42, 50)
+region_rect = Rect2(876, 81, 51, 36)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building48"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building48/Body"]
-position = Vector2(21.0, 25.0)
-shape = SubResource("Shape_42_50")
+position = Vector2(25.5, 18.0)
+shape = SubResource("Shape_51_36")
 
 [node name="Building49" type="Sprite2D" parent="Buildings"]
-position = Vector2(592, 482)
+position = Vector2(688, 540)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 162, 42, 30)
+region_rect = Rect2(928, 81, 51, 44)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building49"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building49/Body"]
-position = Vector2(21.0, 15.0)
-shape = SubResource("Shape_42_30")
+position = Vector2(25.5, 22.0)
+shape = SubResource("Shape_51_44")
 
 [node name="Building50" type="Sprite2D" parent="Buildings"]
-position = Vector2(634, 432)
+position = Vector2(739, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(43, 162, 38, 49)
+region_rect = Rect2(980, 81, 29, 30)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building50"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building50/Body"]
-position = Vector2(19.0, 24.5)
-shape = SubResource("Shape_38_49")
+position = Vector2(14.5, 15.0)
+shape = SubResource("Shape_29_30")
 
 [node name="Building51" type="Sprite2D" parent="Buildings"]
-position = Vector2(634, 481)
+position = Vector2(739, 534)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(82, 162, 38, 31)
+region_rect = Rect2(0, 162, 29, 50)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building51"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building51/Body"]
-position = Vector2(19.0, 15.5)
-shape = SubResource("Shape_38_31")
+position = Vector2(14.5, 25.0)
+shape = SubResource("Shape_29_50")
 
 [node name="Building52" type="Sprite2D" parent="Buildings"]
-position = Vector2(752, 432)
+position = Vector2(872, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(121, 162, 31, 42)
+region_rect = Rect2(30, 162, 46, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building52"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building52/Body"]
-position = Vector2(15.5, 21.0)
-shape = SubResource("Shape_31_42")
+position = Vector2(23.0, 16.0)
+shape = SubResource("Shape_46_32")
 
 [node name="Building53" type="Sprite2D" parent="Buildings"]
-position = Vector2(752, 474)
+position = Vector2(872, 536)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(153, 162, 31, 38)
+region_rect = Rect2(77, 162, 46, 48)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building53"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building53/Body"]
-position = Vector2(15.5, 19.0)
-shape = SubResource("Shape_31_38")
+position = Vector2(23.0, 24.0)
+shape = SubResource("Shape_46_48")
 
 [node name="Building54" type="Sprite2D" parent="Buildings"]
-position = Vector2(783, 432)
+position = Vector2(918, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(185, 162, 49, 46)
+region_rect = Rect2(124, 162, 34, 36)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building54"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building54/Body"]
-position = Vector2(24.5, 23.0)
-shape = SubResource("Shape_49_46")
+position = Vector2(17.0, 18.0)
+shape = SubResource("Shape_34_36")
 
 [node name="Building55" type="Sprite2D" parent="Buildings"]
-position = Vector2(783, 478)
+position = Vector2(918, 540)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(235, 162, 49, 34)
+region_rect = Rect2(159, 162, 34, 44)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building55"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building55/Body"]
-position = Vector2(24.5, 17.0)
-shape = SubResource("Shape_49_34")
+position = Vector2(17.0, 22.0)
+shape = SubResource("Shape_34_44")
 
 [node name="Building56" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 432)
+position = Vector2(1056, 504)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(285, 162, 32, 50)
+region_rect = Rect2(194, 162, 32, 51)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building56"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building56/Body"]
-position = Vector2(16.0, 25.0)
-shape = SubResource("Shape_32_50")
+position = Vector2(16.0, 25.5)
+shape = SubResource("Shape_32_51")
 
 [node name="Building57" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 482)
+position = Vector2(1056, 555)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(318, 162, 32, 30)
+region_rect = Rect2(227, 162, 32, 29)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building57"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building57/Body"]
-position = Vector2(16.0, 15.0)
-shape = SubResource("Shape_32_30")
+position = Vector2(16.0, 14.5)
+shape = SubResource("Shape_32_29")
 
 [node name="Building58" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 592)
+position = Vector2(0, 688)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(351, 162, 32, 29)
+region_rect = Rect2(260, 162, 32, 46)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building58"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building58/Body"]
-position = Vector2(16.0, 14.5)
-shape = SubResource("Shape_32_29")
+position = Vector2(16.0, 23.0)
+shape = SubResource("Shape_32_46")
 
 [node name="Building59" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 621)
+position = Vector2(0, 734)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(384, 162, 32, 51)
+region_rect = Rect2(293, 162, 32, 34)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building59"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building59/Body"]
-position = Vector2(16.0, 25.5)
-shape = SubResource("Shape_32_51")
+position = Vector2(16.0, 17.0)
+shape = SubResource("Shape_32_34")
 
 [node name="Building60" type="Sprite2D" parent="Buildings"]
-position = Vector2(112, 592)
+position = Vector2(136, 688)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(417, 162, 30, 45)
+region_rect = Rect2(326, 162, 34, 50)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building60"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building60/Body"]
-position = Vector2(15.0, 22.5)
-shape = SubResource("Shape_30_45")
+position = Vector2(17.0, 25.0)
+shape = SubResource("Shape_34_50")
 
 [node name="Building61" type="Sprite2D" parent="Buildings"]
-position = Vector2(112, 637)
+position = Vector2(136, 738)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(448, 162, 30, 35)
+region_rect = Rect2(361, 162, 34, 30)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building61"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building61/Body"]
-position = Vector2(15.0, 17.5)
-shape = SubResource("Shape_30_35")
+position = Vector2(17.0, 15.0)
+shape = SubResource("Shape_34_30")
 
 [node name="Building62" type="Sprite2D" parent="Buildings"]
-position = Vector2(142, 592)
+position = Vector2(170, 688)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(479, 162, 50, 50)
+region_rect = Rect2(396, 162, 46, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building62"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building62/Body"]
-position = Vector2(25.0, 25.0)
-shape = SubResource("Shape_50_50")
+position = Vector2(23.0, 40.0)
+shape = SubResource("Shape_46_80")
 
 [node name="Building63" type="Sprite2D" parent="Buildings"]
-position = Vector2(142, 642)
+position = Vector2(504, 688)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(530, 162, 50, 30)
+region_rect = Rect2(443, 162, 32, 33)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building63"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building63/Body"]
-position = Vector2(25.0, 15.0)
-shape = SubResource("Shape_50_30")
+position = Vector2(16.0, 16.5)
+shape = SubResource("Shape_32_33")
 
 [node name="Building64" type="Sprite2D" parent="Buildings"]
-position = Vector2(432, 592)
+position = Vector2(504, 721)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(581, 162, 80, 80)
+region_rect = Rect2(476, 162, 32, 47)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building64"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building64/Body"]
-position = Vector2(40.0, 40.0)
-shape = SubResource("Shape_80_80")
+position = Vector2(16.0, 23.5)
+shape = SubResource("Shape_32_47")
 
 [node name="Building65" type="Sprite2D" parent="Buildings"]
-position = Vector2(752, 592)
+position = Vector2(536, 688)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(662, 162, 80, 80)
+region_rect = Rect2(509, 162, 48, 43)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building65"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building65/Body"]
-position = Vector2(40.0, 40.0)
-shape = SubResource("Shape_80_80")
+position = Vector2(24.0, 21.5)
+shape = SubResource("Shape_48_43")
 
 [node name="Building66" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 592)
+position = Vector2(536, 731)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(743, 162, 32, 35)
+region_rect = Rect2(558, 162, 48, 37)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building66"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building66/Body"]
-position = Vector2(16.0, 17.5)
-shape = SubResource("Shape_32_35")
+position = Vector2(24.0, 18.5)
+shape = SubResource("Shape_48_37")
 
 [node name="Building67" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 627)
+position = Vector2(872, 688)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(776, 162, 32, 45)
+region_rect = Rect2(607, 162, 80, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building67"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building67/Body"]
-position = Vector2(16.0, 22.5)
-shape = SubResource("Shape_32_45")
+position = Vector2(40.0, 40.0)
+shape = SubResource("Shape_80_80")
 
 [node name="Building68" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 752)
+position = Vector2(1056, 688)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(809, 162, 32, 80)
+region_rect = Rect2(688, 162, 32, 41)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building68"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building68/Body"]
-position = Vector2(16.0, 40.0)
-shape = SubResource("Shape_32_80")
+position = Vector2(16.0, 20.5)
+shape = SubResource("Shape_32_41")
 
 [node name="Building69" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 752)
+position = Vector2(1056, 729)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(842, 162, 36, 51)
+region_rect = Rect2(721, 162, 32, 39)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building69"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building69/Body"]
-position = Vector2(18.0, 25.5)
-shape = SubResource("Shape_36_51")
+position = Vector2(16.0, 19.5)
+shape = SubResource("Shape_32_39")
 
 [node name="Building70" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 803)
+position = Vector2(0, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(879, 162, 36, 29)
+region_rect = Rect2(754, 162, 32, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building70"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building70/Body"]
-position = Vector2(18.0, 14.5)
-shape = SubResource("Shape_36_29")
+position = Vector2(16.0, 40.0)
+shape = SubResource("Shape_32_80")
 
 [node name="Building71" type="Sprite2D" parent="Buildings"]
-position = Vector2(308, 752)
+position = Vector2(320, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(916, 162, 44, 29)
+region_rect = Rect2(787, 162, 51, 33)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building71"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building71/Body"]
-position = Vector2(22.0, 14.5)
-shape = SubResource("Shape_44_29")
+position = Vector2(25.5, 16.5)
+shape = SubResource("Shape_51_33")
 
 [node name="Building72" type="Sprite2D" parent="Buildings"]
-position = Vector2(308, 781)
+position = Vector2(320, 905)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(961, 162, 44, 51)
+region_rect = Rect2(839, 162, 51, 47)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building72"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building72/Body"]
-position = Vector2(22.0, 25.5)
-shape = SubResource("Shape_44_51")
+position = Vector2(25.5, 23.5)
+shape = SubResource("Shape_51_47")
 
 [node name="Building73" type="Sprite2D" parent="Buildings"]
-position = Vector2(432, 752)
+position = Vector2(371, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 243, 49, 49)
+region_rect = Rect2(891, 162, 29, 44)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building73"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building73/Body"]
-position = Vector2(24.5, 24.5)
-shape = SubResource("Shape_49_49")
+position = Vector2(14.5, 22.0)
+shape = SubResource("Shape_29_44")
 
 [node name="Building74" type="Sprite2D" parent="Buildings"]
-position = Vector2(432, 801)
+position = Vector2(371, 916)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(50, 243, 49, 31)
+region_rect = Rect2(921, 162, 29, 36)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building74"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building74/Body"]
-position = Vector2(24.5, 15.5)
-shape = SubResource("Shape_49_31")
+position = Vector2(14.5, 18.0)
+shape = SubResource("Shape_29_36")
 
 [node name="Building75" type="Sprite2D" parent="Buildings"]
-position = Vector2(481, 752)
+position = Vector2(504, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(100, 243, 31, 49)
+region_rect = Rect2(951, 162, 48, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building75"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building75/Body"]
-position = Vector2(15.5, 24.5)
-shape = SubResource("Shape_31_49")
+position = Vector2(24.0, 16.0)
+shape = SubResource("Shape_48_32")
 
 [node name="Building76" type="Sprite2D" parent="Buildings"]
-position = Vector2(481, 801)
+position = Vector2(504, 904)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(132, 243, 31, 31)
+region_rect = Rect2(0, 243, 48, 48)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building76"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building76/Body"]
-position = Vector2(15.5, 15.5)
-shape = SubResource("Shape_31_31")
+position = Vector2(24.0, 24.0)
+shape = SubResource("Shape_48_48")
 
 [node name="Building77" type="Sprite2D" parent="Buildings"]
-position = Vector2(592, 752)
+position = Vector2(552, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(164, 243, 80, 80)
+region_rect = Rect2(49, 243, 32, 43)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building77"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building77/Body"]
-position = Vector2(40.0, 40.0)
-shape = SubResource("Shape_80_80")
+position = Vector2(16.0, 21.5)
+shape = SubResource("Shape_32_43")
 
 [node name="Building78" type="Sprite2D" parent="Buildings"]
-position = Vector2(752, 752)
+position = Vector2(552, 915)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(245, 243, 40, 46)
+region_rect = Rect2(82, 243, 32, 37)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building78"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building78/Body"]
-position = Vector2(20.0, 23.0)
-shape = SubResource("Shape_40_46")
+position = Vector2(16.0, 18.5)
+shape = SubResource("Shape_32_37")
 
 [node name="Building79" type="Sprite2D" parent="Buildings"]
-position = Vector2(752, 798)
+position = Vector2(688, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(286, 243, 40, 34)
+region_rect = Rect2(115, 243, 42, 36)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building79"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building79/Body"]
-position = Vector2(20.0, 17.0)
-shape = SubResource("Shape_40_34")
+position = Vector2(21.0, 18.0)
+shape = SubResource("Shape_42_36")
 
 [node name="Building80" type="Sprite2D" parent="Buildings"]
-position = Vector2(792, 752)
+position = Vector2(688, 908)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(327, 243, 40, 45)
+region_rect = Rect2(158, 243, 42, 44)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building80"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building80/Body"]
-position = Vector2(20.0, 22.5)
-shape = SubResource("Shape_40_45")
+position = Vector2(21.0, 22.0)
+shape = SubResource("Shape_42_44")
 
 [node name="Building81" type="Sprite2D" parent="Buildings"]
-position = Vector2(792, 797)
+position = Vector2(730, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(368, 243, 40, 35)
+region_rect = Rect2(201, 243, 38, 40)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building81"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building81/Body"]
-position = Vector2(20.0, 17.5)
-shape = SubResource("Shape_40_35")
+position = Vector2(19.0, 20.0)
+shape = SubResource("Shape_38_40")
 
 [node name="Building82" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 752)
+position = Vector2(730, 912)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(409, 243, 32, 35)
+region_rect = Rect2(240, 243, 38, 40)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building82"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building82/Body"]
-position = Vector2(16.0, 17.5)
-shape = SubResource("Shape_32_35")
+position = Vector2(19.0, 20.0)
+shape = SubResource("Shape_38_40")
 
 [node name="Building83" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 787)
+position = Vector2(872, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(442, 243, 32, 45)
+region_rect = Rect2(279, 243, 42, 28)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building83"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building83/Body"]
-position = Vector2(16.0, 22.5)
-shape = SubResource("Shape_32_45")
+position = Vector2(21.0, 14.0)
+shape = SubResource("Shape_42_28")
 
 [node name="Building84" type="Sprite2D" parent="Buildings"]
-position = Vector2(0, 912)
+position = Vector2(872, 900)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(475, 243, 32, 32)
+region_rect = Rect2(322, 243, 42, 52)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building84"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building84/Body"]
-position = Vector2(16.0, 16.0)
-shape = SubResource("Shape_32_32")
+position = Vector2(21.0, 26.0)
+shape = SubResource("Shape_42_52")
 
 [node name="Building85" type="Sprite2D" parent="Buildings"]
-position = Vector2(112, 912)
+position = Vector2(914, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(508, 243, 80, 32)
+region_rect = Rect2(365, 243, 38, 80)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building85"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building85/Body"]
-position = Vector2(40.0, 16.0)
-shape = SubResource("Shape_80_32")
+position = Vector2(19.0, 40.0)
+shape = SubResource("Shape_38_80")
 
 [node name="Building86" type="Sprite2D" parent="Buildings"]
-position = Vector2(272, 912)
+position = Vector2(1056, 872)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(589, 243, 36, 32)
+region_rect = Rect2(404, 243, 32, 28)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building86"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building86/Body"]
-position = Vector2(18.0, 16.0)
-shape = SubResource("Shape_36_32")
+position = Vector2(16.0, 14.0)
+shape = SubResource("Shape_32_28")
 
 [node name="Building87" type="Sprite2D" parent="Buildings"]
-position = Vector2(308, 912)
+position = Vector2(1056, 900)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(626, 243, 44, 32)
+region_rect = Rect2(437, 243, 32, 52)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building87"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building87/Body"]
-position = Vector2(22.0, 16.0)
-shape = SubResource("Shape_44_32")
+position = Vector2(16.0, 26.0)
+shape = SubResource("Shape_32_52")
 
 [node name="Building88" type="Sprite2D" parent="Buildings"]
-position = Vector2(432, 912)
+position = Vector2(0, 1056)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(671, 243, 52, 32)
+region_rect = Rect2(470, 243, 32, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building88"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building88/Body"]
-position = Vector2(26.0, 16.0)
-shape = SubResource("Shape_52_32")
+position = Vector2(16.0, 16.0)
+shape = SubResource("Shape_32_32")
 
 [node name="Building89" type="Sprite2D" parent="Buildings"]
-position = Vector2(484, 912)
+position = Vector2(136, 1056)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(724, 243, 28, 32)
+region_rect = Rect2(503, 243, 38, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building89"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building89/Body"]
-position = Vector2(14.0, 16.0)
-shape = SubResource("Shape_28_32")
+position = Vector2(19.0, 16.0)
+shape = SubResource("Shape_38_32")
 
 [node name="Building90" type="Sprite2D" parent="Buildings"]
-position = Vector2(592, 912)
+position = Vector2(174, 1056)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(753, 243, 33, 32)
+region_rect = Rect2(542, 243, 42, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building90"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building90/Body"]
-position = Vector2(16.5, 16.0)
-shape = SubResource("Shape_33_32")
+position = Vector2(21.0, 16.0)
+shape = SubResource("Shape_42_32")
 
 [node name="Building91" type="Sprite2D" parent="Buildings"]
-position = Vector2(625, 912)
+position = Vector2(320, 1056)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(787, 243, 47, 32)
+region_rect = Rect2(585, 243, 38, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building91"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building91/Body"]
-position = Vector2(23.5, 16.0)
-shape = SubResource("Shape_47_32")
+position = Vector2(19.0, 16.0)
+shape = SubResource("Shape_38_32")
 
 [node name="Building92" type="Sprite2D" parent="Buildings"]
-position = Vector2(752, 912)
+position = Vector2(358, 1056)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(835, 243, 80, 32)
+region_rect = Rect2(624, 243, 42, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building92"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building92/Body"]
-position = Vector2(40.0, 16.0)
-shape = SubResource("Shape_80_32")
+position = Vector2(21.0, 16.0)
+shape = SubResource("Shape_42_32")
 
 [node name="Building93" type="Sprite2D" parent="Buildings"]
-position = Vector2(912, 912)
+position = Vector2(504, 1056)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(916, 243, 32, 32)
+region_rect = Rect2(667, 243, 43, 32)
 
 [node name="Body" type="StaticBody2D" parent="Buildings/Building93"]
 
 [node name="Collision" type="CollisionShape2D" parent="Buildings/Building93/Body"]
+position = Vector2(21.5, 16.0)
+shape = SubResource("Shape_43_32")
+
+[node name="Building94" type="Sprite2D" parent="Buildings"]
+position = Vector2(547, 1056)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(711, 243, 37, 32)
+
+[node name="Body" type="StaticBody2D" parent="Buildings/Building94"]
+
+[node name="Collision" type="CollisionShape2D" parent="Buildings/Building94/Body"]
+position = Vector2(18.5, 16.0)
+shape = SubResource("Shape_37_32")
+
+[node name="Building95" type="Sprite2D" parent="Buildings"]
+position = Vector2(688, 1056)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(749, 243, 42, 32)
+
+[node name="Body" type="StaticBody2D" parent="Buildings/Building95"]
+
+[node name="Collision" type="CollisionShape2D" parent="Buildings/Building95/Body"]
+position = Vector2(21.0, 16.0)
+shape = SubResource("Shape_42_32")
+
+[node name="Building96" type="Sprite2D" parent="Buildings"]
+position = Vector2(730, 1056)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(792, 243, 38, 32)
+
+[node name="Body" type="StaticBody2D" parent="Buildings/Building96"]
+
+[node name="Collision" type="CollisionShape2D" parent="Buildings/Building96/Body"]
+position = Vector2(19.0, 16.0)
+shape = SubResource("Shape_38_32")
+
+[node name="Building97" type="Sprite2D" parent="Buildings"]
+position = Vector2(872, 1056)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(831, 243, 44, 32)
+
+[node name="Body" type="StaticBody2D" parent="Buildings/Building97"]
+
+[node name="Collision" type="CollisionShape2D" parent="Buildings/Building97/Body"]
+position = Vector2(22.0, 16.0)
+shape = SubResource("Shape_44_32")
+
+[node name="Building98" type="Sprite2D" parent="Buildings"]
+position = Vector2(916, 1056)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(876, 243, 36, 32)
+
+[node name="Body" type="StaticBody2D" parent="Buildings/Building98"]
+
+[node name="Collision" type="CollisionShape2D" parent="Buildings/Building98/Body"]
+position = Vector2(18.0, 16.0)
+shape = SubResource("Shape_36_32")
+
+[node name="Building99" type="Sprite2D" parent="Buildings"]
+position = Vector2(1056, 1056)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(913, 243, 32, 32)
+
+[node name="Body" type="StaticBody2D" parent="Buildings/Building99"]
+
+[node name="Collision" type="CollisionShape2D" parent="Buildings/Building99/Body"]
 position = Vector2(16.0, 16.0)
 shape = SubResource("Shape_32_32")
 
 [node name="Tree0" type="Sprite2D" parent="Buildings"]
-position = Vector2(118, 114)
+position = Vector2(136, 138)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(949, 243, 19, 19)
+region_rect = Rect2(946, 243, 25, 25)
 
 [node name="Tree1" type="Sprite2D" parent="Buildings"]
-position = Vector2(166, 118)
+position = Vector2(188, 136)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(969, 243, 23, 23)
+region_rect = Rect2(972, 243, 23, 23)
 
 [node name="Tree2" type="Sprite2D" parent="Buildings"]
-position = Vector2(112, 166)
+position = Vector2(143, 194)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(993, 243, 23, 23)
+region_rect = Rect2(996, 243, 19, 19)
 
 [node name="Tree3" type="Sprite2D" parent="Buildings"]
-position = Vector2(166, 172)
+position = Vector2(194, 188)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(0, 324, 19, 19)
+region_rect = Rect2(0, 324, 23, 23)
 
 [node name="Tree4" type="Sprite2D" parent="Buildings"]
-position = Vector2(437, 273)
+position = Vector2(511, 323)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(20, 324, 23, 23)
+region_rect = Rect2(24, 324, 19, 19)
 
 [node name="Tree5" type="Sprite2D" parent="Buildings"]
-position = Vector2(488, 276)
+position = Vector2(562, 324)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(44, 324, 19, 19)
+region_rect = Rect2(44, 324, 21, 21)
 
 [node name="Tree6" type="Sprite2D" parent="Buildings"]
-position = Vector2(440, 328)
+position = Vector2(503, 376)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(64, 324, 19, 19)
+region_rect = Rect2(66, 324, 25, 25)
 
 [node name="Tree7" type="Sprite2D" parent="Buildings"]
-position = Vector2(488, 325)
+position = Vector2(558, 378)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(84, 324, 21, 21)
+region_rect = Rect2(92, 324, 19, 19)
 
 [node name="Tree8" type="Sprite2D" parent="Buildings"]
-position = Vector2(593, 597)
+position = Vector2(691, 690)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(106, 324, 21, 21)
+region_rect = Rect2(112, 324, 25, 25)
 
 [node name="Tree9" type="Sprite2D" parent="Buildings"]
-position = Vector2(650, 597)
+position = Vector2(745, 695)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(128, 324, 19, 19)
+region_rect = Rect2(138, 324, 19, 19)
 
 [node name="Tree10" type="Sprite2D" parent="Buildings"]
-position = Vector2(599, 650)
+position = Vector2(690, 740)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(148, 324, 21, 21)
+region_rect = Rect2(158, 324, 25, 25)
 
 [node name="Tree11" type="Sprite2D" parent="Buildings"]
-position = Vector2(651, 649)
+position = Vector2(739, 740)
 texture = ExtResource("2")
 centered = false
 region_enabled = true
-region_rect = Rect2(170, 324, 21, 21)
+region_rect = Rect2(184, 324, 25, 25)

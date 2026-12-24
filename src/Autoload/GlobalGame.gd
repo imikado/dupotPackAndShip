@@ -70,10 +70,10 @@ const DEFAULT_STEP_MINUTES := 3
 # livraison) ; perk = cle de la ligne d'atout du choix de flotte
 const FLEET_QUARTERS := 24
 const VEHICLES := {
-	"truck_big": {"quarters": 4, "capacity": 6, "sprite_dir": "big_truck", "accel": 45.0, "top_speed": 90.0, "turn": 2.4, "brake": 140.0, "crash_keep": 0.6, "reach_bonus": 0.0, "color": Color(0.85, 0.3, 0.3), "name": "VEHICLE_TRUCK_BIG", "perk": "PERK_TRUCK_BIG"},
-	"truck_med": {"quarters": 4, "capacity": 4, "sprite_dir": "truck", "accel": 80.0, "top_speed": 115.0, "turn": 3.1, "brake": 200.0, "crash_keep": 0.45, "reach_bonus": 0.0, "color": Color(0.35, 0.55, 0.85), "name": "VEHICLE_TRUCK_MED", "perk": "PERK_TRUCK_MED"},
-	"car": {"quarters": 2, "capacity": 2, "sprite_dir": "car", "accel": 120.0, "top_speed": 160.0, "turn": 4.0, "brake": 260.0, "crash_keep": 0.3, "reach_bonus": 0.0, "color": Color(0.35, 0.75, 0.45), "name": "VEHICLE_CAR", "perk": "PERK_CAR"},
-	"scooter": {"quarters": 1, "capacity": 1, "sprite_dir": "scooter", "accel": 200.0, "top_speed": 130.0, "turn": 4.8, "brake": 300.0, "crash_keep": 0.1, "reach_bonus": 12.0, "color": Color(1.0, 0.84, 0.36), "name": "VEHICLE_SCOOTER", "perk": "PERK_SCOOTER"},
+	"truck_big": {"quarters": 4, "capacity": 6, "sprite_dir": "big_truck", "accel": 45.0, "top_speed": 90.0, "turn": 2.4, "steer_rate": 3.5, "grip": 7.0, "brake": 140.0, "crash_keep": 0.6, "reach_bonus": 0.0, "color": Color(0.85, 0.3, 0.3), "name": "VEHICLE_TRUCK_BIG", "perk": "PERK_TRUCK_BIG"},
+	"truck_med": {"quarters": 4, "capacity": 4, "sprite_dir": "truck", "accel": 80.0, "top_speed": 115.0, "turn": 3.1, "steer_rate": 5.0, "grip": 9.0, "brake": 200.0, "crash_keep": 0.45, "reach_bonus": 0.0, "color": Color(0.35, 0.55, 0.85), "name": "VEHICLE_TRUCK_MED", "perk": "PERK_TRUCK_MED"},
+	"car": {"quarters": 2, "capacity": 2, "sprite_dir": "car", "accel": 120.0, "top_speed": 160.0, "turn": 4.0, "steer_rate": 7.0, "grip": 11.0, "brake": 260.0, "crash_keep": 0.3, "reach_bonus": 0.0, "color": Color(0.35, 0.75, 0.45), "name": "VEHICLE_CAR", "perk": "PERK_CAR"},
+	"scooter": {"quarters": 1, "capacity": 1, "sprite_dir": "scooter", "accel": 200.0, "top_speed": 130.0, "turn": 4.8, "steer_rate": 10.0, "grip": 15.0, "brake": 300.0, "crash_keep": 0.1, "reach_bonus": 12.0, "color": Color(1.0, 0.84, 0.36), "name": "VEHICLE_SCOOTER", "perk": "PERK_SCOOTER"},
 }
 # Ordre d'affichage du choix de flotte (du plus gros au plus petit)
 const VEHICLE_ORDER := ["truck_big", "truck_med", "car", "scooter"]
@@ -374,7 +374,7 @@ func is_heart_reward(streak: int, current_lives: int) -> bool:
 
 
 func get_order_template(level: int, index: int) -> Array:
-	var templates: Array = ORDER_TEMPLATES[level]
+	var templates: Array = ORDER_TEMPLATES[mini(level, MAX_LEVEL)]
 	return templates[index % templates.size()]
 
 
@@ -382,7 +382,7 @@ func get_order_template(level: int, index: int) -> Array:
 ## en plus dans la derniere commande, +30 % par carton deja en attente,
 ## et un peu de hasard pour que les arrivees ne tombent pas en rythme.
 func get_order_delay(level: int, waiting := 0, last_items := 1) -> float:
-	var delay: float = ORDER_DELAYS[level] + ORDER_DELAY_PER_ITEM * (last_items - 1)
+	var delay: float = ORDER_DELAYS[mini(level, MAX_LEVEL)] + ORDER_DELAY_PER_ITEM * (last_items - 1)
 	delay *= 1.0 + ORDER_DELAY_PER_BOX * waiting
 	delay *= float(DIFFICULTY_TUNING[difficulty].delay) * get_endless_delay_factor()
 	return delay * randf_range(0.85, 1.15)

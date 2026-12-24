@@ -5,12 +5,12 @@ extends Node2D
 ## de droite, s'arrete au feu rouge.
 
 const SPEED := 55.0
-const LANE := 12.0
+const LANE := 18.0
 # Arret au feu : distance au centre du carrefour
-const STOP_MIN := 40.0
-const STOP_MAX := 52.0
+const STOP_MIN := 52.0
+const STOP_MAX := 64.0
 # Demi-longueur (sur l'axe) du virage arrondi ; reste sous STOP_MIN
-const TURN := 24.0
+const TURN := 36.0
 const NONE := Vector2i(-1, -1)
 
 var city: City
@@ -22,6 +22,9 @@ var next := Vector2i.ZERO
 # Position sur l'axe de la rue (sans le decalage de voie)
 var axis_pos := Vector2.ZERO
 var wait := 0.0
+# Capsule de la carrosserie, en px du monde
+var radius := 0.0
+var half_length := 0.0
 
 
 func setup(owner_city: City, start: Vector2i, skin: int) -> void:
@@ -34,12 +37,18 @@ func setup(owner_city: City, start: Vector2i, skin: int) -> void:
 	sprite.texture = load("res://src/Levels/City/traffic-%d.png" % skin)
 	sprite.scale = Vector2.ONE * CityVehicle.SPRITE_SCALE
 	add_child(sprite)
+	var body := Vector2(sprite.texture.get_image().get_used_rect().size) * CityVehicle.SPRITE_SCALE
+	radius = body.x / 2.0
+	half_length = maxf(body.y / 2.0 - radius, 0.0)
 	_place()
 
 
 func advance(delta: float) -> void:
 	if wait > 0.0:
 		wait -= delta
+		return
+	# Le vehicule du joueur barre la route : on attend au lieu de le traverser
+	if city.blocks_car(self):
 		return
 	var d := city.inter(to) - axis_pos
 	var dist := d.length()

@@ -1,0 +1,55 @@
+# Vérifier, capturer, exporter
+
+## Boucle de travail
+
+1. Lire le doc du périmètre (table de `CLAUDE.md`), puis seulement les fonctions utiles.
+2. Modifier. Nouveau PNG, `class_name` ou clé de traduction : `godot --headless --import` (2 passes au tout premier import, les erreurs du thème au 1er passage sont normales).
+3. Pendant le travail, `./run_tests.sh <filtre>` ; suite complète une seule fois à la fin.
+4. Mettre à jour le doc du périmètre si une règle ou une fonction clé a changé.
+
+```bash
+godot --headless --quit-after 300 res://src/Levels/Warehouse.tscn   # erreurs de script d'une scène
+godot --path . -s tools/screenshots.gd -- <dossier>                 # vérifier un rendu (affichage nécessaire)
+```
+
+## Tests
+
+- `tests/test_*.gd` : `extends TestCase`, méthodes `test_*`, `before_each` / `after_each` ; `await` possible.
+- Le lanceur est une **scène** (pas `-s`) pour que les autoloads soient des identifiants.
+- Scores dans `user://test_scores.cfg` (`GlobalGame.scores_path`). Ne pas appeler `set_difficulty` (écrit settings.cfg) : affecter `GlobalGame.difficulty`.
+- `test_warehouse.gd` instancie la vraie scène, coupe `_process` et appelle les méthodes privées. Un carton posé à la main doit être à x = 440 pour être « arrivé ».
+- Une erreur de script n'échoue pas forcément le test : lire aussi les `SCRIPT ERROR` de la sortie.
+
+## Pièges
+
+- NixOS : crash libjack → `env -u LD_LIBRARY_PATH`. Outils manquants → `nix develop --command ./script.sh`.
+- `--check-only` et `-s` signalent à tort « Identifier not found » sur les autoloads. Dans un script `-s` : `root.get_node("GlobalGame")`, et ne pas nommer les classes qui en dépendent (`Box`).
+- « Cannot infer the type » : pas de `:=` sur une expression non typée.
+- Tableaux typés : `assign()`. Les lambdas capturent par valeur : passer par un dictionnaire.
+- Les fuites ObjectDB au `--quit-after` sont préexistantes.
+- Classes de dessin (ombres, bulle, panneau) : fichier séparé, `@tool` pour être vues dans l'éditeur.
+
+## Sprites
+
+```bash
+python3 tools/warehouseSprites.py [dossier_apercus]
+python3 tools/icons/generate_icons.py
+```
+Ville : voir STAGE3.md avant de lancer `citySprites.py`. Nouveau sprite : l'ajouter au générateur ou le copier d'un autre jeu dupot, dans le dossier du script qui l'utilise.
+
+## Captures et GIF
+
+```bash
+./generate_screenshots.sh [dossier] ; ./generate_gif.sh [dossier]   # même dossier = une seule partie jouée
+./tools/capture/capture.sh [dossier_images]                         # les deux
+godot --headless --path . --fixed-fps 30 -s tools/capture/capture.gd -- <dossier>   # tester le pilote sans affichage
+```
+Le pilote `capture.gd` joue une partie à graine fixe. Il lâche les touches à la distance de freinage, sinon il se coince contre une étagère. Vies maintenues ≥ 2, scores.cfg sauvegardé puis restauré. `CAPTURE_DEBUG=1` affiche son état.
+
+## Exports
+
+```bash
+./export_html5.sh && ./generate_itchio.sh   # web + visuels itch.io
+./export_snap.sh [--install]                # snap (snapcraft)
+```
+Page : https://dupot-org.itch.io/pack-ship ; description : `export/itchio/description.html`.
