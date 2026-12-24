@@ -45,4 +45,4 @@
 
 ## Tactile
 
-`is_touch_mode` / `toggle_touch_mode`, actif par défaut sur mobile. Joystick flottant analogique à gauche, boutons à droite (main = action, coureur = dash, flèche = lancer, pause). `emulate_touch_from_mouse` : se teste à la souris sur PC.
+`is_touch_mode` / `toggle_touch_mode`, actif par défaut sur mobile. Joystick flottant analogique à gauche, boutons à droite (main = action, coureur = dash, flèche = lancer, pause). Stage 3 : boutons de conduite au volant, joystick et action à pied (`City.WALK_BUTTONS`). `emulate_touch_from_mouse` : se teste à la souris sur PC.

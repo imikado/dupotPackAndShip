@@ -35,6 +35,10 @@ godot --path . -s tools/screenshots.gd -- <dossier>                 # vérifier 
 python3 tools/warehouseSprites.py [dossier_apercus]
 python3 tools/icons/generate_icons.py
 ```
+```bash
+tools/blender/run.sh                                     # mobilier 3D (Blender flatpak), puis import
+godot --path . -s tools/city_shots.gd -- <dossier>       # captures de la ville 3D
+```
 Ville : voir STAGE3.md avant de lancer `citySprites.py`. Nouveau sprite : l'ajouter au générateur ou le copier d'un autre jeu dupot, dans le dossier du script qui l'utilise.
 
 ## Captures et GIF
@@ -44,7 +48,9 @@ Ville : voir STAGE3.md avant de lancer `citySprites.py`. Nouveau sprite : l'ajou
 ./tools/capture/capture.sh [dossier_images]                         # les deux
 godot --headless --path . --fixed-fps 30 -s tools/capture/capture.gd -- <dossier>   # tester le pilote sans affichage
 ```
-Le pilote `capture.gd` joue une partie à graine fixe. Il lâche les touches à la distance de freinage, sinon il se coince contre une étagère. Vies maintenues ≥ 2, scores.cfg sauvegardé puis restauré. `CAPTURE_DEBUG=1` affiche son état.
+Le pilote `capture.gd` joue une partie à graine fixe. Il lâche les touches à la distance de freinage, sinon il se coince contre une étagère. Vies maintenues ≥ 2, feux grillés remis à zéro en ville, scores.cfg sauvegardé puis restauré. `CAPTURE_DEBUG=1` affiche son état.
+
+En ville, le pilote roule dans la voie de droite, double les voitures par la gauche et va jusqu'à la dernière livraison (il affiche `ville : n/total colis`). Au step 1 il force une rupture de stock (`restock`) ; au quai la voiture est garée en premier pour voir un départ. La partie sans affichage ne se déroule pas comme l'enregistrement (autant de cartons au step 1 non garanti) : vérifier les repères sur `marks.txt` d'un vrai enregistrement (~8 min).
 
 ## Exports
 

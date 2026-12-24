@@ -9,7 +9,11 @@ extends Node2D
 ## vehicule conduit : au joueur de choisir son itineraire. Un client livre en
 ## passant pres de lui ; un vehicule vide laisse la place au suivant.
 
-# Grille des rues (memes mesures que tools/buildCity.gd)
+## Pour les effets de la vue 3D
+signal vehicle_activated
+signal crashed
+
+# Grille des rues (memes mesures que tools/citySprites.py)
 const GRID := CityLayout.GRID
 const CELL := CityLayout.CELL
 const MARGIN := CityLayout.MARGIN
@@ -18,17 +22,31 @@ const WORLD_SIZE := CityLayout.WORLD_SIZE
 const VIEW := Vector2(480.0, 270.0)
 # Zoom de la camera (5 px d'ecran par pixel du monde en 1440x810)
 const ZOOM := 5.0 / 3.0
+# La camera prend de la hauteur avec la vitesse : zoom a pleine vitesse, et
+# vitesse absolue qui le donne
+const ZOOM_FAR := 1.25
+const ZOOM_SPEED := 160.0
+# Lissage par seconde : la camera monte vite et redescend doucement
+const ZOOM_OUT_RATE := 1.2
+const ZOOM_IN_RATE := 0.6
+# Coup de zoom au choc, et duree pour qu'il se resorbe
+const ZOOM_KICK := 0.04
+const ZOOM_KICK_TIME := 0.2
 # Cour du depot, au-dessus de la rue du bas : places a gauche, sortie a droite
 const DEPOT := CityLayout.DEPOT
-const PARK_ORIGIN := Vector2(134.0, 888.0)
+const PARK_ORIGIN := Vector2(134.0, 1168.0)
 const DEPOT_REACH := 26.0
-# La porte est a 44 px de l'axe : 64 couvre la voie opposee (62 px)
-const DELIVER_REACH := 64.0
-# Aucun client a moins de cette distance du depot : il serait livre au depart
-# (portee la plus grande, bonus du scooter compris)
+# A pied : portees du depot d'un colis (au repere), de la prise (milieu du
+# pare-chocs arriere) et de la remontee (bord de la carrosserie)
+const DROP_REACH := 16.0
+const REAR_REACH := 16.0
+const BOARD_REACH := 14.0
+# Ecart que la circulation garde derriere le vehicule quand Gordon est a pied
+const REAR_SPACE := 24.0
+# Aucun client a moins de cette distance du depot : on n'y descend pas
 const DEPOT_CLEARANCE := 82.0
 # Chrono : secondes accordees par colis charge
-const TIME_PER_BOX := 20.0
+const TIME_PER_BOX := 30.0
 # Part des colis (en %) a livrer pour passer au cycle suivant
 const GOAL_PERCENT := 90
 # Abandon au depot : duree de maintien d'action et vitesse maximale (quasi a l'arret)
@@ -36,12 +54,14 @@ const SKIP_HOLD := 1.0
 const SKIP_SPEED := 8.0
 # Une voiture s'arrete a cette distance (bord a bord) du joueur devant elle
 const TRAFFIC_GAP := 2.0
+# Coins coupes des carrosseries, pour les chocs entre vehicules (px du monde)
+const BODY_CHAMFER := 2.0
 # Feux : cycle complet, moitie pour chaque sens
 const LIGHT_CYCLE := 8.0
 # Fin du vert affichee a l'orange (sans amende)
 const LIGHT_ORANGE := 1.2
 enum LightState { RED, ORANGE, GREEN }
-const TRAFFIC_COUNT := 14
+const TRAFFIC_COUNT := 10
 const TRAFFIC_SKINS := 5
 # Feux grilles toleres par vehicule ; marge de sortie d'un carrefour, pour
 # ne compter qu'une faute par passage
@@ -70,8 +90,15 @@ const DRIVE_BUTTONS := {
 	"action": ["Action", Vector2(452, 250), 2.0],
 	"pause": ["Pause", Vector2(366, 14), 1.5],
 }
+# A pied : joystick a gauche (zone par defaut), action a droite
+const WALK_BUTTONS := {
+	"action": ["Action", Vector2(452, 222), 2.5],
+	"pause": ["Pause", Vector2(366, 14), 1.5],
+}
 
 @onready var _camera: Camera2D = %Camera
+@onready var _view: SubViewport = $Viewport
+@onready var _world: City3D = $Viewport/World
 @onready var _customers_layer: Node2D = %Customers
 @onready var _vehicles_layer: Node2D = %Vehicles
 @onready var _traffic_layer: Node2D = %Traffic
@@ -93,6 +120,9 @@ var _traffic: Array[TrafficCar] = []
 var _order: Array[int] = []
 var _order_index := 0
 var _current := -1
+# Gordon descendu du vehicule conduit
+var _gordon: CityGordon
+var _on_foot := false
 var _left_depot := false
 var _stage_time := 0.0
 var _stage_delivered := 0
@@ -102,6 +132,9 @@ var _cycle_done := false
 # Score d'avant la tentative, rendu en cas d'echec
 var _score_before := 0
 var _time := 0.0
+# Zoom selon la vitesse, sans le coup de zoom du choc (part ajoutee a part)
+var _zoom := ZOOM
+var _zoom_kick := 0.0
 var _picker: DriveOrderPicker
 var _minimap: MiniMap
 var _pause_column: VBoxContainer
@@ -119,6 +152,7 @@ var _crossing := NO_CROSSING
 var _busted := false
 var _busted_scene: Busted
 var _touch: TouchControls
+var _walk_touch: TouchControls
 var _picker_touch: TouchControls
 # Attente entre la fin du chrono et le bilan
 var _time_up_left := 0.0
@@ -129,6 +163,9 @@ func _ready() -> void:
 	# Le chrono s'affiche des l'arrivee, meme pendant le choix de l'ordre
 	_score_before = GlobalGame.score
 	_build_vehicles()
+	_gordon = CityGordon.create()
+	_gordon.visible = false
+	_vehicles_layer.add_child(_gordon)
 	_build_customers()
 	_stage_time = stage_duration()
 	_spawn_traffic()
@@ -136,8 +173,9 @@ func _ready() -> void:
 	_build_skip_bar()
 	_setup_pause()
 	_banner_label.modulate.a = 0.0
-	_camera.zoom = Vector2(ZOOM, ZOOM)
 	_snap_camera(DEPOT)
+	($View3D/Screen as TextureRect).texture = _view.get_texture()
+	_world.setup(self)
 	_update_timer_hud()
 	_refresh_hud()
 	GlobalAudio.play_music("level")
@@ -185,11 +223,15 @@ func _build_customers() -> void:
 
 
 func _spawn_traffic() -> void:
+	# Un carrefour different par voiture, et aucune devant le depot au depart
+	var starts: Array[Vector2i] = []
+	for x in GRID:
+		for y in GRID:
+			if x > 1 or y < GRID - 2:
+				starts.append(Vector2i(x, y))
+	starts.shuffle()
 	for i in TRAFFIC_COUNT:
-		var start := Vector2i(randi() % GRID, randi() % GRID)
-		# Pas de voiture devant le depot au depart
-		if start.x <= 1 and start.y >= GRID - 2:
-			start.x += 2
+		var start := starts[i]
 		var car := TrafficCar.new()
 		_traffic_layer.add_child(car)
 		car.setup(self, start, i % TRAFFIC_SKINS)
@@ -272,17 +314,24 @@ func customer_inter(address: Vector2) -> Vector2i:
 
 ## Porte sur le trottoir d'un immeuble voisin : la premiere place libre
 func _customer_pos(ci: Vector2i) -> Vector2:
-	var offsets := [CityLayout.CUSTOMER_OFFSET, Vector2(-68, -44), Vector2(-68, 44), Vector2(68, -44),
-			Vector2(44, 68), Vector2(-44, -68), Vector2(44, -68), Vector2(-44, 68)]
-	for ring in 4:
-		for offset: Vector2 in offsets:
-			# Au-dela de 8 clients au meme carrefour : on s'eloigne le long de la rue
+	var far := CityLayout.CUSTOMER_OFFSET.x
+	var side := CityLayout.CUSTOMER_OFFSET.y
+	var places: Array[Vector2] = [CityLayout.door(ci)]
+	for offset: Vector2 in [Vector2(-far, -side), Vector2(-far, side), Vector2(far, -side), Vector2(far, side),
+			Vector2(side, far), Vector2(-side, -far), Vector2(side, -far), Vector2(-side, far)]:
+		places.append(inter(ci) + offset)
+	var world := Rect2(0, 0, WORLD_SIZE, WORLD_SIZE).grow(-16)
+	for ring in 6:
+		for place in places:
+			# Au-dela des places de base : on s'eloigne le long de la rue
+			var offset := place - inter(ci)
 			var longer := Vector2(signf(offset.x), 0) if absf(offset.x) > absf(offset.y) else Vector2(0, signf(offset.y))
-			var pos := inter(ci) + offset + longer * ring * 12.0
-			if pos.distance_to(DEPOT) >= DEPOT_CLEARANCE \
+			var pos := place + longer * ring * 12.0
+			if world.has_point(pos) and !CityLayout.DEPOT_YARD.has_point(pos) \
+					and pos.distance_to(DEPOT) >= DEPOT_CLEARANCE \
 					and !_customers.any(func(c): return (c.pos as Vector2).distance_to(pos) < 8.0):
 				return pos
-	return inter(ci) + offsets[0]
+	return places[0]
 
 
 func random_neighbor(idx: Vector2i, not_back: Vector2i) -> Vector2i:
@@ -294,10 +343,10 @@ func random_neighbor(idx: Vector2i, not_back: Vector2i) -> Vector2i:
 	return options.pick_random() if !options.is_empty() else not_back
 
 
-## Feux tricolores : une intersection sur deux est equipee ; les autres
-## passent toujours au vert
+## Feux tricolores (CityLayout.has_lights) : les carrefours sans feu passent
+## toujours au vert
 func light_green_for(idx: Vector2i, north_south: bool) -> bool:
-	if (idx.x + idx.y) % 2 != 0:
+	if !CityLayout.has_lights(idx):
 		return true
 	var ns_green := _light_phase(idx) < LIGHT_CYCLE * 0.5
 	return ns_green if north_south else !ns_green
@@ -313,7 +362,7 @@ func light_state(idx: Vector2i, north_south: bool) -> LightState:
 		return LightState.RED
 	var half := LIGHT_CYCLE * 0.5
 	var left := half - fmod(_light_phase(idx), half)
-	if (idx.x + idx.y) % 2 == 0 and left <= LIGHT_ORANGE:
+	if CityLayout.has_lights(idx) and left <= LIGHT_ORANGE:
 		return LightState.ORANGE
 	return LightState.GREEN
 
@@ -350,7 +399,7 @@ func _red_light_fault(vehicle: CityVehicle, came_from: Vector2) -> void:
 	_red_faults += 1
 	_lights_hud.burnt = _red_faults
 	_lights_hud.flash()
-	Ui.rising_text(self, tr("CITY_RED_LIGHT"), vehicle.position + Vector2(0, -16), Ui.COLOR_RED)
+	Ui.rising_text(self, tr("CITY_RED_LIGHT"), _to_screen(vehicle.position + Vector2(0, -16)), Ui.COLOR_RED)
 	GlobalAudio.play_sfx("empty")
 	_on_crash(2.5)
 	if _red_faults >= RED_LIGHT_LIVES:
@@ -360,6 +409,7 @@ func _red_light_fault(vehicle: CityVehicle, came_from: Vector2) -> void:
 ## Troisieme feu grille : tout se fige, la police arrive, fin de partie
 func _bust(vehicle: CityVehicle, came_from: Vector2) -> void:
 	_busted = true
+	_get_in()
 	_ended = true
 	_started = false
 	vehicle.speed = 0.0
@@ -371,7 +421,11 @@ func _bust(vehicle: CityVehicle, came_from: Vector2) -> void:
 	_touch.active = false
 	GlobalGame.save_score()
 	var target := _to_screen(vehicle.position)
-	_busted_scene = Busted.new(target, came_from)
+	# La police s'arrete pare-chocs a 3 px de la carrosserie, quel que soit son cap
+	var side := Vector2.from_angle(vehicle.heading + PI / 2)
+	var reach := absf(came_from.dot(side)) * vehicle.half_size.x \
+			+ absf(came_from.dot(Vector2.from_angle(vehicle.heading))) * vehicle.half_size.y
+	_busted_scene = Busted.new(target, came_from, _camera.zoom.x, reach + body_half("car").y + 3.0)
 	_busted_scene.finished.connect(_show_game_over)
 	add_child(_busted_scene)
 
@@ -386,7 +440,7 @@ func _show_game_over() -> void:
 
 ## Duree du stage (la duree des OPTIONS ne concerne que le step 1)
 func stage_duration() -> float:
-	return _customers.size() * TIME_PER_BOX
+	return _customers.size() * TIME_PER_BOX + GlobalGame.dock_time_left
 
 
 ## Colis a livrer : 90 % des colis charges, arrondi au superieur
@@ -442,17 +496,22 @@ func start_stage(order: Array[int] = []) -> void:
 	_touch = TouchControls.new(Rect2(), Vector2.ZERO, DRIVE_BUTTONS)
 	_touch.joystick = false
 	add_child(_touch)
+	_walk_touch = TouchControls.new(Rect2(), Vector2.ZERO, WALK_BUTTONS)
+	_walk_touch.active = false
+	add_child(_walk_touch)
 	_activate(0)
 
 
 func _activate(rank: int) -> void:
 	_order_index = rank
 	_current = _order[rank]
+	_get_in()
 	var vehicle := _vehicles[_current]
 	vehicle.state = CityVehicle.State.DRIVEN
 	vehicle.park(DEPOT)
 	vehicle.set_highlight(true)
 	_snap_camera(DEPOT)
+	vehicle_activated.emit()
 	_left_depot = false
 	_reset_skip()
 	# Nouveau vehicule : feux remis a neuf ; deja dans un carrefour = pas de faute
@@ -467,6 +526,7 @@ func _activate(rank: int) -> void:
 
 ## Vehicule vide ou abandonne : au suivant, ou fin du stage
 func _next_vehicle() -> void:
+	_get_in()
 	var vehicle := _vehicles[_current]
 	vehicle.leave()
 	for c in _customers:
@@ -520,29 +580,154 @@ func _refresh_skip_bar() -> void:
 	_skip_bar.value = _skip_time
 	if _skip_armed:
 		var on_screen := _to_screen(_vehicles[_current].position)
-		_skip_bar.position = (on_screen - Vector2(_skip_bar.size.x / 2.0, 24.0 * ZOOM)).round()
+		_skip_bar.position = (on_screen - Vector2(_skip_bar.size.x / 2.0, 24.0 * _camera.zoom.x)).round()
 
 
-## Livraison automatique en passant pres d'un client du vehicule conduit
-func _update_deliveries() -> void:
-	var vehicle := _vehicles[_current]
-	if vehicle.position.distance_to(DEPOT) > DEPOT_REACH * 2.0:
+## Vrai depuis que le vehicule conduit s'est eloigne du depot
+func _update_left_depot() -> void:
+	if _vehicles[_current].position.distance_to(DEPOT) > DEPOT_REACH * 2.0:
 		_left_depot = true
-	for c in _customers:
-		if c.done or c.vehicle != _current or vehicle.position.distance_to(c.pos) >= DELIVER_REACH + vehicle.reach_bonus():
-			continue
-		c.done = true
-		c.marker.done = true
-		vehicle.boxes.erase(c.box)
-		GlobalGame.ca_delivered += c.ca
-		GlobalGame.score = GlobalGame.ca_delivered
-		_stage_delivered += c.ca
-		Ui.confetti(self, c.pos, 14)
-		Ui.rising_text(self, "+%d" % c.ca, c.pos + Vector2(0, -16), Ui.COLOR_GOLD)
-		GlobalAudio.play_sfx("pickup_life")
-		_refresh_hud()
+
+
+# --- a pied -----------------------------------------------------------------------
+
+## L'action du moment, selon le contexte : descendre, poser, prendre, remonter
+func interact() -> void:
+	if !_started:
+		return
+	var vehicle := _vehicles[_current]
+	if !_on_foot:
+		if absf(vehicle.speed) <= SKIP_SPEED and vehicle.position.distance_to(DEPOT) > DEPOT_REACH:
+			_get_out()
+		return
+	if _gordon.carrying:
+		var best := {}
+		var nearest := DROP_REACH
+		for c in _customers:
+			var dist := _gordon.position.distance_to(c.pos)
+			if !c.done and c.vehicle == _current and dist < nearest:
+				best = c
+				nearest = dist
+		if !best.is_empty():
+			_deliver(best)
+			return
+	if _gordon.position.distance_to(_rear_point()) < REAR_REACH:
+		_gordon.carrying = !_gordon.carrying
+		GlobalAudio.play_sfx("ui_select")
+		return
+	# Apres le pare-chocs (on peut toujours remettre le colis), avant de remonter
+	if _gordon.carrying:
+		for c in _customers:
+			if c.done and c.vehicle == _current and _gordon.position.distance_to(c.pos) < DROP_REACH:
+				_already_delivered()
+				return
+	var local := (_gordon.position - vehicle.position).rotated(-vehicle.heading - PI / 2)
+	if (local.abs() - vehicle.half_size).max(Vector2.ZERO).length() < BOARD_REACH:
+		_get_in()
+		GlobalAudio.play_sfx("ui_move")
+
+
+## Milieu du pare-chocs arriere du vehicule conduit
+func _rear_point() -> Vector2:
+	var vehicle := _vehicles[_current]
+	return vehicle.position - Vector2.from_angle(vehicle.heading) * vehicle.half_size.y
+
+
+## Gordon descend par la portiere conducteur (a gauche), ou de l'autre cote si
+## un immeuble occupe la place
+func _get_out() -> void:
+	var vehicle := _vehicles[_current]
+	vehicle.speed = 0.0
+	vehicle.knock = Vector2.ZERO
+	vehicle.slip = 0.0
+	var forward := Vector2.from_angle(vehicle.heading)
+	var ahead := vehicle.position + forward * vehicle.half_size.y * 0.4
+	var left := forward.rotated(-PI / 2) * (vehicle.half_size.x + 6.0)
+	_gordon.heading = vehicle.heading
+	_gordon.position = ahead + left
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = (_gordon.get_node("Collision") as CollisionShape2D).shape
+	query.transform = Transform2D(0.0, _gordon.position)
+	query.collision_mask = _gordon.collision_mask
+	if !get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty():
+		_gordon.position = ahead - left
+	_gordon.reset_physics_interpolation()
+	_gordon.show()
+	_on_foot = true
+	_use_touch(true)
+	GlobalAudio.play_sfx("ui_move")
+
+
+## Un seul jeu de commandes tactiles a la fois : conduite ou marche. Sans
+## changement, rien (desactiver relache les directions tenues)
+func _use_touch(on_foot: bool) -> void:
+	if _walk_touch and _walk_touch.active != on_foot:
+		_touch.active = !on_foot
+		_walk_touch.active = on_foot
+
+
+## Retour au volant ; un colis porte retourne dans le vehicule
+func _get_in() -> void:
+	_on_foot = false
+	_gordon.carrying = false
+	_gordon.hide()
+	_use_touch(false)
+
+
+## Colis pose chez le client ; le colis est generique, c'est le sien qui part
+func _deliver(c: Dictionary) -> void:
+	var vehicle := _vehicles[_current]
+	c.done = true
+	c.marker.done = true
+	vehicle.boxes.erase(c.box)
+	_gordon.carrying = false
+	GlobalGame.ca_delivered += c.ca
+	GlobalGame.score = GlobalGame.ca_delivered
+	_stage_delivered += c.ca
+	Ui.confetti(self, _to_screen(c.pos), 14)
+	Ui.rising_text(self, "+%d" % c.ca, _to_screen(c.pos + Vector2(0, -16)), Ui.COLOR_GOLD)
+	GlobalAudio.play_sfx("pickup_life")
+	_refresh_hud()
 	if vehicle.boxes.is_empty():
 		_next_vehicle()
+
+
+## Ce client a deja son colis : Gordon garde le sien
+func _already_delivered() -> void:
+	Ui.rising_text(self, tr("CITY_ALREADY_DELIVERED"),
+			_to_screen(_gordon.position + Vector2(0, -16)), Ui.COLOR_RED)
+	GlobalAudio.play_sfx("empty")
+
+
+## Repousse Gordon hors des carrosseries et le garde dans le monde
+func _keep_gordon_out() -> void:
+	for i in _vehicles.size():
+		var other := _vehicles[i]
+		if i == _current or other.state == CityVehicle.State.PARKED:
+			_push_gordon(other.position, other.heading + PI / 2, other.half_size)
+	for car in _traffic:
+		_push_gordon(car.position, car.rotation, car.half_size)
+	var car_half := body_half("car")
+	for parked in CityBlocks.PARKED:
+		_push_gordon(parked["pos"], 0.0, car_half)
+	_gordon.position = _gordon.position.clamp(Vector2(8, 8), Vector2(WORLD_SIZE - 8, WORLD_SIZE - 8))
+
+
+## Sort Gordon par le bord le plus proche du rectangle agrandi de son rayon
+func _push_gordon(at: Vector2, angle: float, half: Vector2) -> void:
+	var local := (_gordon.position - at).rotated(-angle)
+	var depth := half + Vector2.ONE * CityGordon.RADIUS - local.abs()
+	if depth.x <= 0.0 or depth.y <= 0.0:
+		return
+	var push := Vector2(depth.x if local.x >= 0.0 else -depth.x, 0.0)
+	if depth.y < depth.x:
+		push = Vector2(0.0, depth.y if local.y >= 0.0 else -depth.y)
+	_gordon.move_and_collide(push.rotated(angle))
+
+
+## Ce que suivent la camera et la mini-carte
+func _player_pos() -> Vector2:
+	return _gordon.position if _on_foot else _vehicles[_current].position
 
 
 func _end_stage() -> void:
@@ -553,6 +738,7 @@ func _end_stage() -> void:
 
 
 func _stop_round() -> void:
+	_get_in()
 	_ended = true
 	_started = false
 	_reset_skip()
@@ -653,8 +839,13 @@ func _refresh_hint() -> void:
 	if _started and _at_depot():
 		_hint.text = tr("CITY_SKIP") % GlobalInput.action_label("action", GlobalInput.last_device)
 		return
+	if _on_foot:
+		var action := GlobalInput.action_label("action", GlobalInput.last_device)
+		var next := "CITY_DROP" if _gordon.carrying else "CITY_TAKE"
+		_hint.text = tr(next) % action + "\n" + tr("CITY_BOARD") % action
+		return
 	var drive := GlobalInput.city_drive_hint_text()
-	var goal := tr("CITY_HINT")
+	var goal := tr("CITY_HINT") % GlobalInput.action_label("action", GlobalInput.last_device)
 	_hint.text = goal if drive.is_empty() else drive + "\n" + goal
 
 
@@ -684,43 +875,60 @@ func _physics_process(delta: float) -> void:
 	if !_started:
 		return
 	var vehicle := _vehicles[_current]
-	vehicle.drive(delta, Input.get_axis("move_down", "move_up"),
-			Input.get_axis("move_left", "move_right"), Input.is_action_pressed("dash"))
-	var half := vehicle.position.clamp(Vector2(8, 8), Vector2(WORLD_SIZE - 8, WORLD_SIZE - 8))
-	vehicle.position = half
-	_collide_vehicles(vehicle)
-	_check_red_light(vehicle)
-	if _busted:
-		return
-	_update_deliveries()
+	# Lu avant _update_skip, qui retient l'etat de l'action
+	var down := Input.is_action_pressed("action")
+	var pressed := down and !_action_was_down
+	if _on_foot:
+		_gordon.walk(delta, Input.get_vector("move_left", "move_right", "move_up", "move_down"))
+		_keep_gordon_out()
+	else:
+		vehicle.drive(delta, Input.get_axis("move_down", "move_up"),
+				Input.get_axis("move_left", "move_right"), Input.is_action_pressed("dash"))
+		var half := vehicle.position.clamp(Vector2(8, 8), Vector2(WORLD_SIZE - 8, WORLD_SIZE - 8))
+		vehicle.position = half
+		_collide_vehicles(vehicle)
+		_check_red_light(vehicle)
+		if _busted:
+			return
+		_update_left_depot()
+	# Au depot, l'action reste reservee a l'abandon
+	if pressed and !_at_depot():
+		interact()
 	if _started:
 		_update_camera(delta)
 		_fade_minimap()
-		_update_skip(delta)
+		if _on_foot:
+			_action_was_down = down
+		else:
+			_update_skip(delta)
 		_refresh_hint()
 
 
 ## Tous les autres vehicules sont solides a la taille de leur carrosserie :
-## la circulation et les vehicules encore gares au depot
+## la circulation, les vehicules encore gares au depot et ceux des parkings
 func _collide_vehicles(vehicle: CityVehicle) -> void:
 	for car in _traffic:
 		var forward := Vector2.from_angle(car.rotation - PI / 2)
-		var car_motion := forward * TrafficCar.SPEED if car.wait <= 0.0 and !blocks_car(car) else Vector2.ZERO
-		if _collide_with(vehicle, car.position, car.rotation, car.half_length, car.radius, car_motion):
+		if _collide_with(vehicle, car.position, car.rotation, car.half_size, forward * car.speed):
 			car.wait = 1.0
+			car.speed = 0.0
 			if vehicle.take_crash():
 				_on_crash(3.0)
 	for other in _vehicles:
 		if other == vehicle or other.state != CityVehicle.State.PARKED:
 			continue
-		if _collide_with(vehicle, other.position, other.heading + PI / 2, other.half_length, other.radius, Vector2.ZERO) \
+		if _collide_with(vehicle, other.position, other.heading + PI / 2, other.half_size, Vector2.ZERO) \
 				and vehicle.take_crash():
+			_on_crash(2.0)
+	var car_half := body_half("car")
+	for parked in CityBlocks.PARKED:
+		if _collide_with(vehicle, parked["pos"], 0.0, car_half, Vector2.ZERO) and vehicle.take_crash():
 			_on_crash(2.0)
 
 
-## Ecarte le vehicule conduit de l'obstacle (capsule) ; vrai s'il rebondit
-func _collide_with(vehicle: CityVehicle, at: Vector2, angle: float, half: float, radius: float, motion: Vector2) -> bool:
-	var contact := _contact(vehicle, at, angle, half, radius)
+## Ecarte le vehicule conduit de l'obstacle (carrosserie) ; vrai s'il rebondit
+func _collide_with(vehicle: CityVehicle, at: Vector2, angle: float, half: Vector2, motion: Vector2) -> bool:
+	var contact := _contact(vehicle, at, angle, half)
 	if contact == Vector3.ZERO:
 		return false
 	var normal := Vector2(contact.x, contact.y)
@@ -729,35 +937,82 @@ func _collide_with(vehicle: CityVehicle, at: Vector2, angle: float, half: float,
 	return vehicle.rebound(normal, closing)
 
 
-## Recouvrement entre le vehicule conduit et une capsule : (normale vers le
-## vehicule, profondeur), ou zero
-func _contact(vehicle: CityVehicle, at: Vector2, angle: float, half: float, radius: float, gap := 0.0) -> Vector3:
-	var reach := vehicle.radius + radius + gap
-	if vehicle.position.distance_to(at) >= reach + vehicle.half_length + half:
-		return Vector3.ZERO
-	var mine := Vector2.from_angle(vehicle.heading) * vehicle.half_length
-	var theirs := Vector2.from_angle(angle - PI / 2) * half
-	var points := Geometry2D.get_closest_points_between_segments(
-			vehicle.position - mine, vehicle.position + mine, at - theirs, at + theirs)
-	var apart := points[0] - points[1]
-	var distance := apart.length()
-	if distance >= reach:
-		return Vector3.ZERO
-	var normal := apart / distance if distance > 0.01 else (vehicle.position - at).normalized()
-	return Vector3(normal.x, normal.y, reach - distance)
+## Demi-largeur et demi-longueur de la carrosserie affichee, en px du monde
+static func body_half(kind: String) -> Vector2:
+	return Vector2(CityVehicle.body_of(kind).size) * CityVehicle.SPRITE_SCALE / 2.0
 
 
-## Le vehicule conduit est devant cette voiture, tout pres
+## Carrosserie vue du dessus : un rectangle aux coins coupes. angle : celui du
+## sprite (0 = nez vers le haut)
+static func body_outline(at: Vector2, angle: float, half: Vector2) -> PackedVector2Array:
+	var c := BODY_CHAMFER
+	var points := PackedVector2Array([
+		Vector2(-half.x + c, -half.y), Vector2(half.x - c, -half.y),
+		Vector2(half.x, -half.y + c), Vector2(half.x, half.y - c),
+		Vector2(half.x - c, half.y), Vector2(-half.x + c, half.y),
+		Vector2(-half.x, half.y - c), Vector2(-half.x, -half.y + c),
+	])
+	return Transform2D(angle, at) * points
+
+
+## Recouvrement entre la carrosserie conduite et une autre (axes separateurs) :
+## (normale vers le vehicule, profondeur), ou zero
+func _contact(vehicle: CityVehicle, at: Vector2, angle: float, half: Vector2, gap := 0.0) -> Vector3:
+	if vehicle.position.distance_to(at) >= vehicle.half_size.length() + half.length() + gap:
+		return Vector3.ZERO
+	var mine := body_outline(vehicle.position, vehicle.heading + PI / 2, vehicle.half_size)
+	var theirs := body_outline(at, angle, half)
+	var best := Vector3(0.0, 0.0, INF)
+	for outline: PackedVector2Array in [mine, theirs]:
+		for i in outline.size():
+			var axis := (outline[(i + 1) % outline.size()] - outline[i]).orthogonal().normalized()
+			var a := _span(mine, axis)
+			var b := _span(theirs, axis)
+			# Recul a faire le long de l'axe, dans un sens ou dans l'autre
+			var forward := b.y - a.x + gap
+			var back := a.y - b.x + gap
+			if forward <= 0.0 or back <= 0.0:
+				return Vector3.ZERO
+			if minf(forward, back) < best.z:
+				var normal := axis if forward < back else -axis
+				best = Vector3(normal.x, normal.y, minf(forward, back))
+	return best
+
+
+## Projection d'un contour sur un axe : (min, max)
+static func _span(points: PackedVector2Array, axis: Vector2) -> Vector2:
+	var span := Vector2(INF, -INF)
+	for point in points:
+		var d := point.dot(axis)
+		span = Vector2(minf(span.x, d), maxf(span.y, d))
+	return span
+
+
+## Le vehicule conduit, ou Gordon a pied, est devant cette voiture, tout pres
 func blocks_car(car: TrafficCar) -> bool:
 	if !_started or _current < 0:
 		return false
 	var vehicle := _vehicles[_current]
-	if (vehicle.position - car.position).dot(Vector2.from_angle(car.rotation - PI / 2)) <= 0.0:
+	var forward := Vector2.from_angle(car.rotation - PI / 2)
+	if _on_foot:
+		var to_gordon := _gordon.position - car.position
+		var ahead := to_gordon.dot(forward)
+		if ahead > 0.0 and ahead < car.half_size.y + CityGordon.RADIUS + 8.0 \
+				and absf(to_gordon.cross(forward)) < car.half_size.x + CityGordon.RADIUS:
+			return true
+	if (vehicle.position - car.position).dot(forward) <= 0.0:
 		return false
-	return _contact(vehicle, car.position, car.rotation, car.half_length, car.radius, TRAFFIC_GAP) != Vector3.ZERO
+	# A pied, l'ecart s'allonge dans le sens de la marche seulement : la voie
+	# d'en face n'est pas genee
+	var half := car.half_size
+	if _on_foot:
+		half.y += REAR_SPACE - TRAFFIC_GAP
+	return _contact(vehicle, car.position, car.rotation, half, TRAFFIC_GAP) != Vector3.ZERO
 
 
 func _on_crash(strength: float) -> void:
+	crashed.emit()
+	_zoom_kick = ZOOM_KICK
 	GlobalAudio.play_sfx("player_hurt", 0.0, -7.0)
 	var tween := create_tween()
 	for i in 6:
@@ -766,32 +1021,48 @@ func _on_crash(strength: float) -> void:
 
 
 func _clamp_view(focus: Vector2) -> Vector2:
-	var half := VIEW / (2.0 * ZOOM)
+	var half := VIEW / (2.0 * _camera.zoom.x)
 	return focus.clamp(half, Vector2(WORLD_SIZE, WORLD_SIZE) - half)
 
 
 ## Position du monde en coordonnees d'ecran (HUD)
 func _to_screen(pos: Vector2) -> Vector2:
-	return (pos - _camera.position) * ZOOM + VIEW / 2.0
+	return (pos - _camera.position) * _camera.zoom.x + VIEW / 2.0
 
 
 ## Cadrage immediat (depart, vehicule suivant), sans travelling
 func _snap_camera(focus: Vector2) -> void:
+	_zoom = ZOOM
+	_zoom_kick = 0.0
+	_camera.zoom = Vector2(ZOOM, ZOOM)
 	_camera.position = _clamp_view(focus)
 	_camera.reset_physics_interpolation()
 
 
-## La mini-carte s'efface quand le vehicule conduit passe dessous
+## La mini-carte s'efface quand le joueur passe dessous
 func _fade_minimap() -> void:
-	var on_screen := _to_screen(_vehicles[_current].position)
-	var hidden := Rect2(_minimap.position, _minimap.map_size).grow(14.0 * ZOOM).has_point(on_screen)
+	var on_screen := _to_screen(_player_pos())
+	var hidden := Rect2(_minimap.position, _minimap.map_size).grow(14.0 * _camera.zoom.x).has_point(on_screen)
 	_minimap.modulate.a = 0.3 if hidden else 1.0
 
 
 func _update_camera(delta: float) -> void:
 	var vehicle := _vehicles[_current]
-	var focus := vehicle.position + Vector2.from_angle(vehicle.heading) * vehicle.speed * LOOK_AHEAD
-	_camera.position = _camera.position.lerp(_clamp_view(focus), clampf(delta * 5.0, 0.0, 1.0))
+	var speed := 0.0 if _on_foot else vehicle.speed
+	# Le zoom d'abord : les bords du monde en dependent
+	_update_zoom(delta, speed)
+	var focus := _player_pos() + Vector2.from_angle(vehicle.heading) * speed * LOOK_AHEAD
+	var next := _camera.position.lerp(_clamp_view(focus), clampf(delta * 5.0, 0.0, 1.0))
+	# Borne de nouveau : en prenant de la hauteur pres d'un bord, la vue depasserait
+	_camera.position = _clamp_view(next)
+
+
+func _update_zoom(delta: float, speed: float) -> void:
+	var target := lerpf(ZOOM, ZOOM_FAR, clampf(absf(speed) / ZOOM_SPEED, 0.0, 1.0))
+	var rate := ZOOM_OUT_RATE if target < _zoom else ZOOM_IN_RATE
+	_zoom = lerpf(_zoom, target, 1.0 - exp(-rate * delta))
+	_camera.zoom = Vector2.ONE * _zoom * (1.0 + _zoom_kick)
+	_zoom_kick = move_toward(_zoom_kick, 0.0, ZOOM_KICK / ZOOM_KICK_TIME * delta)
 
 
 # --- HUD --------------------------------------------------------------------------
@@ -800,7 +1071,7 @@ func _refresh_minimap() -> void:
 	var marks := _customers.filter(func(c): return c.vehicle == _current)
 	_minimap.marks.assign(marks.map(func(c): return {"pos": c.pos / WORLD_SIZE, "color": Ui.COLOR_GOLD, "done": c.done, "blink": true}))
 	if _current >= 0:
-		_minimap.player = _vehicles[_current].position / WORLD_SIZE
+		_minimap.player = _player_pos() / WORLD_SIZE
 		_minimap.heading = _vehicles[_current].heading
 	_minimap.queue_redraw()
 

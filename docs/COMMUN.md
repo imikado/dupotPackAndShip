@@ -44,7 +44,7 @@ Menu JOUER → écran TOUCHES → `reset_game` → stage 1 → 2 → 3 → `City
 
 | | FACILE | NORMAL | DIFFICILE |
 |---|---|---|---|
-| Temps des cartons | ×1,25 | ×1 | ×0,85 |
+| Temps des cartons et du quai | ×1,25 | ×1 | ×0,85 |
 | Délai entre commandes | ×1,15 | ×1 | ×0,9 |
 | Points (`scale_points`) | ×0,75 | ×1 | ×1,5 |
 
@@ -56,7 +56,7 @@ FACILE teinte aussi les armoires du produit demandé par le carton le plus urgen
 
 ## Durées
 
-`get_step_time` : option 1 / 2 / 3 / 5 / 10 min (3 par défaut), **stage 1 seulement**. Stage 2 : 10 s × colis. Stage 3 : 20 s × colis.
+`get_step_time` : option 1 / 2 / 3 / 5 / 10 min (3 par défaut), **stage 1 seulement**. Stage 2 : colis × 12 s (−0,5 s par niveau, plancher 9 s) × temps de la difficulté. Stage 3 : 30 s × colis + secondes restées au quai (`dock_time_left`, zéro si un colis est perdu).
 
 ## Flotte (`VEHICLES`, `fleet_*`)
 

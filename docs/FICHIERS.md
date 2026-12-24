@@ -27,7 +27,7 @@
 ```
 Autoload/   GlobalGame (état, règles), GlobalInput (touches, tactile), GlobalAudio, GlobalTransition
 Locales/    translations.csv (clés, en, fr)
-Actors/Players/  Gordon.gd/.tscn ; Gordon/ : Player-*.png, gordon_frames.tres, shadow.png, ThrowGauge.gd
+Actors/Players/  Gordon.gd/.tscn ; CityGordon.gd/.tscn (à pied en ville) ; Gordon/ : Player-*.png, gordon_frames.tres, shadow.png, ThrowGauge.gd (entrepôt), city-walk.png (ville, `tools/cityGordonSprites.py`)
 Actors/Shared/   PixelEllipse.gd (ombres), outline.gdshader, outline_ally/pickup.tres
 Actors/Props/    un acteur = X.gd + X.tscn + dossier X/ (sprites, classes de dessin)
 Levels/     Warehouse, LoadingDock, City (.gd + .tscn) ; Puddle (flaque) ; Shared/night_sky.gdshader
@@ -39,14 +39,15 @@ UI/         Theme.tres, Ui.gd, Controls/, Hud/ (cœurs), Screens/
 | Stage | Acteurs |
 |---|---|
 | 1 | `Shelf` (ShelfShadow, ContentSign), `Box` (BoxShadow, Bubble, box-gold, fragile), `PowerUp` (Halo), `FloorItem`, `Sheep`, `TRex` (bonus et réassort), `CanonRex` (tire les cartons) |
-| 2 | `Vehicle` (+ scènes par type BigTruck / Truck / Car / Scooter), `PalletJack`, `Box` |
+| 2 | `Vehicle` (+ scènes par type BigTruck / Truck / Car / Scooter), `Forklift`, `Box` |
 | 3 | `CityVehicle` |
 | tous | `Products/product-<produit>.png` (icônes 14×14) |
 
 ### `Levels/` : dossiers annexes
 
 - `Warehouse/` : floor, wall, belt, hazard, arrow, puddle ; `PauseListener.gd`, `DockMark.gd` (marquage du quai), `LoadZoneMark.gd` (zones de charge du stage 2).
-- `City/` : `CityLayout.gd` (géométrie), `CityDecor.tscn` + `city_ground/buildings.png` (générés), `TrafficCar.gd`, `TrafficLights.gd`, `CustomerMarker.gd`, `RedLightLives.gd`, `Busted.gd`.
+- `Dock/` : `FleetQueue.gd` (bande des véhicules en attente), `SortZone.gd` (places de tri).
+- `City/` : `CityLayout.gd` (géométrie), `CityDecor.tscn` + `city_ground/buildings.png` (générés), `TrafficCar.gd`, `TrafficLights.gd` (couleurs), `CustomerMarker.gd`, `RedLightLives.gd`, `Busted.gd`, `View3D/` (vue 3D, voir STAGE3.md).
 
 ### `UI/`
 
@@ -59,7 +60,11 @@ UI/         Theme.tres, Ui.gd, Controls/, Hud/ (cœurs), Screens/
 |---|---|
 | `warehouseSprites.py [dossier_apercus]` | génère les sprites de l'entrepôt, chacun dans son dossier (`SPRITE_DIRS`) |
 | `citySprites.py [police]` | génère le décor de la ville ; **écrase `CityDecor.tscn`** (voir STAGE3.md) |
+| `city3dSprites.py` | textures et données de la ville 3D (`View3D/`), après `citySprites.py` |
+| `blender/run.sh`, `blender/props.py` | `.glb` du mobilier (`vehicles.py` inutilisé) |
+| `city_shots.gd` | captures de la ville 3D (affichage nécessaire) |
 | `vehicleSprites.gd` | sprites des véhicules |
+| `forkliftSprite.gd` | sprites du chariot élévateur : profil, dos, face (stage 2) |
 | `icons/generate_icons.py` | icon.png et `export/icons/` |
 | `screenshots.gd` | captures rapides des écrans (affichage nécessaire) |
 | `capture/capture.gd`, `capture/capture.sh` | pilote automatique, captures et GIF (voir WORKFLOW.md) |

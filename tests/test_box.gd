@@ -156,4 +156,5 @@ func test_addresses_cover_every_crossing_evenly() -> void:
 		seen[ci] = seen.get(ci, 0) + 1
 	assert_eq(seen.size(), CityLayout.GRID * CityLayout.GRID)
 	for ci in seen:
-		assert_between(seen[ci], 50, 160)
+		var mean := 3600 / (CityLayout.GRID * CityLayout.GRID)
+		assert_between(seen[ci], mean / 2, mean * 8 / 5)

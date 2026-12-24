@@ -66,14 +66,13 @@ const DEFAULT_STEP_MINUTES := 3
 # Flotte du step 2 : le parking offre 6 emplacements (24 quarts) ; le joueur
 # compose sa flotte. quarters = place occupee, capacity = colis transportes ;
 # conduite en ville (step 3) : accel, top_speed, turn, brake, crash_keep (part
-# de vitesse gardee au choc), reach_bonus (px ajoutes a la portee de
-# livraison) ; perk = cle de la ligne d'atout du choix de flotte
+# de vitesse gardee au choc) ; perk = cle de la ligne d'atout du choix de flotte
 const FLEET_QUARTERS := 24
 const VEHICLES := {
-	"truck_big": {"quarters": 4, "capacity": 6, "sprite_dir": "big_truck", "accel": 45.0, "top_speed": 90.0, "turn": 2.4, "steer_rate": 3.5, "grip": 7.0, "brake": 140.0, "crash_keep": 0.6, "reach_bonus": 0.0, "color": Color(0.85, 0.3, 0.3), "name": "VEHICLE_TRUCK_BIG", "perk": "PERK_TRUCK_BIG"},
-	"truck_med": {"quarters": 4, "capacity": 4, "sprite_dir": "truck", "accel": 80.0, "top_speed": 115.0, "turn": 3.1, "steer_rate": 5.0, "grip": 9.0, "brake": 200.0, "crash_keep": 0.45, "reach_bonus": 0.0, "color": Color(0.35, 0.55, 0.85), "name": "VEHICLE_TRUCK_MED", "perk": "PERK_TRUCK_MED"},
-	"car": {"quarters": 2, "capacity": 2, "sprite_dir": "car", "accel": 120.0, "top_speed": 160.0, "turn": 4.0, "steer_rate": 7.0, "grip": 11.0, "brake": 260.0, "crash_keep": 0.3, "reach_bonus": 0.0, "color": Color(0.35, 0.75, 0.45), "name": "VEHICLE_CAR", "perk": "PERK_CAR"},
-	"scooter": {"quarters": 1, "capacity": 1, "sprite_dir": "scooter", "accel": 200.0, "top_speed": 130.0, "turn": 4.8, "steer_rate": 10.0, "grip": 15.0, "brake": 300.0, "crash_keep": 0.1, "reach_bonus": 12.0, "color": Color(1.0, 0.84, 0.36), "name": "VEHICLE_SCOOTER", "perk": "PERK_SCOOTER"},
+	"truck_big": {"quarters": 4, "capacity": 6, "sprite_dir": "big_truck", "accel": 45.0, "top_speed": 90.0, "turn": 2.4, "steer_rate": 3.5, "grip": 7.0, "brake": 140.0, "crash_keep": 0.6, "color": Color(0.85, 0.3, 0.3), "name": "VEHICLE_TRUCK_BIG", "perk": "PERK_TRUCK_BIG"},
+	"truck_med": {"quarters": 4, "capacity": 4, "sprite_dir": "truck", "accel": 80.0, "top_speed": 115.0, "turn": 3.1, "steer_rate": 5.0, "grip": 9.0, "brake": 200.0, "crash_keep": 0.45, "color": Color(0.35, 0.55, 0.85), "name": "VEHICLE_TRUCK_MED", "perk": "PERK_TRUCK_MED"},
+	"car": {"quarters": 2, "capacity": 2, "sprite_dir": "car", "accel": 120.0, "top_speed": 160.0, "turn": 4.0, "steer_rate": 7.0, "grip": 11.0, "brake": 260.0, "crash_keep": 0.3, "color": Color(0.35, 0.75, 0.45), "name": "VEHICLE_CAR", "perk": "PERK_CAR"},
+	"scooter": {"quarters": 1, "capacity": 1, "sprite_dir": "scooter", "accel": 200.0, "top_speed": 130.0, "turn": 4.8, "steer_rate": 10.0, "grip": 15.0, "brake": 300.0, "crash_keep": 0.1, "color": Color(1.0, 0.84, 0.36), "name": "VEHICLE_SCOOTER", "perk": "PERK_SCOOTER"},
 }
 # Ordre d'affichage du choix de flotte (du plus gros au plus petit)
 const VEHICLE_ORDER := ["truck_big", "truck_med", "car", "scooter"]
@@ -175,6 +174,8 @@ var fleet: Array[String] = []
 var dock_boxes: Array[Box] = []
 # Flotte chargee partant en ville (step 3) : [{kind, boxes: [{ca, address}]}]
 var delivery_fleet: Array[Dictionary] = []
+## Secondes restees au chrono du quai, ajoutees au chrono de la livraison
+var dock_time_left := 0
 # Vrai entre la fin du step 3 et le retour a l'entrepot : le cycle continue,
 # la partie n'est pas remise a zero
 var returning_from_city := false
@@ -215,6 +216,7 @@ func reset_game() -> void:
 	level = 1
 	ca_delivered = 0
 	delivery_fleet = []
+	dock_time_left = 0
 	dock_boxes = []
 	returning_from_city = false
 	debug_run = false
@@ -230,6 +232,7 @@ func reset_cycle() -> void:
 	dock_boxes = []
 	# La flotte chargee du cycle precedent ne repart pas en ville
 	delivery_fleet = []
+	dock_time_left = 0
 
 
 ## Raccourci debug : partie neuve au step 2, le quai recoit des colis complets

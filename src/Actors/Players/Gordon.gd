@@ -54,6 +54,8 @@ var facing := Vector2.DOWN
 var frozen := false
 # Dash coupe au step 2 (quai) : rien a courir entre la file et les camions
 var dash_enabled := true
+# Charge lourde (colis geant au quai) : facteur sur la vitesse
+var carry_factor := 1.0
 
 var _dash_time := 0.0
 var _dash_cooldown := 0.0
@@ -99,7 +101,7 @@ func _physics_process(delta: float) -> void:
 	_update_bonuses(delta)
 	set_collision_mask_value(2, _dash_time <= 0.0)
 	var boost := BOOST_FACTOR if boost_time > 0.0 else 1.0
-	var speed := SPEED * boost * (CHARGE_SPEED_FACTOR if _charging else 1.0)
+	var speed := SPEED * boost * carry_factor * (CHARGE_SPEED_FACTOR if _charging else 1.0)
 	_dash_cooldown = max(0.0, _dash_cooldown - delta)
 	if _dash_time > 0.0:
 		_dash_time -= delta
@@ -257,6 +259,8 @@ func _spawn_ghost(tint: Color) -> void:
 	# un pixel plus haut : dessinee derriere Gordon
 	ghost.position = position - Vector2(0, 1)
 	ghost.offset = _sprite.position + Vector2(0, 1)
+	# Gordon est reduit au quai : la silhouette aussi
+	ghost.scale = scale
 	ghost.modulate = tint
 	parent.add_child(ghost)
 	var tween := ghost.create_tween()

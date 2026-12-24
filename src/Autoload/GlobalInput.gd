@@ -244,12 +244,18 @@ func hint_text() -> String:
 	]
 
 
-## Aide du step 2 (quai) : ni dash ni lancer, on pousse le transpalette
-func stage2_hint_text() -> String:
-	return "%s : %s   %s : %s   %s" % [
-		_move_label(), tr("HINT_MOVE"),
+## Aide du step 2 (quai) : a pied on monte dans le chariot, au volant le dash
+## en descend ; « honk » ajoute le klaxon (vehicule charge a portee)
+## a la place des deplacements, faute de largeur
+func stage2_hint_text(driving: bool, honk := false) -> String:
+	var last := "%s : %s" % [action_label("dash", last_device), tr("HINT_GET_OFF")] if driving else tr("HINT_FORKLIFT")
+	if honk:
+		last += "   %s : %s" % [action_label("throw", last_device), tr("HINT_HONK")]
+	var first := "" if honk else "%s : %s   " % [_move_label(), tr("HINT_MOVE")]
+	return "%s%s : %s   %s" % [
+		first,
 		action_label("action", last_device), tr("HINT_ACTION"),
-		tr("HINT_PUSH"),
+		last,
 	]
 
 

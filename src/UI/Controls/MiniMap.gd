@@ -30,6 +30,8 @@ var depot := CityLayout.depot_map_pos()
 # Step 2 : colis a charger
 var boxes: Array[Box] = []
 var carried: Box = null
+# Step 2 : frontieres des quatre quartiers (bonus de tournee groupee)
+var show_quarters := false
 # Step 2 : colis deja charges {address: Vector2, color: couleur du vehicule},
 # gardes apres le depart du vehicule
 var loaded: Array[Dictionary] = []
@@ -106,6 +108,10 @@ func _draw() -> void:
 		var p := (_map_pos(Vector2(line, line)) - Vector2(road, road) / 2.0).round()
 		_box(Rect2(p.x, city_from.y, road, city_to.y - city_from.y), ROAD)
 		_box(Rect2(city_from.x, p.y, city_to.x - city_from.x, road), ROAD)
+	if show_quarters:
+		var middle := _map_pos(Vector2(0.5, 0.5)).round()
+		_box(Rect2(middle.x, city_from.y, 1, city_to.y - city_from.y), Ui.COLOR_DIM)
+		_box(Rect2(city_from.x, middle.y, city_to.x - city_from.x, 1), Ui.COLOR_DIM)
 	# Depot : carre creux, les clients sont pleins
 	var d := _map_pos(depot).round()
 	_box(Rect2(d + Vector2(-3, -3), Vector2(7, 2)), DEPOT_COLOR)

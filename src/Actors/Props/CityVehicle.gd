@@ -62,6 +62,8 @@ static var _regions := {}
 # Capsule de la carrosserie, en px du monde
 var radius := 0.0
 var half_length := 0.0
+# Demi-carrosserie (largeur, longueur), pour les chocs entre vehicules
+var half_size := Vector2.ZERO
 
 
 static func create(vehicle_kind: String) -> CityVehicle:
@@ -109,6 +111,7 @@ func _ready() -> void:
 	shape.radius = body.x / 2.0
 	shape.height = maxf(body.y, body.x)
 	$Collision.shape = shape
+	half_size = body / 2.0
 	radius = shape.radius
 	half_length = shape.height / 2.0 - radius
 	_orient()
@@ -126,11 +129,6 @@ func set_highlight(on: bool) -> void:
 		outline.set_shader_parameter(side + "_strength", 1.0)
 	outline.set_shader_parameter("width", 1.0 / SPRITE_SCALE)
 	$Sprite.material = outline
-
-
-## Portee de livraison propre au vehicule, ajoutee a celle de la ville
-func reach_bonus() -> float:
-	return GlobalGame.VEHICLES[kind].reach_bonus
 
 
 ## Choc contre la circulation : ne garde qu'une partie de la vitesse

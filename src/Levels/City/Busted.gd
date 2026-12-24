@@ -9,24 +9,31 @@ signal finished
 
 const ARRIVAL := 1.8
 const HOLD := 2.2
-# Depart hors ecran et arret pres du vehicule, depuis le centre de celui-ci
+# Depart hors ecran, depuis le centre du vehicule
 const START_DISTANCE := 500.0
-const STOP_DISTANCE := 26.0
+# Pixels pleins d'une image de police.png (16x24)
+const POLICE_BODY := Vector2(14, 24)
 const BLINK := 0.18
 
 # Position du vehicule arrete, en coordonnees d'ecran
 var target := Vector2.ZERO
 var _from := Vector2.DOWN
+# Zoom de la camera au moment de l'arrestation
+var _zoom := City.ZOOM
+# Arret : distance entre les centres, en px du monde
+var _stop := 0.0
 var _time := 0.0
 var _police: Sprite2D
 var _title: Label
 var _done := false
 
 
-func _init(vehicle_at := Vector2.ZERO, came_from := Vector2.DOWN) -> void:
+func _init(vehicle_at := Vector2.ZERO, came_from := Vector2.DOWN, zoom := City.ZOOM, stop := 30.0) -> void:
 	layer = 16
 	target = vehicle_at
 	_from = came_from
+	_zoom = zoom
+	_stop = stop
 
 
 func _ready() -> void:
@@ -39,8 +46,8 @@ func _ready() -> void:
 	_police = Sprite2D.new()
 	_police.texture = load("res://src/Levels/City/police.png")
 	_police.hframes = 2
-	# Meme echelle que le monde vu par la camera
-	_police.scale = Vector2(City.ZOOM, City.ZOOM)
+	# La taille d'une voiture a l'ecran, au zoom de la camera
+	_police.scale = City.body_half("car") * 2.0 / POLICE_BODY * _zoom
 	# Le sprite regarde vers le haut : nez vers le vehicule
 	_police.rotation = (-_from).angle() + PI / 2
 	add_child(_police)
@@ -66,13 +73,18 @@ func advance(delta: float) -> void:
 		if _time < ARRIVAL:
 			GlobalAudio.play_sfx("tick")
 	var t := ease(clampf(_time / ARRIVAL, 0.0, 1.0), 0.4)
-	_police.position = (target + _from * lerpf(START_DISTANCE, STOP_DISTANCE * City.ZOOM, t)).round()
+	_police.position = (target + _from * lerpf(START_DISTANCE, _stop * _zoom, t)).round()
 	if _time >= ARRIVAL and !_title.visible:
 		_title.visible = true
 		GlobalAudio.play_jingle("game_over")
 	if _time >= ARRIVAL + HOLD and !_done:
 		_done = true
 		finished.emit()
+
+
+## Taille de la carrosserie de la police a l'ecran
+func police_size() -> Vector2:
+	return POLICE_BODY * _police.scale
 
 
 func police_position() -> Vector2:

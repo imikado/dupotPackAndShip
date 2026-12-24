@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://dty86513om1cq"]
+
+[ext_resource type="Script" uid="uid://cirfrkx4aawk6" path="res://src/Actors/Players/CityGordon.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://pywwg43kijxh" path="res://src/Actors/Players/Gordon/city-walk.png" id="2"]
+
+[sub_resource type="CircleShape2D" id="Shape_feet"]
+radius = 4.0
+
+[node name="CityGordon" type="CharacterBody2D" unique_id=1035560702]
+collision_layer = 0
+motion_mode = 1
+script = ExtResource("1")
+
+[node name="Sprite" type="Sprite2D" parent="." unique_id=1712822426]
+texture_filter = 1
+scale = Vector2(0.333333, 0.333333)
+texture = ExtResource("2")
+hframes = 4
+vframes = 2
+
+[node name="Collision" type="CollisionShape2D" parent="." unique_id=1794692414]
+shape = SubResource("Shape_feet")
