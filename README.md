@@ -4,11 +4,11 @@
 
 # 📦 Pack & Ship
 
-**A fast arcade warehouse game: grab the products off the shelves and fill every order before its timer runs out.**
+**A fast arcade logistics game in 3 stages: pack the orders, load the vehicles, then drive through the city and deliver.**
 
 <a href="https://dupot-org.itch.io/pack-ship"><img src="export/promo/pack_and_ship.gif" alt="Pack & Ship gameplay: Gordon takes products off the shelves, dashes across the warehouse and throws them into the boxes waiting on the conveyor belt" width="720" /></a>
 
-*Run, dash and throw: the orders keep rolling in on the conveyor belt and the clock is ticking.*
+*Pack, load, deliver: every parcel you save along the way is money in the till.*
 
 Free · 1 player · Linux · Web · Made with Godot 4.7
 
@@ -24,17 +24,42 @@ Free · 1 player · Linux · Web · Made with Godot 4.7
 
 ## 📖 About
 
-Gordon the wolf works the night shift at the warehouse. Each box on the conveyor belt asks for its products: take them off the shelves and fill the box before its timer runs out. Miss one and you lose a heart. Lose three and the shift is over!
+Gordon the wolf works the night shift. A shift is made of **3 stages**; finish them and the next, faster level begins. Your score is the revenue of the parcels that actually reach their customers.
+
+### 📦 Stage 1: the warehouse
+
+Each box on the conveyor belt asks for its products: take them off the shelves and fill the box before its timer runs out. Miss one and you lose a heart. Lose all three and the game is over!
 
 - 🏃 **Run, dash and throw**: carry one product at a time, dash across the floor, or hold the button to throw it straight into a box
-- 🗄️ **Few products per cabinet**: 2 at the bottom, 1 at the top, run from row to row; when a product runs out, the T-Rex brings new crates and tosses them onto the shelves
-- 🦖 **Canon Rex** fires every new order box onto the roller conveyor
-- 📈 **6 levels** that speed up as you ship: more products per order, less time, a 4th product (headphones) with its own cabinet
+- 🗄️ **Few products per cabinet**: run from row to row; when a product runs out, the T-Rex brings new crates and tosses them onto the shelves
 - 🔥 **Combos and express**: ship in a row for x2, x3, x4 points, finish a box in half the time for an **EXPRESS** bonus
 - 🎁 **Special boxes**: gold (fast, x3 points), fragile (don't throw in it!), giant (all 4 products)
-- ☕ **Power-ups**: the T-Rex pushes his cart through the aisles and drops coffee (speed) or a clock (frozen timers), plus a rare extra heart
-- 💧 **Warehouse trouble**: a sleepy sheep that naps in the aisles (go around it!) and pees on the floor (slippery!), broken shelves, rush hour and surprise double deliveries
-- ⌨️ **Your keys, your way**: keyboard (AZERTY / QWERTY) or gamepad, every key can be changed and tested before playing
+- ☕ **Power-ups**: coffee (speed), clock (frozen timers), backpack (carry 2) and extra hearts
+- 💧 **Warehouse trouble**: a sleepy sheep that naps in the aisles and pees on the floor, broken shelves, rush hour and surprise double deliveries
+
+### 🚚 Stage 2: the loading dock
+
+Choose your fleet (big truck, small truck, car, scooter), then load the parcels before the time is up.
+
+- 🏗️ **Drive the forklift** (3 parcels at once) or carry them by hand
+- 🏘️ **Group by district**: a full vehicle heading mostly to one part of town earns a bonus
+- ⏱️ **Vehicles in a hurry**, gold express parcels, fragile and giant ones
+- 📯 **Honk** to send a vehicle away before it is full
+- 🗺️ **Remember what you loaded where**: the minimap shows the addresses, not what is left in the queue
+
+### 🏙️ Stage 3: the city
+
+Pick your driving order, then drive each vehicle through the streets and deliver **90% of the parcels** before the timer runs out. No GPS!
+
+- 🚶 **Park, get out and deliver on foot**, one parcel at a time
+- 🚦 **Traffic and lights**: run 3 red lights with the same vehicle and the police ends your game
+- 🚗 **4 ways to drive**: the truck is heavy, the scooter is nimble
+- 🌆 **3D city seen from above**, with a time of day that changes with the level
+
+### ✨ And also
+
+- 📈 **Levels** that speed up: more products per order, less time, a 4th product (headphones) with its own cabinet
+- ⌨️ **Your keys, your way**: keyboard (AZERTY / QWERTY), gamepad or touch screen
 - 🏆 **High scores**, 3 difficulty levels, English and French
 
 A remake of *Logistique en Folie*, an old Android game, starring Gordon from [Save the Sheep](https://github.com/imikado/dupotSaveTheSheep).
@@ -51,9 +76,9 @@ A remake of *Logistique en Folie*, an old Android game, starring Gordon from [Sa
 |:---:|:---:|:---:|
 | ![The sheep from Save the Sheep sleeps in an aisle](export/screenshots/sheep.png) | ![Main menu](export/screenshots/menu.png) | ![Controls screen with its test area](export/screenshots/controls.png) |
 
-| Stage 2: push the pallet jack | Full trucks leave | Your fleet is ready |
+| Stage 2: drive the forklift | Full trucks leave | Your fleet is ready |
 |:---:|:---:|:---:|
-| ![Gordon pushes a loaded pallet jack at the loading dock](export/screenshots/push.png) | ![A full vehicle drives away from the loading dock](export/screenshots/depart.png) | ![Picking the fleet before loading](export/screenshots/fleet.png) |
+| ![Gordon drives a loaded forklift at the loading dock](export/screenshots/push.png) | ![A full vehicle drives away from the loading dock](export/screenshots/depart.png) | ![Picking the fleet before loading](export/screenshots/fleet.png) |
 
 | Stage 3: choose your driving order | Drive through the city | Deliver to the customers |
 |:---:|:---:|:---:|
@@ -63,16 +88,17 @@ A remake of *Logistique en Folie*, an old Android game, starring Gordon from [Sa
 
 ## 🎮 Controls
 
-| Action | Keyboard | Gamepad |
-|---|---|---|
-| Move | arrow keys or `W` `A` `S` `D` (`Z` `Q` `S` `D` on AZERTY) | d-pad / left stick |
-| Take / put | `Space` or `E` | `A` |
-| Dash | `Shift` or `C` | `B` / `RB` |
-| Throw (hold to throw further) | `X` or `F` | `Y` / `LB` |
-| Pause | `Esc` or `P` | `Start` |
-| Sound on/off | `M` | |
+| Keyboard | Gamepad | Warehouse | Loading dock | City |
+|---|---|---|---|---|
+| arrows or `W` `A` `S` `D` (`Z` `Q` `S` `D` on AZERTY) | d-pad / left stick | move | move / drive the forklift | drive / walk |
+| `Space`, `E` or `Enter` | `A` / `X` | take / put | take / put / load / get on the forklift | get out / take / deliver / get back in |
+| `Shift` or `C` | `B` / `RB` | dash | get off the forklift | handbrake |
+| `X` or `F` | `Y` / `LB` | throw (hold to throw further) | honk: send the vehicle away | |
+| `Esc` or `P` | `Start` | pause | pause | pause |
 
-After **PLAY**, the controls screen lets you change every key and button (saved for the next time) and try them with Gordon in the test area (**TEST**). The **AZERTY / QWERTY** button only renames the keys: they stay at the same place.
+`M` turns the sound on or off. On a touch screen, a joystick and on-screen buttons take over.
+
+After **PLAY**, the controls screen lets you change the action, dash and throw keys and buttons (saved for the next time) and try them with Gordon in the test area (**TEST**). The **AZERTY / QWERTY** button only renames the keys: they stay at the same place.
 
 ## 🚀 Play
 
@@ -89,19 +115,21 @@ Play it in your browser, no install needed: **[dupot-org.itch.io/pack-ship](http
    ```
 3. Open `project.godot` in Godot and press **F5** to play.
 
-The **HTML5** export preset is included in `export_presets.cfg`.
+The **Web** and **Linux** export presets are included in `export_presets.cfg`. Run the tests with `./run_tests.sh`.
 
 Helper scripts (set `GODOT` if Godot isn't in your `PATH`):
 
 | Script | What it does |
 |---|---|
 | `./export_html5.sh` | Exports the web build to `export/html5` and zips it for itch.io |
+| `./export_snap.sh` | Exports the Linux build and packs it as a snap |
 | `./generate_itchio.sh` | Builds the itch.io cover, banner, embed background and `export/itchio/ITCHIO.md` from the screenshots (needs `python3-pil`) |
 | `./generate_screenshots.sh` | Plays an automated run and regenerates the screenshots (`export/screenshots`) |
 | `./generate_gif.sh` | Plays an automated run and regenerates the demo GIF (`export/promo`) (needs `ffmpeg`) |
 | `tools/capture/capture.sh` | Does both from a single run |
 | `python3 tools/icons/generate_icons.py` | Regenerates `icon.png` and `export/icons/*.png` |
 | `python3 tools/warehouseSprites.py` | Regenerates the warehouse sprites |
+| `python3 tools/citySprites.py` | Regenerates the city scenery and `CityDecor.tscn` (overwrites editor changes) |
 
 ## 🕹️ More from dupot.org
 
