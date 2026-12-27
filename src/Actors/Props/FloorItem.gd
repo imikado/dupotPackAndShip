@@ -11,6 +11,9 @@ const BLINK_TIME := 5.0
 
 var product := ""
 var lifetime := 0.0
+# Journee d'inspection : temps passe au sol, et amende deja comptee
+var age := 0.0
+var fined := false
 
 @onready var icon: Sprite2D = $Icon
 

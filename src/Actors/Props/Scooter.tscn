@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://b6mldgxr18dhg" path="res://src/Actors/Props/Vehicle.gd" id="1"]
 [ext_resource type="Texture2D" uid="uid://pokyeg4l3c6b" path="res://src/Actors/Props/Vehicle/scooter/scooter_idle_right.png" id="3"]
+[ext_resource type="Script" uid="uid://24r1f0pk5p4q" path="res://src/Actors/Shared/PixelEllipse.gd" id="2"]
 
 [sub_resource type="AtlasTexture" id="Frame0"]
 atlas = ExtResource("3")
@@ -38,6 +39,11 @@ size = Vector2(61, 14)
 [node name="Scooter" type="StaticBody2D" unique_id=180631488]
 script = ExtResource("1")
 body_size = Vector2(59, 35)
+
+[node name="Shadow" type="Node2D" parent="."]
+script = ExtResource("2")
+center = Vector2(4, 1)
+radius = Vector2(24, 3)
 
 [node name="Sprite" type="AnimatedSprite2D" parent="." unique_id=944910118]
 position = Vector2(-24, -33)

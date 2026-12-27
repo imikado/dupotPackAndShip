@@ -33,12 +33,14 @@ const DEBRIS_FLOOR := 0.4
 
 const BRAKE_SIZE := 3.0
 const BRAKE_COLOR := Color(1.0, 0.12, 0.1)
-# Faisceau d'un phare, en px du monde : longueur, largeur au nez et au bout
-const BEAM_LENGTH := 36
-const BEAM_NEAR := 4
-const BEAM_FAR := 16
+# Lumiere des deux phares, d'un seul tenant : longueur, largeur au nez et au
+# bout en pixels de texture, puis paliers de fondu
+const BEAM_LENGTH := 32
+const BEAM_NEAR := 16
+const BEAM_FAR := 28
+const BEAM_STEPS := 8
 const BEAM_HEIGHT := 0.25
-const BEAM_COLOR := Color(1.0, 0.95, 0.7, 0.45)
+const BEAM_COLOR := Color(1.0, 0.95, 0.7, 0.3)
 
 var _city: City
 var _skids: MultiMesh
@@ -95,7 +97,7 @@ func _ready() -> void:
 	_beam_material.albedo_texture = _beam_texture()
 	for side in 2:
 		_brakes.append(_add_quad(square, red))
-		_beams.append(_add_quad(beam, _beam_material))
+	_beams.append(_add_quad(beam, _beam_material))
 	clear()
 
 
@@ -248,6 +250,11 @@ func _smoke(vehicle: CityVehicle, delta: float, throttle: float, locked: bool) -
 		_puff_next = (_puff_next + 1) % PUFF_MAX
 
 
+## Eclats d'un objet percute, projetes vers l'avant
+func burst(at: Vector2, direction: Vector2) -> void:
+	_throw_debris(at, direction, Color(0.78, 0.6, 0.38))
+
+
 ## Debris au point de contact : l'elan du rebond pointe de l'obstacle vers nous
 func _on_crash() -> void:
 	var vehicle := _driven()
@@ -260,7 +267,10 @@ func _on_crash() -> void:
 	var local := (-normal).rotated(-(vehicle.heading + PI / 2)).abs()
 	var reach := minf(vehicle.half_size.x / maxf(local.x, 0.001), vehicle.half_size.y / maxf(local.y, 0.001))
 	var contact := vehicle.position - normal * reach
-	var color := body_color(vehicle.kind)
+	_throw_debris(contact, normal, body_color(vehicle.kind))
+
+
+func _throw_debris(contact: Vector2, normal: Vector2, color: Color) -> void:
 	for i in DEBRIS_PER_CRASH:
 		var throw := normal.rotated(_random.randf_range(-1.5, 1.5)) * _random.randf_range(40.0, 100.0)
 		_debris_slots[_debris_next] = {"pos": Vector3(contact.x, 4.0, contact.y),
@@ -306,10 +316,14 @@ func _follow(vehicle: CityVehicle, braking: bool) -> void:
 	var half := vehicle.half_size
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
-		_brakes[i].visible = braking
+		# Couche : plus de feux
+		_brakes[i].visible = braking and !vehicle.fallen
 		# Juste au-dessus du sprite ; le nez est vers -Z
 		_brakes[i].position = Vector3(side * (half.x - 2.5), ActorSprite3D.HEIGHT + 0.3, half.y - 1.5)
-		_beams[i].position = Vector3(side * (half.x - 2.5), BEAM_HEIGHT, -half.y - BEAM_LENGTH / 2.0)
+	# Le faisceau s'elargit avec le vehicule
+	_beams[0].visible = _night > 0.0 and !vehicle.fallen
+	_beams[0].position = Vector3(0.0, BEAM_HEIGHT, -half.y - BEAM_LENGTH / 2.0)
+	_beams[0].scale.x = (2.0 * half.x - 1.0) / BEAM_NEAR
 	if jumped:
 		_rig.reset_physics_interpolation()
 
@@ -354,7 +368,7 @@ static func _flat_material() -> StandardMaterial3D:
 	return material
 
 
-## Trapeze en pixels du monde, plus pale en s'eloignant (trois paliers)
+## Trapeze pixelise, plus pale en s'eloignant (BEAM_STEPS paliers)
 static func _beam_texture() -> ImageTexture:
 	var image := Image.create_empty(BEAM_FAR, BEAM_LENGTH, false, Image.FORMAT_RGBA8)
 	for y in BEAM_LENGTH:
@@ -362,6 +376,6 @@ static func _beam_texture() -> ImageTexture:
 		var far := 1.0 - float(y) / (BEAM_LENGTH - 1)
 		var half := roundi(lerpf(BEAM_NEAR, BEAM_FAR, far) / 2.0)
 		var color := BEAM_COLOR
-		color.a *= 1.0 - floorf(far * 3.0) * 0.28 if far < 1.0 else 0.44
+		color.a *= 1.0 - float(mini(int(far * BEAM_STEPS), BEAM_STEPS - 1)) / BEAM_STEPS
 		image.fill_rect(Rect2i(BEAM_FAR / 2 - half, y, half * 2, 1), color)
 	return ImageTexture.create_from_image(image)

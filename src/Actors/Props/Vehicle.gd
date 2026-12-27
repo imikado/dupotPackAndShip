@@ -9,11 +9,15 @@ extends StaticBody2D
 # Une scene par type de vehicule (sprites de profil animes)
 const SCENES := {
 	"car": "res://src/Actors/Props/Car.tscn",
+	"ecar": "res://src/Actors/Props/ECar.tscn",
 	"truck_big": "res://src/Actors/Props/BigTruck.tscn",
 	"truck_med": "res://src/Actors/Props/Truck.tscn",
 	"scooter": "res://src/Actors/Props/Scooter.tscn",
 }
 static var _sizes := {}
+# Jour entre le bas des chiffres du compteur et le haut de la caisse (le
+# dessin depasse body_size de 2 px au plus)
+const LABEL_GAP := 3.0
 # Porte la regle de la tournee groupee (route_bonus)
 const DOCK_SCRIPT := "res://src/Levels/LoadingDock.gd"
 
@@ -56,7 +60,8 @@ func setup(vehicle_kind: String) -> void:
 
 
 func _ready() -> void:
-	_label.position = Vector2(-24, -body_size.y - 12)
+	Cosmetics.paint_sprite(_sprite)
+	_place_label(1.0)
 	# Repere de couleur : fait le lien avec les points de la mini-carte
 	# (enfant de l'etiquette, masque avec elle au depart)
 	var swatch := ColorRect.new()
@@ -79,8 +84,13 @@ func _ready() -> void:
 ## Au quai dezoome : agrandit l'etiquette pour qu'elle reste lisible
 ## (a appeler apres add_child)
 func set_text_scale(value: float) -> void:
+	_place_label(value)
+
+
+# Les chiffres de la police vont de 2 a 12 px sous le point de pose
+func _place_label(value: float) -> void:
 	_label.scale = Vector2.ONE * value
-	_label.position = Vector2(-24 * value, -body_size.y - 12 * value)
+	_label.position = Vector2(-24 * value, -body_size.y - LABEL_GAP - 12 * value)
 
 
 func get_width() -> float:
@@ -119,7 +129,8 @@ func start_hurry(seconds: float) -> void:
 		_hurry_bar.show_numbers = false
 		_hurry_bar.segment_size = 0.0
 		_hurry_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hurry_bar.position = Vector2(-12, -body_size.y - 12 * _label.scale.y - 5)
+		# 1 px au-dessus des chiffres du compteur
+		_hurry_bar.position = Vector2(-12, _label.position.y + 2 * _label.scale.y - 5)
 		_hurry_bar.size = Vector2(24, 4)
 		add_child(_hurry_bar)
 	_hurry_bar.max_value = seconds

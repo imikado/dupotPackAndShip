@@ -42,7 +42,8 @@ body_size = Vector2(79, 42)
 
 [node name="Shadow" type="Node2D" parent="."]
 script = ExtResource("2")
-radius = Vector2(37, 3)
+center = Vector2(4, 1)
+radius = Vector2(37, 4)
 
 [node name="Sprite" type="AnimatedSprite2D" parent="."]
 position = Vector2(-14, -28)

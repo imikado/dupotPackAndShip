@@ -40,6 +40,7 @@ var broken := false
 var incoming := ""
 var _open := true
 var _hint := false
+var _flash_tween: Tween
 const HINT_TINT := Color(1.25, 1.15, 0.75)
 
 @onready var _sprite: Sprite2D = $Sprite
@@ -203,14 +204,28 @@ func get_marker_position() -> Vector2:
 
 
 func flash() -> void:
-	var tween := create_tween()
+	_stop_flash()
 	_sprite.modulate = Color(1.5, 1.5, 1.5)
-	tween.tween_property(_sprite, "modulate", Color.WHITE, 0.2)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(_sprite, "modulate", _rest_tint(), 0.2)
+
+
+func _stop_flash() -> void:
+	if _flash_tween:
+		_flash_tween.kill()
+
+
+# Teinte au repos : celle de l'aide tant que l'armoire n'est pas en panne
+func _rest_tint() -> Color:
+	return HINT_TINT if _hint and !broken else Color.WHITE
 
 
 ## Panne : etagere grisee barree de ruban de chantier
 func set_broken(value: bool) -> void:
 	broken = value
+	# Un flash en cours finirait sur l'ancienne teinte
+	_stop_flash()
+	_sprite.modulate = _rest_tint()
 	var tint := Color(0.55, 0.55, 0.65) if value else Color.WHITE
 	_sprite.self_modulate = tint
 	for crate in _crates:
@@ -228,7 +243,8 @@ func set_hint(value: bool) -> void:
 	if value == _hint:
 		return
 	_hint = value
-	_sprite.modulate = HINT_TINT if value and !broken else Color.WHITE
+	_stop_flash()
+	_sprite.modulate = _rest_tint()
 
 
 func shake() -> void:

@@ -17,6 +17,7 @@ const ICON_STEP := 15
 const TEX_GOLD := "res://src/Actors/Props/Box/box-gold.png"
 const COLOR_FROZEN := Color(0.6, 0.85, 1.4)
 const GIANT_SCALE := 1.2
+const PAWS := preload("res://src/Actors/Players/Gordon/Paws.gd")
 
 var items: Array = []
 var inserted: Array = []
@@ -43,6 +44,8 @@ var _icons: Array[Sprite2D] = []
 var _last_tick := -1
 var _rest_border := Ui.COLOR_OUTLINE
 var _frozen := false
+# Pattes du porteur, creees a la premiere prise en main (quai)
+var _paws: Node2D = null
 
 # Noeuds de Box.tscn ; le corps tremble sans gener l'avancee sur le tapis
 @onready var _body: Node2D = $Body
@@ -206,8 +209,15 @@ func add(product: String) -> bool:
 			Ui.pop(_icons[i], 1.6)
 			break
 	_sprite.frame = FRAME_FULL
-	Ui.pop(_body, 1.2, 0.2)
+	_squash()
 	return inserted.size() == items.size()
+
+
+## Le carton s'ecrase sous le produit puis rebondit
+func _squash() -> void:
+	_body.scale = Vector2(1.25, 0.75)
+	var tween := _body.create_tween()
+	tween.tween_property(_body, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func ship() -> void:
@@ -242,6 +252,27 @@ func leave() -> void:
 	tween.tween_property(self, "position:y", position.y + dy, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
 	tween.tween_property(self, "modulate:a", 0.0, 0.45)
 	tween.chain().tween_callback(queue_free)
+
+
+## Tenu en main : le dessin est decale de `lift` px (la position reste au sol
+## pour le tri en Y), sans ombre, avec les pattes a l'echelle du porteur
+func hold(lift: float, paws: Array[Vector2], paws_scale: float) -> void:
+	_body.position.y = lift / scale.y
+	_shadow.visible = false
+	if _paws == null:
+		_paws = PAWS.new()
+		_body.add_child(_paws)
+	_paws.visible = true
+	_paws.scale = Vector2.ONE * paws_scale / scale.x
+	_paws.points = paws
+
+
+## Pose : ombre retrouvee, plus de pattes
+func put_down() -> void:
+	_body.position.y = 0.0
+	_shadow.visible = true
+	if _paws != null:
+		_paws.visible = false
 
 
 ## Affiche ou masque le numero de commande sous le carton (inutile au step 2)

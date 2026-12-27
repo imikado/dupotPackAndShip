@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Génère les assets de la page itch.io dans export/itchio à partir des captures
-# (tools/capture/capture.sh) et de l'icône (tools/icons/generate_icons.py) :
+# (generate_media.sh) et de l'icône (tools/icons/generate_icons.py) :
 #   cover.png (vignette 630x500), banner.png (bannière 960x300),
 #   embed_bg.png (fond du cadre HTML5, « Embed BG » de l'éditeur de thème),
 #   ITCHIO.md (couleurs du thème et textes à recopier).
@@ -44,7 +44,7 @@ if ! python3 -c "import PIL" 2>/dev/null; then
 	exit 1
 fi
 if ! ls "$SHOTS_DIR"/*.png >/dev/null 2>&1; then
-	echo "Aucune capture dans $SHOTS_DIR : lancer tools/capture/capture.sh d'abord" >&2
+	echo "Aucune capture dans $SHOTS_DIR : lancer ./generate_media.sh d'abord" >&2
 	exit 1
 fi
 if [ ! -f "$ICON" ]; then

@@ -3,19 +3,13 @@ extends Control
 
 ## Mini-carte de la ville, carree comme elle : grille de rues et depot (carre
 ## creux bleu). Step 2 : le colis porte clignote en or. Step 3 : un repere
-## par client (clignotant si `blink`, eteint une fois livre), la position du
-## joueur en blanc avec son cap, et un zoom continu qui se resserre a
-## l'approche du client le plus proche. Aucun itineraire : au joueur de
-## choisir son chemin.
+## par client (clignotant si `blink`, eteint une fois livre) et la position du
+## joueur en blanc avec son cap. Aucun itineraire : au joueur de choisir son
+## chemin.
 
 const SIZE := Vector2(64, 64)
 # Marge interieure du cadre : la ville entiere tient dans le carre restant
 const INSET := 4.0
-# Zoom : plus petite portion de ville montree (x3), part de la vue gardee
-# entre vehicule et client de chaque bord, vitesse de lissage
-const MIN_SPAN := 1.0 / 3.0
-const ZOOM_MARGIN := 0.15
-const ZOOM_SMOOTH := 4.0
 const FULL_VIEW := Rect2(0, 0, 1, 1)
 const DEPOT_COLOR := Color(0.35, 0.85, 1.0)
 const ROAD := Color(0.16, 0.2, 0.34)
@@ -35,7 +29,8 @@ var show_quarters := false
 # Step 2 : colis deja charges {address: Vector2, color: couleur du vehicule},
 # gardes apres le depart du vehicule
 var loaded: Array[Dictionary] = []
-# Step 3 : clients {pos: Vector2 normalise, color: Color, done: bool, blink: bool}
+# Step 3 : clients {pos: Vector2 normalise, color: Color, done: bool, blink: bool},
+# et `big` (facultatif) : repere plus gros, dessine par-dessus les autres
 var marks: Array[Dictionary] = []
 # Step 3 : position du joueur et cap (radians)
 var player := Vector2(-1, -1)
@@ -60,41 +55,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_blink += delta
-	update_view(delta)
 	if carried != null or player.x >= 0.0 or marks.any(func(m): return m.get("blink", false)):
-		queue_redraw()
-
-
-## Portion a montrer : toute la ville sans joueur ni client a livrer, sinon
-## un carre autour du joueur et du client le plus proche, d'autant plus serre
-## qu'ils sont proches, sans deborder de la ville
-static func target_view(from: Vector2, clients: Array[Dictionary]) -> Rect2:
-	if from.x < 0.0:
-		return FULL_VIEW
-	var nearest := Vector2.INF
-	for client in clients:
-		if !client.done and from.distance_squared_to(client.pos) < from.distance_squared_to(nearest):
-			nearest = client.pos
-	if nearest == Vector2.INF:
-		return FULL_VIEW
-	var gap := (nearest - from).abs()
-	var span := clampf(maxf(gap.x, gap.y) / (1.0 - 2.0 * ZOOM_MARGIN), MIN_SPAN, 1.0)
-	var half := Vector2(span, span) / 2.0
-	var center := ((from + nearest) / 2.0).clamp(half, Vector2.ONE - half)
-	return Rect2(center - half, half * 2.0)
-
-
-## Rapproche la vue de sa cible ; le joueur n'en sort jamais (changement de
-## vehicule)
-func update_view(delta: float) -> void:
-	var target := target_view(player, marks)
-	var weight := 1.0 - exp(-ZOOM_SMOOTH * delta)
-	var next := Rect2(view.position.lerp(target.position, weight), view.size.lerp(target.size, weight))
-	if player.x >= 0.0:
-		var pad := next.size * 0.05
-		next.position = next.position.clamp(player - next.size + pad, player - pad)
-	if !next.is_equal_approx(view):
-		view = next
 		queue_redraw()
 
 
@@ -119,11 +80,14 @@ func _draw() -> void:
 	_box(Rect2(d + Vector2(-3, -1), Vector2(2, 3)), DEPOT_COLOR)
 	_box(Rect2(d + Vector2(2, -1), Vector2(2, 3)), DEPOT_COLOR)
 	var on := fmod(_blink, 0.6) < 0.4
-	for mark in marks:
-		var color: Color = DONE if mark.done else mark.color
-		if !mark.done and mark.get("blink", false) and !on:
-			color = color.darkened(0.55)
-		_dot(mark.pos, color)
+	for big in [false, true]:
+		for mark in marks:
+			if mark.get("big", false) != big:
+				continue
+			var color: Color = DONE if mark.done else mark.color
+			if !mark.done and mark.get("blink", false) and !on:
+				color = color.darkened(0.55)
+			_dot(mark.pos, color, 2 if big else 1)
 	for box in boxes:
 		if !is_instance_valid(box) or box == carried:
 			continue
@@ -144,8 +108,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, map_size), Ui.COLOR_OUTLINE, false, 1.0)
 
 
-func _dot(address: Vector2, color: Color) -> void:
-	_box(Rect2(_map_pos(address).round() - Vector2(1, 1), Vector2(3, 3)), color)
+func _dot(address: Vector2, color: Color, radius := 1) -> void:
+	_box(Rect2(_map_pos(address).round() - Vector2.ONE * radius, Vector2.ONE * (radius * 2 + 1)), color)
 
 
 ## Rectangle rogne a l'interieur du cadre

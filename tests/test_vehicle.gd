@@ -106,3 +106,81 @@ func test_quarter_icon_stays_dim_when_boxes_are_scattered() -> void:
 	_load_in(truck, Vector2i(1, 0))
 	assert_eq(truck._quarters.dominant, Vector2i(1, 1), "egalite : le premier charge")
 	assert_false(truck._quarters.grouped)
+
+
+# Le modele peint ne doit pas changer les collisions
+func test_shading_keeps_the_collision_size() -> void:
+	var sizes := {
+		"truck_big": Vector2i(60, 145), "truck_med": Vector2i(60, 114),
+		"car": Vector2i(54, 80), "ecar": Vector2i(54, 80), "scooter": Vector2i(22, 61),
+	}
+	for kind in GlobalGame.VEHICLES:
+		assert_eq(CityVehicle.body_of(kind).size, sizes[kind], kind)
+
+
+func test_paint_has_volume() -> void:
+	var image := CityVehicle.texture_of("car").get_image()
+	var paint := CityEffects.body_color("car")
+	var values := {}
+	for y in image.get_height():
+		for x in image.get_width():
+			var pixel := image.get_pixel(x, y)
+			if pixel.a > 0.5 and pixel.s > 0.3 and pixel.v >= 0.15 and absf(pixel.h - paint.h) < 0.03:
+				values[roundi(pixel.v * 255.0)] = true
+	assert_true(values.size() >= 3, str(values.keys()))
+
+
+# De profil : des pixels pleins ou une ombre legere, rien entre les deux
+func test_profile_shadow_stays_light() -> void:
+	for kind in GlobalGame.VEHICLES:
+		var dir: String = GlobalGame.VEHICLES[kind].sprite_dir
+		var texture: Texture2D = load("res://src/Actors/Props/Vehicle/%s/%s_idle_right.png" % [dir, dir])
+		var image := texture.get_image()
+		var wrong := 0
+		for y in image.get_height():
+			for x in image.get_width():
+				var alpha := image.get_pixel(x, y).a8
+				if alpha >= 120 and alpha <= 254:
+					wrong += 1
+		assert_eq(wrong, 0, kind)
+
+
+# Ombre au sol du quai : sous le vehicule, donc avant le sprite
+func test_every_scene_has_a_shadow_under_the_sprite() -> void:
+	for kind in Vehicle.SCENES:
+		var vehicle := _make(kind)
+		var shadow := vehicle.get_node_or_null("Shadow")
+		assert_true(shadow is PixelEllipse, kind)
+		if shadow:
+			assert_true(shadow.get_index() < vehicle.get_node("Sprite").get_index(), kind)
+
+
+# Zone des chiffres du compteur, dans le repere du vehicule
+func _counter_rect(vehicle: Vehicle) -> Rect2:
+	var label: Label = vehicle._label
+	return Rect2(label.position + Vector2(0, 2) * label.scale, Vector2(label.size.x, 10) * label.scale)
+
+
+# Zone dessinee du vehicule (toutes les images)
+func _body_drawn(vehicle: Vehicle) -> Rect2:
+	var sprite: AnimatedSprite2D = vehicle.get_node("Sprite")
+	var drawn := Rect2()
+	for i in sprite.sprite_frames.get_frame_count("idle"):
+		var frame: AtlasTexture = sprite.sprite_frames.get_frame_texture("idle", i)
+		var used := frame.atlas.get_image().get_region(Rect2i(frame.region)).get_used_rect()
+		var rect := Rect2(Vector2(used.position) + sprite.position - frame.region.size / 2, used.size)
+		drawn = rect if i == 0 else drawn.merge(rect)
+	return drawn
+
+
+# A l'echelle de la scene comme a celle du quai dezoome
+func test_the_counter_stays_clear_of_the_body_and_the_gauge() -> void:
+	for kind in GlobalGame.VEHICLES:
+		for value: float in [1.0, 1.5]:
+			var vehicle := _make(kind)
+			vehicle.set_text_scale(value)
+			vehicle.start_hurry(10.0)
+			var counter := _counter_rect(vehicle)
+			var gauge := Rect2(vehicle._hurry_bar.position, vehicle._hurry_bar.size)
+			assert_false(counter.intersects(_body_drawn(vehicle)), "%s x%s caisse" % [kind, value])
+			assert_false(counter.intersects(gauge), "%s x%s jauge" % [kind, value])

@@ -1,8 +1,32 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://pkol11s34koe"]
 
-[ext_resource type="Script" path="res://src/UI/Screens/Menu.gd" id="1"]
+[ext_resource type="Script" uid="uid://b6wwpdrv445ip" path="res://src/UI/Screens/Menu.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/UI/Screens/MenuDecor.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://src/UI/Screens/MenuTitle.tscn" id="title"]
+[ext_resource type="Texture2D" uid="uid://cn7o8ox1bn2l5" path="res://src/Actors/Props/Box/box.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://biiio3vq6hqob" path="res://src/Actors/Props/Products/product-usbkey.png" id="5"]
+[ext_resource type="Texture2D" path="res://src/UI/Hud/heart-full.png" id="8"]
+[ext_resource type="Texture2D" uid="uid://bu6tsir487mn" path="res://src/Actors/Props/Products/product-camera.png" id="9"]
+[ext_resource type="Texture2D" uid="uid://dy10km21isa3l" path="res://src/Levels/Warehouse/arrow.png" id="10"]
+[ext_resource type="Texture2D" uid="uid://n34svonliqbm" path="res://src/Actors/Props/Box/box-gold.png" id="11"]
+[ext_resource type="Texture2D" uid="uid://caba5nghmvbyq" path="res://src/Actors/Props/Products/product-tablet.png" id="12"]
+[ext_resource type="Texture2D" uid="uid://u1ifi6s653rt" path="res://src/Actors/Props/Box/fragile.png" id="13"]
+[ext_resource type="Texture2D" uid="uid://conkww37vcvq2" path="res://src/Actors/Props/PowerUp/powerup-coffee.png" id="15"]
+[ext_resource type="Texture2D" uid="uid://b41jdbg451o0q" path="res://src/Actors/Props/Sheep/sheep.png" id="16"]
 
-[node name="Menu" type="Control"]
+[sub_resource type="AtlasTexture" id="Atlas_box"]
+atlas = ExtResource("4")
+region = Rect2(0, 2, 24, 22)
+
+[sub_resource type="AtlasTexture" id="Atlas_gold"]
+atlas = ExtResource("11")
+region = Rect2(0, 2, 24, 22)
+
+[sub_resource type="AtlasTexture" id="Atlas_sheep"]
+atlas = ExtResource("16")
+region = Rect2(162, 8, 28, 16)
+
+[node name="Menu" type="Control" unique_id=1698401513]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -10,3 +34,654 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1")
+
+[node name="Decor" parent="." unique_id=653106675 instance=ExtResource("2")]
+unique_name_in_owner = true
+
+[node name="Title" parent="." instance=ExtResource("title")]
+unique_name_in_owner = true
+
+[node name="Buttons" type="VBoxContainer" parent="." unique_id=951785296]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(154, 0)
+layout_mode = 0
+offset_left = 318.0
+offset_top = 40.0
+offset_right = 472.0
+offset_bottom = 230.0
+theme_override_constants/separation = 6
+
+[node name="PlayButton" type="Button" parent="Buttons" unique_id=1026076287]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "MENU_PLAY"
+
+[node name="OptionsButton" type="Button" parent="Buttons" unique_id=1680817230]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "MENU_OPTIONS"
+
+[node name="ShopButton" type="Button" parent="Buttons" unique_id=177952491]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "MENU_SHOP"
+
+[node name="ScoresButton" type="Button" parent="Buttons" unique_id=385511938]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "MENU_SCORES"
+
+[node name="HelpButton" type="Button" parent="Buttons" unique_id=622807433]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "MENU_HELP"
+
+[node name="QuitButton" type="Button" parent="Buttons" unique_id=104315586]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "MENU_QUIT"
+
+[node name="DebugRow" type="HBoxContainer" parent="." unique_id=1565380301]
+unique_name_in_owner = true
+visible = false
+layout_mode = 0
+offset_left = 92.0
+offset_top = 242.0
+offset_right = 260.0
+offset_bottom = 266.0
+theme_override_constants/separation = 6
+
+[node name="Stage2Button" type="Button" parent="DebugRow" unique_id=1326880356]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "STAGE 2"
+
+[node name="Stage3Button" type="Button" parent="DebugRow" unique_id=45160319]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "STAGE 3"
+
+[node name="VersionLabel" type="Label" parent="." unique_id=794318933]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 0
+offset_left = 6.0
+offset_top = 256.0
+offset_right = 66.0
+offset_bottom = 268.0
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+
+[node name="OptionsOverlay" type="Control" parent="." unique_id=1843175282]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="OptionsOverlay" unique_id=1025851499]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.1, 0.75)
+
+[node name="Center" type="CenterContainer" parent="OptionsOverlay" unique_id=253606546]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="OptionsOverlay/Center" unique_id=990615043]
+custom_minimum_size = Vector2(240, 0)
+layout_mode = 2
+
+[node name="OptionsColumn" type="VBoxContainer" parent="OptionsOverlay/Center/Panel" unique_id=188100618]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=2077615932]
+layout_mode = 2
+theme_type_variation = &"Title16"
+text = "MENU_OPTIONS"
+horizontal_alignment = 1
+
+[node name="DifficultyRow" type="HBoxContainer" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=596999858]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="OptionsOverlay/Center/Panel/OptionsColumn/DifficultyRow" unique_id=336101114]
+custom_minimum_size = Vector2(108, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "OPTIONS_DIFFICULTY"
+vertical_alignment = 1
+
+[node name="DifficultyButton" type="Button" parent="OptionsOverlay/Center/Panel/OptionsColumn/DifficultyRow" unique_id=1383930044]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "DIFFICULTY_NORMAL"
+
+[node name="StepRow" type="HBoxContainer" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=1022596969]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="OptionsOverlay/Center/Panel/OptionsColumn/StepRow" unique_id=778166181]
+custom_minimum_size = Vector2(108, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "OPTIONS_STEP_TIME"
+vertical_alignment = 1
+
+[node name="StepButton" type="Button" parent="OptionsOverlay/Center/Panel/OptionsColumn/StepRow" unique_id=1557579598]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "-"
+
+[node name="LanguageRow" type="HBoxContainer" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=773621228]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="OptionsOverlay/Center/Panel/OptionsColumn/LanguageRow" unique_id=789344654]
+custom_minimum_size = Vector2(108, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "OPTIONS_LANGUAGE"
+vertical_alignment = 1
+
+[node name="LanguageButton" type="Button" parent="OptionsOverlay/Center/Panel/OptionsColumn/LanguageRow" unique_id=1245537185]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "-"
+
+[node name="LayoutRow" type="HBoxContainer" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=1149208839]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="OptionsOverlay/Center/Panel/OptionsColumn/LayoutRow" unique_id=939360927]
+custom_minimum_size = Vector2(108, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "CONTROLS_KEYBOARD"
+vertical_alignment = 1
+
+[node name="LayoutButton" type="Button" parent="OptionsOverlay/Center/Panel/OptionsColumn/LayoutRow" unique_id=1157245458]
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "-"
+
+[node name="TouchRow" type="HBoxContainer" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=898503170]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="OptionsOverlay/Center/Panel/OptionsColumn/TouchRow" unique_id=1041529863]
+custom_minimum_size = Vector2(108, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "CONTROLS_TOUCH"
+vertical_alignment = 1
+
+[node name="TouchButton" type="Button" parent="OptionsOverlay/Center/Panel/OptionsColumn/TouchRow" unique_id=399193253]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "OPTIONS_ON"
+
+[node name="SoundRow" type="HBoxContainer" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=667126722]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="OptionsOverlay/Center/Panel/OptionsColumn/SoundRow" unique_id=1664651102]
+custom_minimum_size = Vector2(108, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "OPTIONS_SOUND"
+vertical_alignment = 1
+
+[node name="SoundButton" type="Button" parent="OptionsOverlay/Center/Panel/OptionsColumn/SoundRow" unique_id=1691213983]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "OPTIONS_ON"
+
+[node name="ShakeRow" type="HBoxContainer" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=996441892]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="OptionsOverlay/Center/Panel/OptionsColumn/ShakeRow" unique_id=1106769137]
+custom_minimum_size = Vector2(108, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "OPTIONS_SHAKE"
+vertical_alignment = 1
+
+[node name="ShakeButton" type="Button" parent="OptionsOverlay/Center/Panel/OptionsColumn/ShakeRow" unique_id=1716411]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "OPTIONS_ON"
+
+[node name="VibrationRow" type="HBoxContainer" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=1053293492]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Caption" type="Label" parent="OptionsOverlay/Center/Panel/OptionsColumn/VibrationRow" unique_id=689673852]
+custom_minimum_size = Vector2(108, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+text = "OPTIONS_VIBRATION"
+vertical_alignment = 1
+
+[node name="VibrationButton" type="Button" parent="OptionsOverlay/Center/Panel/OptionsColumn/VibrationRow" unique_id=1533017541]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "OPTIONS_ON"
+
+[node name="OptionsBackButton" type="Button" parent="OptionsOverlay/Center/Panel/OptionsColumn" unique_id=877687276]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 20)
+layout_mode = 2
+theme_type_variation = &"SmallButton"
+text = "CONTROLS_BACK"
+
+[node name="HelpOverlay" type="Control" parent="." unique_id=1377920166]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Dim" type="ColorRect" parent="HelpOverlay" unique_id=57837518]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.03, 0.1, 0.75)
+
+[node name="Center" type="CenterContainer" parent="HelpOverlay" unique_id=887476410]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="HelpOverlay/Center" unique_id=1719294000]
+custom_minimum_size = Vector2(456, 0)
+layout_mode = 2
+
+[node name="HelpColumn" type="VBoxContainer" parent="HelpOverlay/Center/Panel" unique_id=827518190]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn" unique_id=757629635]
+layout_mode = 2
+theme_type_variation = &"Title16"
+text = "HELP_TITLE"
+horizontal_alignment = 1
+
+[node name="Grid" type="GridContainer" parent="HelpOverlay/Center/Panel/HelpColumn" unique_id=49708162]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 1
+columns = 2
+
+[node name="Line1" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=171415009]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line1" unique_id=1264951670]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = SubResource("Atlas_box")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line1" unique_id=57068665]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_1"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line2" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=1358112892]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line2" unique_id=880962223]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = ExtResource("8")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line2" unique_id=1381665081]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_COMBO"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line3" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=1504900179]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line3" unique_id=284636215]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = ExtResource("9")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line3" unique_id=1041778831]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_2"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line4" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=203543340]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line4" unique_id=1958257060]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = SubResource("Atlas_box")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line4" unique_id=730375846]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_STAGES"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line5" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=1773507777]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line5" unique_id=487969393]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = ExtResource("10")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line5" unique_id=1098083031]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_3"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line6" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=712335747]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line6" unique_id=1315854521]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = SubResource("Atlas_gold")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line6" unique_id=1473416006]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_GOLD"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line7" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=921734410]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line7" unique_id=775835086]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = ExtResource("12")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line7" unique_id=1029997898]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_4"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line8" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=398489262]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line8" unique_id=1770347481]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = ExtResource("13")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line8" unique_id=1602625890]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_FRAGILE"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line9" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=1335634778]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line9" unique_id=1420532286]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = ExtResource("5")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line9" unique_id=1977855570]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_5"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line10" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=1884949141]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line10" unique_id=172258781]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = ExtResource("15")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line10" unique_id=362597766]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_POWERUPS"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line11" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=696920231]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line11" unique_id=1404302743]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = ExtResource("8")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line11" unique_id=668213977]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_6"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line12" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=1482763786]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line12" unique_id=1320458552]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = SubResource("Atlas_sheep")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line12" unique_id=1466490392]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_EVENTS"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line13" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=441374760]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line13" unique_id=838122360]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = ExtResource("10")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line13" unique_id=262492592]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_CITY"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Line14" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn/Grid" unique_id=839051688]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Icon" type="TextureRect" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line14" unique_id=904914149]
+custom_minimum_size = Vector2(28, 22)
+layout_mode = 2
+expand_mode = 1
+texture = SubResource("Atlas_gold")
+stretch_mode = 3
+
+[node name="Text" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn/Grid/Line14" unique_id=711594624]
+custom_minimum_size = Vector2(196, 0)
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.92549, 0.937255, 1, 1)
+text = "HELP_SHOP"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="KeysLabel" type="Label" parent="HelpOverlay/Center/Panel/HelpColumn" unique_id=189604129]
+unique_name_in_owner = true
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Label8"
+theme_override_colors/font_color = Color(0.627451, 0.647059, 0.960784, 1)
+horizontal_alignment = 1
+
+[node name="Buttons" type="HBoxContainer" parent="HelpOverlay/Center/Panel/HelpColumn" unique_id=838275221]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="HelpKeysButton" type="Button" parent="HelpOverlay/Center/Panel/HelpColumn/Buttons" unique_id=10557203]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "CONTROLS_TITLE"
+
+[node name="HelpBackButton" type="Button" parent="HelpOverlay/Center/Panel/HelpColumn/Buttons" unique_id=1608417067]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "CONTROLS_BACK"

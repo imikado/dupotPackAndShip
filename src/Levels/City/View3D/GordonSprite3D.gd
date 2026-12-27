@@ -29,7 +29,7 @@ func _init(of: CityGordon) -> void:
 	# Une image de la planche, a l'echelle du sprite 2D
 	plane.size = sheet.texture.get_size() / Vector2(sheet.hframes, sheet.vframes) * sheet.scale
 	body.mesh = plane
-	_material.set_shader_parameter("tex", sheet.texture)
+	_material.set_shader_parameter("tex", Cosmetics.outfit_texture(sheet.texture))
 	body.material_override = _material
 	body.position.y = HEIGHT
 	add_child(body)
@@ -77,7 +77,7 @@ func sync(shown: bool) -> void:
 	var offset := ActorSprite3D.SHADOW_OFFSET
 	shadow.position = Basis(Vector3.UP, -rotation.y) * Vector3(offset.x, 0.0, offset.y) \
 			+ Vector3(0.0, SHADOW_HEIGHT, 0.0)
-	carton.visible = source.carrying
+	carton.visible = source.carrying and source.pose == CityGordon.Pose.WALK
 	var at := Vector3(source.position.x, 0.0, source.position.y)
 	var jumped := appeared or position.distance_to(at) > City3D.TELEPORT
 	position = at
@@ -85,9 +85,10 @@ func sync(shown: bool) -> void:
 		reset_physics_interpolation()
 
 
-## Region de la planche : colonne de marche, ligne selon le colis
+## Planche et case du sprite 2D : marche (ligne selon le colis) ou chute
 func _copy_frame() -> void:
 	var sheet := source.get_node("Sprite") as Sprite2D
+	_material.set_shader_parameter("tex", Cosmetics.outfit_texture(sheet.texture))
 	var cell := Vector2.ONE / Vector2(sheet.hframes, sheet.vframes)
-	var at := Vector2(source.frame, int(source.carrying)) * cell
+	var at := Vector2(sheet.frame_coords) * cell
 	_material.set_shader_parameter("region", Vector4(at.x, at.y, cell.x, cell.y))

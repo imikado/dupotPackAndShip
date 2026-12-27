@@ -131,8 +131,25 @@ func test_the_tips_vanish_once_all_gestures_are_done() -> void:
 	assert_false(dock._tip.visible)
 
 
-func test_no_tip_after_level_1() -> void:
+func test_the_set_aside_tip_comes_last_at_level_1() -> void:
+	await _make_dock(["car"], 2)
+	for gesture in ["take", "load", "fork", "unload"]:
+		dock._tip_done(gesture)
+	assert_eq(dock._tip.text, "DOCK_TIP_ASIDE")
+	assert_true(dock._tip.visible)
+	dock._tip_done("aside")
+	assert_false(dock._tip.visible)
+
+
+func test_level_2_shows_only_the_set_aside_tip() -> void:
 	await _make_dock(["car"], 2, 2)
+	assert_eq(dock._tip.text, "DOCK_TIP_ASIDE")
+	dock._tip_done("aside")
+	assert_false(dock._tip.visible)
+
+
+func test_no_tip_after_level_2() -> void:
+	await _make_dock(["car"], 2, 3)
 	assert_eq(dock._tip, null)
 	_take_head()
 	assert_eq(dock._tip, null)
@@ -208,9 +225,9 @@ func test_the_dock_hint_with_the_horn_fits_on_screen() -> void:
 		TranslationServer.set_locale(locale)
 		for device in GlobalInput.Device.values():
 			GlobalInput.last_device = device
-			for driving in [false, true]:
+			for mode in [[false, true, false], [true, true, false], [false, false, true]]:
 				var label: Label = dock._hint
-				var text: String = GlobalInput.stage2_hint_text(driving, true)
+				var text: String = GlobalInput.stage2_hint_text(mode[0], mode[1], mode[2])
 				var width := label.get_theme_font("font").get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
 				assert_true(width <= 480.0, "%s : %d px" % [text, width])
 	TranslationServer.set_locale(saved_locale)
@@ -220,7 +237,7 @@ func test_the_dock_hint_with_the_horn_fits_on_screen() -> void:
 # --- file de colis (rack de gauche) ----------------------------------------------------
 
 func test_the_set_aside_zone_is_named_under_its_places() -> void:
-	await _make_dock(["car"], 1)
+	await _make_dock(["car"], 1, 2)
 	var zone: Node2D = null
 	for child in dock._load_marks.get_children():
 		if child.get_script() == dock.SortZone:
@@ -266,6 +283,22 @@ func test_a_box_that_is_not_at_the_head_cannot_be_taken() -> void:
 
 
 # --- chargement des vehicules ----------------------------------------------------------
+
+func test_the_carried_box_is_held_low_and_gets_its_size_back() -> void:
+	await _make_dock(["car"], 1, 2)
+	var box := _take_head()
+	await get_tree().create_timer(0.4).timeout
+	dock._update_carried_box()
+	var center: float = box.position.y + box._body.position.y * box.scale.y
+	assert_true(center > gordon.position.y - 12.0, "dans les pattes, sous la tete")
+	assert_true(box.scale.x < dock.SMALL_SCALE, "reduit tant qu'il est porte")
+	var slot: Vector2 = dock.SORT_SLOTS[0]
+	gordon.position = slot
+	dock._do_drop(0)
+	assert_eq(box.scale, Vector2.ONE * dock.SMALL_SCALE)
+	assert_eq(box.position, slot)
+	assert_eq(box._body.position.y, 0.0)
+
 
 func test_a_carried_box_goes_into_a_parked_vehicle_by_hand() -> void:
 	await _make_dock(["car"], 1)
@@ -333,6 +366,7 @@ func test_a_full_vehicle_departs_and_its_ca_is_trucked() -> void:
 	assert_eq(GlobalGame.delivery_fleet[0].boxes.size(), 1)
 	assert_eq(GlobalGame.delivery_fleet[0].boxes[0].ca, ca)
 	assert_eq(GlobalGame.delivery_fleet[0].boxes[0].address, address, "l'adresse du client part en ville")
+	assert_eq(GlobalGame.delivery_fleet[0].boxes[0].kind, GlobalGame.OrderKind.NORMAL)
 	# Sortie animee vers la droite (pivot + profil) puis liberation du noeud
 	await get_tree().create_timer(1.2).timeout
 	assert_false(is_instance_valid(scooter), "le vehicule parti est libere")
@@ -364,7 +398,7 @@ func test_gordon_and_the_parcels_are_smaller_on_the_dock_only() -> void:
 		assert_eq(box.scale, small, "colis de la file")
 	var taken := _take_head()
 	await get_tree().create_timer(0.4).timeout
-	assert_eq(taken.scale, small, "le rebond revient a l'echelle reduite")
+	assert_eq(taken.scale, Vector2.ONE * dock.CARRY_SCALE, "le rebond revient a l'echelle en main")
 	assert_eq(dock._parked[0].scale, Vector2.ONE, "vehicules inchanges")
 
 
@@ -605,7 +639,7 @@ func test_no_box_is_put_by_hand_on_a_fragile_one() -> void:
 # --- mini-carte -------------------------------------------------------------------------
 
 func test_the_minimap_reveals_the_address_only_while_carrying() -> void:
-	await _make_dock(["car"], 2)
+	await _make_dock(["car"], 2, 2)
 	assert_true(dock._minimap.boxes.is_empty(), "la file n'apparait pas : on joue sur la memoire")
 	assert_null(dock._minimap.carried)
 	var head := _take_head()
@@ -744,8 +778,14 @@ func test_the_next_vehicle_waits_for_gordon_or_the_fork_with_a_mark() -> void:
 
 func test_the_stage_time_is_twelve_seconds_per_box() -> void:
 	await _make_dock(["car"], 4)
-	assert_between(dock._stage_time, 4 * dock.TIME_PER_BOX - 1.0, 4 * dock.TIME_PER_BOX)
+	assert_between(dock._stage_time, dock.TIME_BASE + 4 * dock.TIME_PER_BOX - 1.0, dock.TIME_BASE + 4 * dock.TIME_PER_BOX)
 	assert_eq(dock.TIME_PER_BOX, 12.0)
+
+
+func test_the_stage_time_has_a_base_except_without_any_box() -> void:
+	await _make_dock(["car"], 1)
+	assert_almost(dock.stage_duration(1, 1, 0.85), 17.0, 0.001)
+	assert_almost(dock.stage_duration(0, 1, 1.0), 0.0, 0.001)
 
 
 func test_the_time_left_pays_nothing_at_the_dock() -> void:
@@ -779,11 +819,50 @@ func test_the_fleet_strip_shows_the_vehicles_still_outside() -> void:
 	var outside := fleet.slice(dock._parked.size())
 	assert_true(dock._parked.size() >= 2 and !outside.is_empty(), "une partie attend dehors")
 	assert_eq(dock._fleet_queue.kinds, outside)
+	assert_false(dock._fleet_queue.get_rect().intersects((dock._hud_root.get_node("InfoPanel") as Control).get_rect()), "file sous le panneau NIVEAU")
 
 
 func test_the_fleet_strip_is_empty_when_everyone_is_in() -> void:
 	await _make_dock(["car"], 1)
 	assert_true(dock._fleet_queue.kinds.is_empty())
+
+
+func _quarters_of(addresses: Array) -> Dictionary:
+	var found := {}
+	for address in addresses:
+		found[CityLayout.quarter(address)] = true
+	return found
+
+
+func test_a_cycle_draws_two_districts_up_to_eight_boxes_then_three() -> void:
+	for count in [8, 9]:
+		var addresses := CityLayout.draw_addresses(count)
+		assert_eq(addresses.size(), count)
+		assert_true(_quarters_of(addresses).size() <= CityLayout.quarter_count(count))
+		var distinct := {}
+		for address in addresses:
+			distinct[address] = true
+		assert_eq(distinct.size(), count, "adresses distinctes")
+	assert_eq(CityLayout.quarter_count(8), 2)
+	assert_eq(CityLayout.quarter_count(9), 3)
+
+
+func test_an_address_is_reused_only_when_the_districts_are_full() -> void:
+	var quarters: Array[Vector2i] = [Vector2i(1, 0)]
+	var taken: Array[Vector2] = []
+	for i in 5:
+		taken.append(CityLayout.random_address_in(quarters, taken))
+	assert_eq(_quarters_of(taken).keys(), [Vector2i(1, 0)])
+	var distinct := {}
+	for address in taken:
+		distinct[address] = true
+	assert_eq(distinct.size(), 4)
+
+
+func test_the_dock_groups_the_addresses_of_the_cycle() -> void:
+	await _make_dock(["car"], 8)
+	var addresses: Array = dock._dock.map(func(box): return box.address)
+	assert_true(_quarters_of(addresses).size() <= 2)
 
 
 func test_route_bonus_rewards_the_same_district() -> void:
@@ -816,7 +895,7 @@ func test_a_grouped_round_is_paid_at_the_end_of_the_stage() -> void:
 
 
 func test_a_box_can_be_dropped_and_picked_up_again() -> void:
-	await _make_dock(["car"], 2)
+	await _make_dock(["car"], 2, 2)
 	var box := _take_head()
 	gordon.position = dock.SORT_SLOTS[0]
 	dock._interact()
@@ -830,7 +909,7 @@ func test_a_box_can_be_dropped_and_picked_up_again() -> void:
 
 
 func test_a_used_slot_takes_no_second_box() -> void:
-	await _make_dock(["car"], 2)
+	await _make_dock(["car"], 2, 2)
 	var first := _take_head()
 	gordon.position = dock.SORT_SLOTS[0]
 	dock._interact()
@@ -843,7 +922,7 @@ func test_a_used_slot_takes_no_second_box() -> void:
 
 
 func test_a_box_on_the_floor_keeps_the_stage_running_then_is_lost() -> void:
-	await _make_dock(["car"], 1)
+	await _make_dock(["car"], 1, 2)
 	_take_head()
 	gordon.position = dock.SORT_SLOTS[1]
 	dock._interact()
@@ -853,6 +932,93 @@ func test_a_box_on_the_floor_keeps_the_stage_running_then_is_lost() -> void:
 	assert_true(dock._sorted.is_empty())
 	assert_true(dock._summary_rows(1).has(["SUMMARY_LOST_BOXES", 1]))
 	assert_eq(GlobalGame.dock_time_left, 0, "un colis perdu annule le bonus de temps")
+
+
+# --- zone de tri au volant ----------------------------------------------------------------
+
+## Au volant avec n colis sur les fourches, chariot arrete sur la place
+func _drive_to_slot(n: int, slot: int) -> void:
+	_drive()
+	_load_forks(n)
+	dock._fork.position = dock.SORT_SLOTS[slot]
+
+
+func test_the_forklift_drops_its_top_box_and_takes_it_back() -> void:
+	await _make_dock(["car"], 3, 2)
+	_drive_to_slot(2, 0)
+	var bottom: Box = dock._fork.boxes[0]
+	var top: Box = dock._fork.boxes[1]
+	dock._interact()
+	assert_eq(dock._fork.boxes.size(), 1)
+	assert_eq(dock._sorted[0], top)
+	assert_eq(top.get_parent(), dock._world)
+	assert_eq(top.position, dock.SORT_SLOTS[0])
+	assert_eq(top.scale, Vector2.ONE * dock.SMALL_SCALE)
+	assert_eq(dock._minimap.carried, bottom)
+	dock._interact()
+	assert_eq(dock._fork.boxes[-1], top)
+	assert_eq(dock._minimap.carried, top)
+	assert_true(dock._sorted.is_empty())
+
+
+func test_a_box_dropped_from_the_forklift_is_taken_by_hand() -> void:
+	await _make_dock(["car"], 2, 2)
+	_drive_to_slot(1, 0)
+	var box: Box = dock._fork.boxes[0]
+	dock._interact()
+	dock._exit_fork()
+	gordon.position = dock.SORT_SLOTS[0]
+	dock._interact()
+	assert_eq(dock._carried_box, box)
+
+
+func test_empty_forks_do_nothing_on_a_free_slot() -> void:
+	await _make_dock(["car"], 2)
+	_drive_to_slot(0, 0)
+	assert_true(dock._current_action().is_empty())
+
+
+func test_a_fragile_top_refuses_a_used_slot_but_can_be_dropped() -> void:
+	await _make_dock(["car"], 3, 2)
+	_drive_to_slot(1, 0)
+	var first: Box = dock._fork.boxes[0]
+	dock._interact()
+	dock._dock[0].kind = GlobalGame.OrderKind.FRAGILE
+	_load_forks(1)
+	var fragile: Box = dock._fork.boxes[0]
+	dock._fork.position = dock.SORT_SLOTS[0]
+	assert_false(dock._current_action().can)
+	dock._interact()
+	assert_eq(dock._sorted[0], first)
+	assert_eq(dock._fork.boxes.size(), 1)
+	dock._fork.position = dock.SORT_SLOTS[1]
+	dock._interact()
+	assert_eq(dock._sorted[1], fragile)
+	assert_true(dock._fork.is_empty())
+
+
+func test_full_forks_take_nothing_from_the_sorting_zone() -> void:
+	await _make_dock(["car"], 4, 2)
+	_drive_to_slot(1, 0)
+	var first: Box = dock._fork.boxes[0]
+	dock._interact()
+	_load_forks(3)
+	dock._fork.position = dock.SORT_SLOTS[0]
+	assert_false(dock._current_action().can)
+	dock._interact()
+	assert_eq(dock._sorted[0], first)
+	assert_eq(dock._fork.boxes.size(), 3)
+
+
+func test_a_box_dropped_from_the_forklift_is_lost_at_the_end() -> void:
+	await _make_dock(["car"], 1)
+	_drive_to_slot(1, 1)
+	dock._interact()
+	dock._update_load(0.1)
+	assert_true(dock._playing)
+	dock._end_load_stage()
+	assert_true(dock._sorted.is_empty())
+	assert_true(dock._summary_rows(1).has(["SUMMARY_LOST_BOXES", 1]))
 
 
 # --- colis speciaux ----------------------------------------------------------------------
@@ -895,7 +1061,7 @@ func test_a_giant_box_slows_gordon_until_it_is_loaded() -> void:
 
 
 func test_the_express_bonus_needs_a_quick_load() -> void:
-	await _make_dock(["truck_big"], 3)
+	await _make_dock(["truck_big"], 3, 2)
 	var vehicle: Vehicle = dock._parked[0]
 	# adresses dispersees et vehicule jamais plein : seul l'express compte
 	for box in dock._dock:
@@ -969,8 +1135,8 @@ func test_a_hurried_car_filled_too_late_pays_nothing_more() -> void:
 	assert_eq(dock._bonus, 40)
 
 
-func test_no_vehicle_is_in_a_hurry_at_level_1() -> void:
-	await _make_dock(["car"], 1)
+func test_no_vehicle_is_in_a_hurry_before_level_3() -> void:
+	await _make_dock(["car"], 1, 2)
 	for i in 40:
 		dock._roll_hurry(dock._parked[0])
 	assert_true(!dock._parked[0].has_meta("hurry") and !dock._parked[0].is_hurried())
@@ -1061,3 +1227,184 @@ func test_world_texts_are_shown_at_their_normal_size() -> void:
 	assert_almost(label.position.x + label.size.x / 2.0, vehicle.position.x * dock.ZOOM, 1.0)
 	var plate: Label = vehicle.get_node("LoadLabel")
 	assert_almost(plate.scale.x * dock.ZOOM, 1.0, 0.001)
+
+
+func test_dock_bonus_follows_difficulty() -> void:
+	await _make_dock(["car"], 1)
+	GlobalGame.difficulty = GlobalGame.Difficulty.HARD
+	dock._add_bonus(20, "DOCK_ON_TIME", Vector2.ZERO)
+	assert_eq(dock._bonus, 30)
+
+
+func test_the_stage_plays_its_own_music_in_a_loop() -> void:
+	assert_eq(GlobalAudio._music_name, "dock")
+	var stream := load(GlobalAudio.MUSIC_PATH % "dock") as AudioStreamOggVorbis
+	assert_not_null(stream)
+	assert_true(stream.loop, "en boucle")
+
+
+# --- lancer les colis --------------------------------------------------------------
+
+## Gordon prend le colis de tete puis le lance vers la droite, pour qu'il
+## tombe en `target` ; l'arrivee est forcee sans attendre le vol
+func _throw_at(target: Vector2, distance := 70.0) -> Box:
+	var box := _take_head()
+	gordon.facing = Vector2.RIGHT
+	gordon.position = target - Vector2(distance, 0)
+	dock._throw_box(distance)
+	return box
+
+
+func _car_middle(car: Vehicle) -> Vector2:
+	return car.position + Vector2(0, -10)
+
+
+func test_a_thrown_box_is_loaded_in_flight() -> void:
+	await _make_dock(["truck_big"], 3)
+	var truck: Vehicle = dock._parked[0]
+	var box := _throw_at(_car_middle(truck))
+	assert_eq(dock._carried_box, null)
+	assert_false(gordon.holds_load)
+	assert_true(dock._flying.has(box))
+	await get_tree().create_timer(0.6).timeout
+	assert_true(dock._flying.is_empty())
+	assert_true(truck.loaded.has(box))
+	assert_eq(dock._bonus, 0, "lancer court")
+
+
+func test_only_a_long_throw_pays_a_bonus() -> void:
+	await _make_dock(["truck_big"], 3)
+	var truck: Vehicle = dock._parked[0]
+	var box := _throw_at(_car_middle(truck), 150.0)
+	dock._land_box(box)
+	assert_eq(dock._bonus, GlobalGame.scale_points(5))
+
+
+func test_a_missed_box_stays_on_the_floor_and_is_picked_up_again() -> void:
+	await _make_dock(["car"], 3)
+	var box := _throw_at(Vector2(300, 200))
+	dock._land_box(box)
+	assert_true(dock._floor_boxes.has(box))
+	assert_eq(box.position, Vector2(300, 200))
+	gordon.position = box.position + Vector2(5, 0)
+	dock._interact()
+	assert_eq(dock._carried_box, box)
+	assert_true(dock._floor_boxes.is_empty())
+
+
+func test_a_missed_box_stays_within_the_walls_and_out_of_the_column() -> void:
+	await _make_dock(["car"], 3)
+	var box := _take_head()
+	gordon.facing = Vector2.UP
+	gordon.position = Vector2(300, dock.WALL_H + 20.0)
+	dock._throw_box(180.0)
+	dock._land_box(box)
+	assert_true(box.position.y >= dock.WALL_H + 8.0)
+	box = _throw_at(Vector2(700, 390), 70.0)
+	dock._land_box(box)
+	assert_true(box.position.x <= dock.FLOOR_MAX_X and box.position.y <= 375.0)
+
+
+func test_a_full_vehicle_does_not_catch_a_box() -> void:
+	await _make_dock(["car"], 4)
+	var car: Vehicle = dock._parked[0]
+	var box := _throw_at(_car_middle(car))
+	# rempli pendant le vol
+	car.capacity = 0
+	dock._land_box(box)
+	assert_true(car.loaded.is_empty())
+	assert_true(dock._floor_boxes.has(box))
+
+
+func test_a_fragile_box_breaks_on_the_floor() -> void:
+	await _make_dock(["car"], 2)
+	dock._dock[0].kind = GlobalGame.OrderKind.FRAGILE
+	var box := _throw_at(Vector2(300, 200))
+	dock._land_box(box)
+	assert_true(dock._floor_boxes.is_empty())
+	assert_eq(dock._broken, 1)
+	assert_true(GlobalGame.product_broken)
+	dock._end_load_stage()
+	assert_eq(dock._summary_rows(2).filter(func(r): return r[0] == "SUMMARY_LOST_BOXES")[0][1], 2)
+	assert_eq(GlobalGame.dock_time_left, 0)
+
+
+func test_a_giant_box_cannot_be_thrown() -> void:
+	await _make_dock(["car"], 2)
+	dock._dock[0].kind = GlobalGame.OrderKind.GIANT
+	var box := _take_head()
+	assert_false(gordon.holds_load)
+	_press_honk()
+	dock._throw_box(100.0)
+	assert_eq(dock._carried_box, box)
+	assert_true(dock._flying.is_empty())
+
+
+func test_the_throw_key_does_not_honk_with_a_box_in_hand() -> void:
+	await _make_dock(["car"], 3)
+	var car: Vehicle = dock._parked[0]
+	_take_head()
+	gordon.position = dock._load_zone(car).get_center()
+	dock._interact()
+	await frames(20)
+	_take_head()
+	gordon.position = dock._load_zone(car).get_center()
+	_press_honk()
+	assert_true(dock._parked.has(car))
+	assert_true(gordon.holds_load)
+
+
+func test_the_stage_waits_for_a_box_in_flight() -> void:
+	await _make_dock(["truck_big"], 1)
+	var truck: Vehicle = dock._parked[0]
+	_throw_at(_car_middle(truck))
+	dock._update_load(0.01)
+	assert_true(dock._playing)
+	await get_tree().create_timer(0.6).timeout
+	dock._update_load(0.01)
+	assert_false(dock._playing)
+	assert_eq(GlobalGame.delivery_fleet[0].boxes.size(), 1)
+
+
+func test_the_time_running_out_lands_the_box_in_flight() -> void:
+	await _make_dock(["truck_big"], 1)
+	var truck: Vehicle = dock._parked[0]
+	_throw_at(_car_middle(truck))
+	dock._stage_time = 0.0
+	dock._update_load(0.01)
+	assert_false(dock._playing)
+	assert_true(dock._flying.is_empty())
+	assert_eq(GlobalGame.delivery_fleet[0].boxes.size(), 1)
+
+
+func test_the_sorting_zone_is_open_from_level_1() -> void:
+	await _make_dock(["car"], 2)
+	var box := _take_head()
+	gordon.position = dock.SORT_SLOTS[0]
+	assert_eq(dock._sort_slot_near(true), 0)
+	dock._interact()
+	assert_null(dock._carried_box)
+	assert_eq(dock._sorted[0], box)
+	dock._interact()
+	assert_eq(dock._carried_box, box)
+
+
+
+
+func test_hud_panels_never_overlap() -> void:
+	var locale := TranslationServer.get_locale()
+	await _make_dock(["car"], 2)
+	var score: Control = dock._hud_root.get_node("ScorePanel")
+	var info: Control = dock._hud_root.get_node("InfoPanel")
+	for lang in ["en", "fr"]:
+		TranslationServer.set_locale(lang)
+		GlobalGame.level = 12
+		GlobalGame.score = 99999
+		dock._refresh_hud()
+		await frames(3)
+		var left: Rect2 = score.get_global_rect()
+		var right: Rect2 = info.get_global_rect()
+		assert_true(left.position.x >= 0.0 and right.end.x <= 480.0, "%s %s %s" % [lang, left, right])
+		assert_true(right.position.x - left.end.x >= 4.0, "%s %s %s" % [lang, left, right])
+		assert_eq(left.size.y, right.size.y, "meme hauteur " + lang)
+	TranslationServer.set_locale(locale)

@@ -34,6 +34,33 @@ func after_each() -> void:
 	GlobalGame.dock_boxes = []
 
 
+# --- argent et vente de secours -----------------------------------------------
+
+func test_defeat_with_boxed_parcels_scores_and_saves_once() -> void:
+	GlobalGame.test_mode = true
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GlobalGame.scores_path))
+	GlobalGame.ca_boxed = 200
+	GlobalGame.shipped = 2
+	wh._game_over()
+	wh._quit_to_menu()
+	assert_eq(GlobalGame.last_rescue, 50)
+	assert_eq(GlobalGame.score, 50)
+	var list := GlobalGame.get_high_scores()
+	assert_eq(list.size(), 1)
+	assert_eq(int(list[0].score), 50)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(GlobalGame.scores_path))
+
+
+func test_boxed_counter_waits_for_the_coins() -> void:
+	GlobalGame.ca_boxed = 240
+	wh._fly_coins(100, Vector2(200, 200))
+	wh._refresh_boxed()
+	assert_eq(wh._boxed_label.text, wh.tr("GAME_BOXED") % 140)
+	assert_between(wh._coins_layer.get_child_count(), 3, 5)
+	wh._drop_coins()
+	assert_eq(wh._boxed_label.text, wh.tr("GAME_BOXED") % 240)
+
+
 # --- aides ---------------------------------------------------------------------
 
 func _box(items: Array, x := 200.0, kind := GlobalGame.OrderKind.NORMAL) -> Box:
@@ -688,6 +715,29 @@ func test_double_delivery_adds_two_boxes() -> void:
 	assert_eq(wh._boxes.size(), 2)
 
 
+func test_third_order_is_golden_at_level_one() -> void:
+	wh._level = 1
+	for i in 3:
+		wh._spawn_order()
+	assert_eq(wh._boxes[0].kind, GlobalGame.OrderKind.NORMAL)
+	assert_eq(wh._boxes[1].kind, GlobalGame.OrderKind.NORMAL)
+	assert_eq(wh._boxes[2].kind, GlobalGame.OrderKind.GOLD)
+
+
+func test_a_single_sheep_at_level_one() -> void:
+	wh._level = 1
+	wh._event_timer = 1.0
+	wh._update_events(2.0)
+	assert_not_null(wh._sheep)
+	wh._sheep.free()
+	wh._sheep = null
+	wh._event_timer = 1.0
+	wh._update_events(1000.0)
+	assert_null(wh._sheep, "un seul mouton")
+	assert_eq(wh._puddles.size(), 0)
+	assert_almost(wh._rush_time, 0.0)
+
+
 func test_shelf_hints_only_on_easy() -> void:
 	var box := _box(["camera"])
 	box.started = true
@@ -827,16 +877,389 @@ func test_summary_confirmed_opens_the_fleet_picker() -> void:
 
 
 # Quai vide : pas de choix de flotte, le bilan du step 2 s'ouvre directement
-# et sa validation boucle le cycle (niveau suivant)
+# et sa validation relance le stage au meme niveau
 func test_empty_dock_confirms_the_cycle_without_the_fleet_picker() -> void:
 	GlobalGame.ca_delivered = 100
+	GlobalGame.score = 100
 	GlobalGame.ca_trucked = 30
+	GlobalGame.test_mode = true
 	wh._end_fill_stage()
 	_last_summary().confirm()
 	assert_eq(wh.get_children().filter(func(n): return n is FleetPicker).size(), 0, "quai vide : rien a charger")
 	var second := _last_summary()
 	assert_true(second != null, "le bilan du step 2 est ouvert")
 	second.confirm()
-	assert_eq(GlobalGame.level, 2)
+	assert_eq(GlobalGame.level, 1)
 	assert_eq(GlobalGame.ca_delivered, 100, "quai vide : ca_trucked remis a zero, rien de livre en plus")
-	assert_eq(GlobalGame.score, GlobalGame.ca_delivered)
+	assert_eq(GlobalGame.score, 100, "score inchange")
+
+
+# Aucun colis emballe : meme regle qu'au quai, le niveau ne monte pas
+func test_empty_dock_keeps_the_same_level() -> void:
+	GlobalGame.test_mode = true
+	GlobalGame.level = 2
+	wh._dock.clear()
+	wh._after_fill_summary()
+	var summary := _last_summary()
+	assert_true(summary.notes.has(tr("DOCK_SAME_LEVEL")), "le bilan l'annonce")
+	summary.confirm()
+	assert_eq(GlobalGame.level, 2)
+	GlobalGame.level = 1
+
+
+# Fin du stage : plus aucun compteur de bonus a l'ecran
+func test_end_of_fill_clears_the_bonus_counters() -> void:
+	wh._gordon.boost_time = 5.0
+	wh._rush_time = 6.0
+	wh._clock_time = 4.0
+	wh._update_bonus_hud()
+	wh._end_fill_stage()
+	assert_eq(wh._bonus_label.text, "")
+
+
+# Un appui martele ne ferme pas le bilan
+func test_summary_ignores_the_button_right_after_opening() -> void:
+	var summary := StageSummary.new("SUMMARY_TITLE_1", [])
+	add_child(summary)
+	summary.open()
+	summary._on_button(summary.confirm)
+	assert_false(summary._closed, "validation ignoree a l'ouverture")
+	await get_tree().create_timer(1.0).timeout
+	summary._on_button(summary.confirm)
+	assert_true(summary._closed, "validation acceptee apres le delai")
+	await get_tree().create_timer(0.6).timeout
+
+
+# Dernier coeur : la musique est acceleree des l'arrivee dans l'entrepot
+func test_danger_tempo_when_entering_with_one_heart() -> void:
+	GlobalGame.lives = 1
+	var other: Node2D = load("res://src/Levels/Warehouse.tscn").instantiate()
+	add_child(other)
+	await get_tree().create_timer(0.8).timeout
+	assert_almost(GlobalAudio._music.pitch_scale, other.DANGER_TEMPO, 0.01)
+	other.queue_free()
+	await frames(2)
+	GlobalGame.lives = GlobalGame.START_LIVES
+	GlobalAudio.set_music_tempo(1.0, 0.0)
+
+
+# --- ordre des commandes -------------------------------------------------------
+
+func test_commandes_melangees_sans_repetition() -> void:
+	wh._level = 3
+	wh._template_bag.clear()
+	wh._last_template = -1
+	var size: int = GlobalGame.ORDER_TEMPLATES[3].size()
+	var drawn: Array[int] = []
+	for i in 60:
+		drawn.append(wh._next_template())
+	for i in range(1, drawn.size()):
+		assert_ne(drawn[i], drawn[i - 1])
+	for start in range(0, drawn.size(), size):
+		var group := drawn.slice(start, start + size)
+		for index in size:
+			assert_true(group.has(index))
+
+
+func test_commandes_de_meme_contenu_jamais_a_la_suite() -> void:
+	wh._level = 2
+	wh._template_bag.clear()
+	wh._last_template = -1
+	var size: int = GlobalGame.ORDER_TEMPLATES[2].size()
+	var drawn: Array[int] = []
+	for i in 120:
+		drawn.append(wh._next_template())
+	for i in range(1, drawn.size()):
+		assert_ne(GlobalGame.get_order_template(2, drawn[i]), GlobalGame.get_order_template(2, drawn[i - 1]))
+	for start in range(0, drawn.size(), size):
+		var group := drawn.slice(start, start + size)
+		for index in size:
+			assert_true(group.has(index))
+
+
+func test_pause_has_sound_and_touch_toggles() -> void:
+	var column: VBoxContainer = wh._pause_panel
+	var sound := column.get_node("SoundToggle") as Button
+	var touch := column.get_node("TouchToggle") as Button
+	var resume: Button = wh._resume_button
+	var menu: Button = wh.get_node("%MenuButton")
+	assert_true(resume.get_index() < sound.get_index())
+	assert_true(sound.get_index() < touch.get_index())
+	assert_true(touch.get_index() < menu.get_index())
+
+
+# --- combo, express, bonus du stage ----------------------------------------------------
+
+func _complete_late_box() -> Box:
+	var box := _box(["camera"])
+	box.time_left = box.time_total * 0.4
+	box.add("camera")
+	wh._complete_box(box)
+	return box
+
+
+func test_third_box_in_a_row_adds_the_exact_combo_supplement() -> void:
+	_complete_late_box()
+	_complete_late_box()
+	assert_eq(GlobalGame.stage_bonus, 0)
+	var box := _complete_late_box()
+	assert_eq(GlobalGame.stage_bonus, int(round(box.ca * 0.5)))
+	assert_eq(GlobalGame.ca_boxed, box.ca * 3, "bonus hors de l'entonnoir")
+	assert_eq(box.ca, 30)
+	assert_eq(GlobalGame.best_combo, 3)
+	assert_true(wh._combo_label.visible)
+	assert_eq(wh._combo_label.text, "X1.5")
+
+
+func test_missed_box_resets_the_combo() -> void:
+	for i in 3:
+		_complete_late_box()
+	wh._fail_order(_box(["camera"]))
+	assert_false(wh._combo_label.visible)
+	var before := GlobalGame.stage_bonus
+	_complete_late_box()
+	assert_eq(GlobalGame.stage_bonus, before)
+	assert_eq(GlobalGame.best_combo, 3)
+
+
+func test_express_only_with_more_than_half_the_time_left() -> void:
+	var box := _complete_camera_box()
+	assert_eq(GlobalGame.stage_bonus, int(round(box.ca * 0.25)))
+	assert_eq(GlobalGame.ca_boxed, box.ca)
+	GlobalGame.stage_bonus = 0
+	_complete_late_box()
+	assert_eq(GlobalGame.stage_bonus, 0)
+
+
+func test_successful_throw_earns_points_and_records_the_distance() -> void:
+	var box := _box(["camera", "tablet", "usbkey"])
+	wh._land_thrown("camera", box, box.position, box.position, 80.0)
+	assert_eq(GlobalGame.stage_bonus, GlobalGame.scale_points(2))
+	GlobalGame.stage_bonus = 0
+	wh._land_thrown("tablet", box, box.position, box.position, 150.0)
+	assert_eq(GlobalGame.stage_bonus, GlobalGame.scale_points(5))
+	assert_eq(GlobalGame.best_throw, 150.0)
+
+
+func test_stage_bonus_is_paid_once_at_the_end_of_the_fill() -> void:
+	GlobalGame.ca_delivered = 100
+	GlobalGame.stage_bonus = 12
+	wh._end_fill_stage()
+	wh._pay_stage_bonus()
+	assert_eq(GlobalGame.ca_delivered, 112)
+	assert_eq(GlobalGame.score, 112)
+	assert_true(["SUMMARY_BONUS", 12] in wh._summary_rows(1))
+
+
+func test_no_bonus_row_without_bonus() -> void:
+	assert_eq(wh._summary_rows(1).size(), 2)
+
+
+# --- cartes d'amelioration ----------------------------------------------------
+
+func test_golden_arm_triples_long_throws_and_breaks_misses() -> void:
+	var long := Gordon.THROW_MAX
+	wh._reward_throw(long, Vector2.ZERO)
+	var plain := GlobalGame.stage_bonus
+	wh._land_thrown("camera", null, Vector2(200, 120), Vector2(200, 120))
+	assert_eq(wh._floor_items.size(), 1, "sans la carte : au sol")
+	GlobalGame.upgrades.append("golden_arm")
+	GlobalGame.stage_bonus = 0
+	wh._reward_throw(long, Vector2.ZERO)
+	assert_eq(GlobalGame.stage_bonus, plain * Upgrades.GOLDEN_ARM_BONUS)
+	wh._land_thrown("camera", null, Vector2(200, 120), Vector2(200, 120))
+	assert_eq(wh._floor_items.size(), 1, "avec la carte : brise")
+	GlobalGame.upgrades.clear()
+
+
+func test_strong_coffee_doubles_the_boost() -> void:
+	for factor in [1.0, Upgrades.STRONG_COFFEE_TIME]:
+		if factor > 1.0:
+			GlobalGame.upgrades.append("strong_coffee")
+		gordon.boost_time = 0.0
+		wh._spawn_powerup("coffee", Vector2(200, 120))
+		wh._collect_powerup(wh._powerups[-1])
+		assert_almost(gordon.boost_time, GlobalGame.COFFEE_TIME * factor)
+	GlobalGame.upgrades.clear()
+
+
+func test_eager_trex_restocks_at_once_and_bumps() -> void:
+	_clear_shelves()
+	wh._check_restock("camera")
+	assert_eq(_trexes().size(), 0, "sans la carte : il attend")
+	wh._restocking = {}
+	GlobalGame.upgrades.append("eager_trex")
+	wh._check_restock("camera")
+	assert_eq(_trexes().size(), 1)
+	var trex: TRex = _trexes()[0]
+	assert_eq(trex.bump_target, gordon)
+	gordon.frozen = false
+	gordon.position = trex.position + Vector2(trex.direction * 20.0, 0)
+	trex._check_bump()
+	assert_true(gordon.velocity.x * trex.direction > 0.0, "bouscule")
+	assert_null(trex.bump_target, "une seule fois")
+	GlobalGame.upgrades.clear()
+
+
+func test_shepherd_doubles_sheep_and_pays_once() -> void:
+	wh._spawn_sheep()
+	assert_eq(wh._flock.size(), 1)
+	for sheep in wh._flock:
+		sheep.free()
+	wh._flock.clear()
+	wh._sheep = null
+	GlobalGame.upgrades.append("shepherd")
+	wh._spawn_sheep()
+	assert_eq(wh._flock.size(), 2)
+	var sheep: Sheep = wh._flock[0]
+	wh._flock[1].position = Vector2(-500, -500)
+	sheep.set_physics_process(false)
+	sheep.state = Sheep.State.SLEEP
+	sheep.position = Vector2(200, 120)
+	for i in 2:
+		gordon.position = sheep.position + Vector2(20, 0)
+		wh._update_shepherd()
+		gordon.position = sheep.position + Vector2(80, 0)
+		wh._update_shepherd()
+	assert_eq(GlobalGame.stage_bonus, GlobalGame.scale_points(Upgrades.SHEPHERD_POINTS))
+	GlobalGame.upgrades.clear()
+
+
+func test_order_announcements_show_one_at_a_time() -> void:
+	var texts := ["GAME_ORDER_GOLD", "GAME_ORDER_FRAGILE"]
+	wh._announce_later(texts[0], true)
+	wh._announce_later(texts[1], false)
+	var seen := {}
+	var most := 0
+	var limit := Time.get_ticks_msec() + 4000
+	while Time.get_ticks_msec() < limit and (seen.size() < 2 or wh._announce_showing):
+		var visible_now := 0
+		for child in wh.get_children():
+			if child is Label and child.text in texts and child.modulate.a > 0.0 and !child.is_queued_for_deletion():
+				seen[child.text] = true
+				visible_now += 1
+		most = maxi(most, visible_now)
+		await frames(1)
+	assert_eq(most, 1, "jamais deux annonces ensemble")
+	assert_eq(seen.size(), 2, "les deux passent")
+
+
+func test_order_announcements_are_dropped_at_stage_end() -> void:
+	wh._announce_queue.append(["GAME_ORDER_GOLD", true])
+	wh._end_fill_stage()
+	assert_eq(wh._announce_queue.size(), 0)
+
+
+# --- journees speciales --------------------------------------------------------
+
+func _reload_with_day(mode: String) -> void:
+	await after_each()
+	GlobalGame.day_mode = mode
+	await before_each()
+
+
+func test_blackout_lamp_follows_gordon() -> void:
+	assert_null(wh.get_node_or_null("Blackout"))
+	await _reload_with_day("blackout")
+	var dark: Node2D = wh.get_node("Blackout")
+	gordon.position = Vector2(100, 120)
+	dark._process(0.1)
+	assert_eq(dark.material.get_shader_parameter("lamp"), Vector2(100, 108))
+	assert_true(dark.BELT_TOP < BOX_Y - 30, "les bulles restent eclairees")
+
+
+func test_ice_day_slides_and_throws_further() -> void:
+	var normal := gordon.get_throw_distance()
+	await _reload_with_day("ice")
+	assert_true(gordon.icy)
+	assert_almost(gordon.get_throw_distance(), normal * 1.1)
+	wh._clear_stage_entities()
+	assert_false(gordon.icy)
+
+
+func test_inspection_fines_once_and_never_below_zero() -> void:
+	await _reload_with_day("inspection")
+	GlobalGame.ca_delivered = 8
+	wh._spawn_floor_item("camera", Vector2(100, 120))
+	wh._update_inspection(7.0)
+	assert_eq(GlobalGame.ca_delivered, 8)
+	wh._update_inspection(2.0)
+	assert_eq(GlobalGame.ca_delivered, 3)
+	wh._update_inspection(5.0)
+	assert_eq(GlobalGame.ca_delivered, 3, "une seule amende par produit")
+	wh._spawn_floor_item("tablet", Vector2(200, 120))
+	wh._update_inspection(9.0)
+	assert_eq(GlobalGame.ca_delivered, 0)
+	assert_eq(GlobalGame.score, 0)
+	wh._end_fill_stage()
+	assert_eq(GlobalGame.stage_bonus, 0, "amende recue : pas de prime")
+
+
+func test_clean_inspection_pays_a_bonus_once() -> void:
+	await _reload_with_day("inspection")
+	wh._end_fill_stage()
+	assert_eq(GlobalGame.stage_bonus, GlobalGame.INSPECTION_BONUS)
+	assert_eq(GlobalGame.ca_delivered, GlobalGame.INSPECTION_BONUS)
+
+
+# --- premier cycle guide ------------------------------------------------------
+
+## Recharge l'entrepot hors tutoriel termine
+func _restart_as_first_cycle() -> void:
+	wh.queue_free()
+	await frames(2)
+	GlobalProgress.tutorial_done = false
+	await before_each()
+
+
+func test_the_first_cycle_stops_at_six_parcels() -> void:
+	await _restart_as_first_cycle()
+	for i in wh.TUTORIAL_BOXES:
+		assert_eq(wh._stage, wh.Stage.FILL)
+		wh._process(0.01)
+		var box := Box.create()
+		box.setup(["camera"], i + 1)
+		wh._boxes_layer.add_child(box)
+		wh._boxes.append(box)
+		box.add("camera")
+		wh._complete_box(box)
+	wh._process(0.01)
+	assert_eq(wh._stage, wh.Stage.SUMMARY)
+
+
+func test_tips_follow_the_gestures_of_the_first_cycle_only() -> void:
+	assert_eq(wh._tip, null)
+	await _restart_as_first_cycle()
+	assert_eq(wh._tip.text, "WH_TIP_TAKE")
+	wh._use_shelf(wh._shelves[0])
+	assert_eq(wh._tip.text, "WH_TIP_FILL")
+	wh._tip_done("fill")
+	wh._throw(Gordon.THROW_MIN)
+	assert_false(wh._tip.visible)
+	await get_tree().create_timer(1.0).timeout
+
+
+func test_hud_panels_never_overlap() -> void:
+	var locale := TranslationServer.get_locale()
+	var root: Control = wh.get_node("Hud/Root")
+	var lives: Control = root.get_node("LivesPanel")
+	var score: Control = root.get_node("ScorePanel")
+	var info: Control = root.get_node("InfoPanel")
+	for lang in ["en", "fr"]:
+		TranslationServer.set_locale(lang)
+		wh._level = 12
+		GlobalGame.score = 99999
+		GlobalGame.shipped = 999
+		GlobalGame.ca_boxed = 99999
+		wh._refresh_hud()
+		await frames(3)
+		var rects: Array[Rect2] = [lives.get_global_rect(), score.get_global_rect(), info.get_global_rect()]
+		for rect in rects:
+			assert_true(rect.position.x >= 0.0 and rect.end.x <= 480.0, "%s hors ecran %s" % [lang, rect])
+			assert_eq(rect.size.y, rects[0].size.y, "meme hauteur " + lang)
+		assert_true(rects[1].position.x - rects[0].end.x >= 4.0, "%s vies %s" % [lang, rects])
+		assert_true(rects[2].position.x - rects[1].end.x >= 4.0, "%s niveau %s" % [lang, rects])
+		assert_true(score.is_ancestor_of(wh._boxed_label))
+		assert_false(wh._boxed_label.get_global_rect().intersects(wh._timer_label.get_global_rect()), "chrono " + lang)
+		assert_false(wh._combo_label.get_global_rect().intersects(rects[2]), "combo " + lang)
+	TranslationServer.set_locale(locale)

@@ -18,16 +18,16 @@ script = ExtResource("1")
 [node name="Shadow" type="Node2D" parent="."]
 script = ExtResource("3")
 center = Vector2(0, -1)
-radius = Vector2(18, 3)
+radius = Vector2(20, 3)
 
 [node name="Driver" type="Sprite2D" parent="."]
 visible = false
-position = Vector2(-4, -19)
+position = Vector2(-2, -26)
 scale = Vector2(0.75, 0.75)
 texture = SubResource("Atlas_driver")
 
 [node name="Sprite" type="Sprite2D" parent="."]
-position = Vector2(0, -16)
+position = Vector2(0, -20)
 texture = ExtResource("2")
 
 [node name="Body" type="StaticBody2D" parent="."]

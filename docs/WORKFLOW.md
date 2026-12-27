@@ -16,7 +16,7 @@ godot --path . -s tools/screenshots.gd -- <dossier>                 # vérifier 
 
 - `tests/test_*.gd` : `extends TestCase`, méthodes `test_*`, `before_each` / `after_each` ; `await` possible.
 - Le lanceur est une **scène** (pas `-s`) pour que les autoloads soient des identifiants.
-- Scores dans `user://test_scores.cfg` (`GlobalGame.scores_path`). Ne pas appeler `set_difficulty` (écrit settings.cfg) : affecter `GlobalGame.difficulty`.
+- Scores dans `user://test_scores.cfg` (`GlobalGame.scores_path`). Progression dans `user://test_progress.cfg` (`GlobalProgress.progress_path`), vierge à chaque test. Ne pas appeler `set_difficulty` (écrit settings.cfg) : affecter `GlobalGame.difficulty`.
 - `test_warehouse.gd` instancie la vraie scène, coupe `_process` et appelle les méthodes privées. Un carton posé à la main doit être à x = 440 pour être « arrivé ».
 - Une erreur de script n'échoue pas forcément le test : lire aussi les `SCRIPT ERROR` de la sortie.
 
@@ -44,18 +44,21 @@ Ville : voir STAGE3.md avant de lancer `citySprites.py`. Nouveau sprite : l'ajou
 ## Captures et GIF
 
 ```bash
-./generate_screenshots.sh [dossier] ; ./generate_gif.sh [dossier]   # même dossier = une seule partie jouée
-./tools/capture/capture.sh [dossier_images]                         # les deux
+./generate_media.sh [screenshots|gif]   # une seule partie jouée ; sans argument, les deux
 godot --headless --path . --fixed-fps 30 -s tools/capture/capture.gd -- <dossier>   # tester le pilote sans affichage
 ```
-Le pilote `capture.gd` joue une partie à graine fixe. Il lâche les touches à la distance de freinage, sinon il se coince contre une étagère. Vies maintenues ≥ 2, feux grillés remis à zéro en ville, scores.cfg sauvegardé puis restauré. `CAPTURE_DEBUG=1` affiche son état.
+Le pilote `capture.gd` joue une partie à graine fixe. Il lâche les touches à la distance de freinage, sinon il se coince contre une étagère. Vies maintenues ≥ 2, feux grillés remis à zéro en ville, scores.cfg sauvegardé puis restauré, progression à part (`capture_progress.cfg`) avec `tutorial_done` forcé (sinon JOUER saute l'écran TOUCHES et le storyboard casse). `CAPTURE_DEBUG=1` affiche son état.
 
-En ville, le pilote roule dans la voie de droite, double les voitures par la gauche et va jusqu'à la dernière livraison (il affiche `ville : n/total colis`). Au step 1 il force une rupture de stock (`restock`) ; au quai la voiture est garée en premier pour voir un départ. La partie sans affichage ne se déroule pas comme l'enregistrement (autant de cartons au step 1 non garanti) : vérifier les repères sur `marks.txt` d'un vrai enregistrement (~8 min).
+En ville, le pilote roule dans la voie de droite, double les voitures par la gauche et va jusqu'à la dernière livraison (il affiche `ville : n/total colis`), lance du volant quand un client est à portée, ramène un véhicule vide au parking avant le suivant, puis valide le bilan réussi pour montrer le choix de carte (`upgrade`). Au step 1 il force une rupture de stock (`restock`), puis coupe le stage (`_step1_done`) dès que les repères sont pris et que `DEMO_BOXES` (5) cartons sont au quai ; au quai la voiture est garée en premier pour voir un départ. La partie sans affichage ne se déroule pas comme l'enregistrement (autant de cartons au step 1 non garanti) : vérifier les repères sur `marks.txt` d'un vrai lancement. La liste des captures (`SHOTS`) et des extraits (`SEGMENTS`) est dans `capture.gd` : seules ces images sont écrites.
 
 ## Exports
 
 ```bash
 ./export_html5.sh && ./generate_itchio.sh   # web + visuels itch.io
 ./export_snap.sh [--install]                # snap (snapcraft)
+./export_flathub.sh                         # bundle Flathub (captures commitées et poussées)
+./update_version.sh [X.Y.Z "changement"…]  # nouvelle version
 ```
+Version : la première `<release>` de `export/Linux/flatpak/org.dupot.packandship.appdata.xml` fait foi ; ne pas modifier `config/version` à la main.
+
 Page : https://dupot-org.itch.io/pack-ship ; description : `export/itchio/description.html`.

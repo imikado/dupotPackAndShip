@@ -1,28 +1,87 @@
 extends SceneTree
 # Pilote automatique pour enregistrer le GIF de demo et les captures
-# (voir tools/capture/capture.sh).
+# (lance par ./generate_media.sh).
 #
-# Lance par Godot en mode Movie Maker (--write-movie, temps fixe) : chaque image
-# est enregistree, la partie est reproductible (graine fixe). Les moments
-# marquants sont notes dans <dossier>/marks.txt (« nom numero_d_image »), que
-# capture.sh relit pour choisir les captures et les extraits du GIF.
+# Temps fixe (--fixed-fps, hors Movie Maker : le jeu tourne aussi vite que la
+# machine) et graine fixe : la partie est reproductible. Une image sur
+# SAMPLE_EVERY est rendue et gardee un peu plus d'une seconde en memoire ; seules
+# les captures (SHOTS) et les images des extraits du GIF (SEGMENTS) sont ecrites,
+# calees sur les moments marquants (notes dans <dossier>/marks.txt).
+# Sortie : <dossier>/shots/*.png, <dossier>/g*.png et gif.txt (liste concat de
+# ffmpeg).
 #
 # Storyboard : menu, ecran TOUCHES, step 1 joue par le bot, bilan du step 1,
 # composition de flotte (FleetPicker), step 2 au quai (LoadingDock : file de
-# colis, transpalette, colonne de vehicules), bilan anime du step 2, step 3 en
+# colis, chariot, colonne de vehicules), bilan anime du step 2, step 3 en
 # ville (ordre de conduite, livraisons, changement de vehicule) et son bilan.
 #
-# Usage : godot --path . --fixed-fps 30 --write-movie <dossier>/f.png \
-#             -s tools/capture/capture.gd -- <dossier>
+# Usage : godot --path . --resolution 1440x810 --fixed-fps 30 --disable-vsync \
+#             -s tools/capture/capture.gd -- <dossier> [screenshots|gif]
+
+const FPS := 30
+const SIZE := Vector2i(1440, 810)
+# Une image sur 3 : 10 images/s, la cadence du GIF
+const SAMPLE_EVERY := 3
+# Images gardees en memoire pour les decalages negatifs (-1 s au plus)
+const RING_FRAMES := 36
+
+# Captures : [nom, repere, decalage (s)] ; absentes si le repere manque
+const SHOTS := [
+	["menu", "menu", 0.0],
+	["controls", "controls", 0.0],
+	["contracts", "game_begin", 3.0],
+	["game", "game_begin", 9.0],
+	["throw", "throw", 0.2],
+	["sheep", "sheep", 7.0],
+	["trex", "trex", 3.0],
+	["restock", "restock", 2.5],
+	["streak", "streak", 0.3],
+	["dockstack", "dockpile", 1.2],
+	["late_game", "game_end", -1.0],
+	["summary1", "summary_1", 0.6],
+	["fleet", "fleet", 1.6],
+	["dock", "dock_begin", 3.0],
+	["fork", "pallet_full", 0.3],
+	["push", "unload", -1.0],
+	["unload", "unload", 0.3],
+	["depart", "depart", 0.4],
+	["minimap", "carry", 0.75],
+	["summary2", "summary_2", 2.0],
+	["order", "city_order", 0.8],
+	["city", "city", 1.0],
+	["delivery", "delivery", 0.25],
+	["city_throw", "city_throw", 0.2],
+	["next_vehicle", "next_vehicle", 0.8],
+	["summary3", "summary_3", 2.0],
+	["upgrade", "upgrade", 1.2],
+]
+# GIF : menu, puis des extraits de chaque stage du cycle (step 1, flotte, quai
+# avec chariot et depart, ville, bilan) : [repere, decalage, repere, decalage]
+const SEGMENTS := [
+	["menu", -0.5, "menu", 0.5],
+	["game_begin", 8.0, "game_begin", 10.0],
+	["fleet", 1.2, "fleet", 2.8],
+	["pallet_full", -0.8, "unload", 0.6],
+	["depart", -0.5, "depart", 0.7],
+	["city_order", 0.6, "city_order", 1.4],
+	["delivery", -0.7, "delivery", 0.4],
+	["next_vehicle", -0.2, "next_vehicle", 0.6],
+	["summary_3", 1.2, "summary_3", 2.2],
+]
 
 # Storyboard (secondes)
-const MENU_TIME := 3.0
+# Le titre finit son entree a 2,9 s ; capture du menu a 70 % de MENU_TIME
+const MENU_TIME := 4.5
 const CONTROLS_TIME := 2.5
 # Duree d'un stage pour la demo (GlobalGame.step_minutes, sans toucher aux
-# reglages enregistres) : le step 1 se termine tout seul par son minuteur
+# reglages enregistres) : minuteur garde-fou du step 1, coupe avant (_step1_done)
 const STEP_MINUTES := 1
+# Reperes du step 1 a avoir pris avant de le couper
+const STEP1_MARKS := ["game_begin", "throw", "sheep", "trex", "restock", "streak", "dockpile"]
 # Le mouton vient dormir dans une allee (evenement force pour la demo)
 const SHEEP_TIME := 12.0
+# Rupture de stock forcee : le T-Rex vient reapprovisionner (repere restock)
+const RESTOCK_TIME := 30.0
 # Bilan du step 1 laisse ouvert, puis flotte composee vehicule par vehicule
 const SUMMARY1_TIME := 1.2
 const FLEET_SHOW_TIME := 0.8
@@ -32,16 +91,31 @@ const FLEET_CONFIRM_DELAY := 1.0
 const SUMMARY2_TIME := 2.2
 const SUMMARY2_LINGER := 0.8
 # Step 3 : ordre de conduite (le vehicule le moins charge passe en premier,
-# pour voir vite un changement de vehicule), conduite vers les vrais clients,
-# puis bilan
+# pour voir vite un changement de vehicule), conduite vers les vrais clients
+# jusqu'a la derniere livraison, puis bilan
 const CITY_ORDER_DELAY := 0.9
 const CITY_ORDER_STEP := 0.35
-const CITY_DRIVE_TIME := 32.0
 const SUMMARY3_TIME := 3.0
-# Step 2 : 3 colis poses sur le transpalette puis vides dans un vehicule,
-# le reste de la file charge a la main
-const PALLET_DEMO_BOXES := 3
-const FLEET_DEMO := ["truck_big", "truck_med", "car", "scooter"]
+# Choix de la carte d'amelioration laisse ouvert
+const UPGRADE_TIME := 2.0
+# Step 2 : au volant du chariot, jusqu'a 3 colis pris a la file puis vides dans
+# un vehicule ; Gordon descend, le reste de la file charge a la main. Il en reste au moins 3 a la main : la
+# voiture part alors avant la fin du stage, depart visible a l'ecran
+const FORK_DEMO_BOXES := 3
+const MANUAL_MIN_BOXES := 3
+# Cartons au quai qui suffisent a la suite (2 au chariot + charge a la main) ;
+# une minute entiere n'en donne pas plus
+const DEMO_BOXES := MANUAL_MIN_BOXES + 2
+# Conduite en ville : voie de droite (celle de la circulation, TrafficCar.LANE),
+# doublement par la gauche si une voiture est devant a moins de CITY_PASS_DIST
+const CITY_LANE := 18.0
+const CITY_PASS_DIST := 100.0
+const CITY_AIM_AHEAD := 45.0
+# Distance a la porte ou le pilote s'arrete pour descendre
+const CITY_STOP_DIST := 45.0
+# La voiture (2 colis) en premier : elle est vite pleine, on voit un depart
+# meme quand le step 1 n'a rempli que peu de cartons
+const FLEET_DEMO := ["car", "truck_big", "truck_med", "scooter"]
 
 const SCORES_PATH := "user://scores.cfg"
 
@@ -70,6 +144,14 @@ var _marks := {}
 var _scores_backup: PackedByteArray = []
 var _had_scores := false
 
+# Images : tampon [numero, Image], captures en attente, images du GIF ecrites
+var _ring: Array = []
+var _shot_targets := {}  # numero d'image -> noms des captures
+var _gif_saved := {}  # numero d'image -> true
+var _only := ""
+var _headless := false
+var _done := false
+
 # Etat du pilote
 var _game: Node = null
 var _goal := Vector2.ZERO
@@ -86,6 +168,7 @@ var _throw_hold := 0.0
 var _stuck_time := 0.0
 var _last_pos := Vector2.ZERO
 var _sheep_sent := false
+var _restock_sent := false
 
 # Etat des segments apres le step 1
 var _phase_time := 0.0
@@ -95,14 +178,21 @@ var _city_path: Array[Vector2] = []
 var _city_target := {}
 var _city_vehicle := -1
 var _city_left := 0
+var _city_returning := false
 var _city_stuck := 0.0
 var _city_reverse := 0.0
 var _city_wait := 0.0
+var _city_from := Vector2.ZERO
+var _city_pass := 0.0
+# A pied : points a suivre et temps passe bloque
+var _walk: Array[Vector2] = []
+var _walk_stuck := 0.0
+var _walk_last := Vector2.ZERO
 var _fleet_added := 0
 var _dock_scene: Node = null
 var _dock_phase := 0
-var _dock_pallet_count := 0
-var _dock_depart_seen := false
+var _dock_fork_count := 0
+var _dock_fork_goal := 0
 var _dock_cooldown := 0.0
 var _dock_start_time := 0.0
 
@@ -112,7 +202,10 @@ func _initialize() -> void:
 	GlobalTransition = root.get_node("GlobalTransition")
 	var args := OS.get_cmdline_user_args()
 	_out = args[0] if args.size() > 0 else OS.get_user_data_dir().path_join("capture")
-	DirAccess.make_dir_recursive_absolute(_out)
+	_only = args[1] if args.size() > 1 else ""
+	DirAccess.make_dir_recursive_absolute(_out.path_join("shots"))
+	# Sans affichage il n'y a pas d'image : seuls les reperes sont notes
+	_headless = DisplayServer.get_name() == "headless"
 	seed(20261129)
 	# La partie de demo ne doit pas entrer dans les meilleurs scores
 	_had_scores = FileAccess.file_exists(SCORES_PATH)
@@ -125,6 +218,12 @@ func _initialize() -> void:
 
 
 func _setup() -> void:
+	# Ni le portefeuille du joueur, ni ses cartes debloquees
+	var progress := root.get_node("GlobalProgress")
+	progress.progress_path = "user://capture_progress.cfg"
+	progress.load_progress()
+	# Sans le premier cycle guide : JOUER montre alors l'ecran TOUCHES
+	progress.tutorial_done = true
 	GlobalGame.language = "en"
 	TranslationServer.set_locale("en")
 	GlobalGame.difficulty = GlobalGame.Difficulty.HARD
@@ -134,8 +233,91 @@ func _setup() -> void:
 
 
 func _mark(name: String) -> void:
-	if !_marks.has(name):
-		_marks[name] = _frame
+	if _marks.has(name):
+		return
+	_marks[name] = _frame
+	if _headless:
+		return
+	if _only != "gif":
+		for shot in SHOTS:
+			if shot[1] != name:
+				continue
+			var target := _target(name, shot[2])
+			if target > _frame:
+				if !_shot_targets.has(target):
+					_shot_targets[target] = []
+				_shot_targets[target].append(shot[0])
+			else:
+				_save_shot_from_ring(shot[0], target)
+	# Debut d'extrait dans le passe : les images du tampon sont reprises
+	for entry in _ring:
+		_keep_for_gif(entry[0], entry[1])
+
+
+# Numero d'image d'un repere + decalage (l'image « repere » est celle qui suit)
+func _target(mark: String, offset: float) -> int:
+	return maxi(1, _marks[mark] + int(offset * FPS) + 1)
+
+
+func _in_segment(frame: int, segment: Array) -> bool:
+	if !_marks.has(segment[0]) or frame < _target(segment[0], segment[1]):
+		return false
+	return !_marks.has(segment[2]) or frame < _target(segment[2], segment[3])
+
+
+func _keep_for_gif(frame: int, image: Image) -> void:
+	if _only == "screenshots" or frame % SAMPLE_EVERY != 0 or _gif_saved.has(frame):
+		return
+	for segment in SEGMENTS:
+		if _in_segment(frame, segment):
+			image.save_png(_out.path_join("g%06d.png" % frame))
+			_gif_saved[frame] = true
+			return
+
+
+# Derniere image du tampon qui ne depasse pas la cible
+func _save_shot_from_ring(name: String, target: int) -> void:
+	if _ring.is_empty():
+		return
+	var best: Image = _ring[0][1]
+	for entry in _ring:
+		if entry[0] <= target:
+			best = entry[1]
+	best.save_png(_out.path_join("shots/%s.png" % name))
+
+
+# Lit l'image une fois rendue
+func _sample(frame: int) -> void:
+	await RenderingServer.frame_post_draw
+	if _done:
+		return
+	var image := root.get_texture().get_image()
+	image.convert(Image.FORMAT_RGB8)
+	if image.get_size() != SIZE:
+		image.resize(SIZE.x, SIZE.y, Image.INTERPOLATE_NEAREST)
+	_ring.append([frame, image])
+	while _ring[0][0] < frame - RING_FRAMES:
+		_ring.pop_front()
+	for name in _shot_targets.get(frame, []):
+		image.save_png(_out.path_join("shots/%s.png" % name))
+	_shot_targets.erase(frame)
+	_keep_for_gif(frame, image)
+
+
+func _write_gif_list() -> void:
+	var lines := PackedStringArray()
+	var frames := _gif_saved.keys()
+	frames.sort()
+	for segment in SEGMENTS:
+		if !_marks.has(segment[0]) or !_marks.has(segment[2]):
+			print("Repere manquant : segment ", segment, " ignore")
+			continue
+		for frame in frames:
+			if _in_segment(frame, segment):
+				lines.append("file '%s'" % _out.path_join("g%06d.png" % frame))
+	var file := FileAccess.open(_out.path_join("gif.txt"), FileAccess.WRITE)
+	file.store_string("\n".join(lines) + "\n")
+	file.close()
 
 
 func _process(delta: float) -> bool:
@@ -162,6 +344,12 @@ func _process(delta: float) -> bool:
 			_capture_summary(delta, 2)
 		9:
 			_capture_step3(delta)
+	if !_headless and !_done:
+		# Rendu coupe sur les images qui ne servent pas (le jeu avance quand meme)
+		var wanted := _frame % SAMPLE_EVERY == 0 or _shot_targets.has(_frame)
+		RenderingServer.render_loop_enabled = wanted
+		if wanted:
+			_sample(_frame)
 	return false
 
 
@@ -193,8 +381,8 @@ func _goto_warehouse() -> void:
 		_phase_time = 0.0
 
 
-## Step 1 : le bot existant joue jusqu'a la fin du stage (minuteur), puis le
-## bilan s'ouvre : on le repere et on passe au segment suivant
+## Step 1 : le bot existant joue jusqu'a avoir tout montre (ou au minuteur), puis
+## le bilan s'ouvre : on le repere et on passe au segment suivant
 func _capture_step1(delta: float) -> void:
 	if !is_instance_valid(_game) or current_scene != _game:
 		_finish()
@@ -209,9 +397,28 @@ func _capture_step1(delta: float) -> void:
 		_phase_time = 0.0
 		return
 	_drive(delta)
+	if _game._playing and _step1_done():
+		_release_all()
+		_game._end_fill_stage()
 	# Garde-fou : si le stage ne se termine jamais, on force son bilan
 	if _time >= MENU_TIME + CONTROLS_TIME + STEP_MINUTES * 60.0 + 30.0:
 		_game._end_fill_stage()
+
+
+## Assez de cartons au quai, reperes pris et leurs captures / extraits passes
+func _step1_done() -> bool:
+	if _game._dock.size() < DEMO_BOXES:
+		return false
+	for mark in STEP1_MARKS:
+		if !_marks.has(mark):
+			return false
+	for shot in SHOTS:
+		if shot[1] in STEP1_MARKS and _frame <= _target(shot[1], shot[2]):
+			return false
+	for segment in SEGMENTS:
+		if segment[2] in STEP1_MARKS and _frame <= _target(segment[2], segment[3]):
+			return false
+	return true
 
 
 ## Bilan de fin de stage : laisse ouvert (compteurs animes) puis valide par
@@ -250,24 +457,43 @@ func _capture_step3(delta: float) -> void:
 		return
 	if city._ended:
 		_release_all()
+		if !_marks.has("summary_3"):
+			print("ville : ", city.delivered_boxes(), "/", city._customers.size(), " colis, objectif ", city.required_boxes(), ", CA ", GlobalGame.ca_delivered)
 		_mark("summary_3")
 		_city_wait += delta
-		if _city_wait >= SUMMARY3_TIME:
-			_mark("cycle_end")
-			_finish()
+		_capture_upgrade(city)
 		return
 	if !city._started:
 		_order_city(city)
 		return
-	if _phase_time >= CITY_DRIVE_TIME:
-		city._end_stage()
-		return
+	# Pas de limite propre au pilote : la tournee finit quand tout est livre,
+	# ou par le chrono du jeu
 	_drive_city(city, delta)
+
+
+## Bilan valide, puis choix de la carte (seulement si la tournee est reussie :
+## sinon la validation relancerait la ville)
+func _capture_upgrade(city) -> void:
+	if _city_wait < SUMMARY3_TIME:
+		return
+	var picker = _find_script_child(city, "UpgradePicker.gd")
+	if picker:
+		_mark("upgrade")
+	else:
+		var summary = _find_script_child(city, "StageSummary.gd")
+		if summary and city.delivered_boxes() >= city.required_boxes() and _city_wait < SUMMARY3_TIME + 1.0:
+			summary.confirm()
+			return
+	if _city_wait >= SUMMARY3_TIME + UPGRADE_TIME or (!picker and _city_wait >= SUMMARY3_TIME + 1.0):
+		_mark("cycle_end")
+		_finish()
 
 
 ## Ordre de passage montre a l'ecran : le vehicule le moins charge est pris
 ## puis remonte en tete, et la tournee demarre
 func _order_city(city) -> void:
+	# La demo conduit au plus proche : pas de carte de choix
+	city.map_enabled = false
 	var picker = city._picker
 	if !is_instance_valid(picker):
 		return
@@ -299,6 +525,8 @@ func _order_city(city) -> void:
 
 ## Conduit vers le client le plus proche du vehicule en cours, par les rues
 func _drive_city(city, delta: float) -> void:
+	# Le pilote grille les feux : pas d'arrestation pendant la demo
+	city._red_faults = 0
 	var vehicle = city._vehicles[city._current]
 	var left: int = vehicle.boxes.size()
 	if city._current != _city_vehicle:
@@ -312,14 +540,43 @@ func _drive_city(city, delta: float) -> void:
 		_city_left = left
 	if _phase_time >= 3.0:
 		_mark("city")
-	if _city_path.is_empty() or _city_target.done:
+	# Vehicule vide : on replanifie une fois, vers le parking
+	if city._returning != _city_returning:
+		_city_returning = city._returning
+		_city_path.clear()
+		_walk.clear()
+	if city._on_foot:
+		_walk_city(city, vehicle, delta)
+		return
+	if _city_path.is_empty() or (!_city_returning and _city_target.done):
 		_plan_city(city, vehicle)
 		if _city_path.is_empty():
 			return
-	var to: Vector2 = _city_path[0] - vehicle.position
-	if to.length() < (26.0 if _city_path.size() > 1 else 6.0):
-		_city_path.pop_front()
+	# Client a portee : le colis est lance du volant (sans ecart pour la demo)
+	var ratio: float = absf(vehicle.speed) / float(GlobalGame.VEHICLES[vehicle.kind].top_speed)
+	var target: Dictionary = city._throw_target()
+	if !_city_returning and !target.is_empty() and city._flight.is_empty() and city.can_throw(target.box) and ratio < city.THROW_SPEED_MAX:
+		city.throw_parcel(Vector2.ZERO)
+		_mark("city_throw")
+	# Devant la porte : on freine, puis on descend a l'arret
+	if !_city_returning and _city_path.size() == 1 and vehicle.position.distance_to(_city_target.pos) < CITY_STOP_DIST:
+		_press("move_left", false)
+		_press("move_right", false)
+		_press("move_up", vehicle.speed < -city.SKIP_SPEED)
+		_press("move_down", vehicle.speed > city.SKIP_SPEED)
+		if absf(vehicle.speed) <= city.SKIP_SPEED:
+			_release_moves()
+			_walk.clear()
+			city.use_vehicle()
 		return
+	var goal: Vector2 = _city_path[0]
+	var along: Vector2 = goal - _city_from
+	var left_dist: float = along.normalized().dot(goal - vehicle.position)
+	if vehicle.position.distance_to(goal) < 6.0 or (_city_path.size() > 1
+			and (vehicle.position.distance_to(goal) < 26.0 or left_dist < 26.0)):
+		_city_from = _city_path.pop_front()
+		return
+	var to: Vector2 = _city_aim(city, vehicle, delta) - vehicle.position
 	var turn := wrapf(to.angle() - vehicle.heading, -PI, PI)
 	# Coince contre un mur ou une voiture : petite marche arriere
 	_city_stuck = _city_stuck + delta if absf(vehicle.speed) < 8.0 else 0.0
@@ -341,10 +598,97 @@ func _drive_city(city, delta: float) -> void:
 	_press("move_up", vehicle.speed < limit)
 
 
+## A pied, sans teleportation : prendre le colis a l'arriere, le porter a la
+## porte, puis remonter s'il en reste, en contournant le vehicule
+func _walk_city(city, vehicle, delta: float) -> void:
+	var gordon = city._gordon
+	var pos: Vector2 = gordon.position
+	var door: Vector2 = _city_target.pos
+	var half: Vector2 = vehicle.half_size
+	var forward := Vector2.from_angle(vehicle.heading)
+	var lateral := forward.orthogonal()
+	# Coince : on passe au point suivant
+	_walk_stuck = _walk_stuck + delta if pos.distance_to(_walk_last) < 0.5 else 0.0
+	_walk_last = pos
+	if _walk_stuck > 1.0 and !_walk.is_empty():
+		_walk_stuck = 0.0
+		_walk.pop_front()
+	if !_walk.is_empty() and pos.distance_to(_walk[0]) < 3.0:
+		_walk.pop_front()
+	if _walk.is_empty():
+		var goal := door
+		if !gordon.carrying:
+			if _city_target.done or city._returning:
+				# Portiere : sur le flanc, vers l'avant, loin du coffre
+				var side := 1.0 if (pos - vehicle.position).dot(lateral) >= 0.0 else -1.0
+				goal = vehicle.position + lateral * side * (half.x + 8.0) + forward * half.y
+			else:
+				goal = vehicle.position - forward * (half.y + 8.0)
+		if pos.distance_to(goal) < 5.0:
+			_release_moves()
+			# Mains vides et plus rien a prendre : on est a la portiere
+			if !gordon.carrying and (_city_target.done or city._returning):
+				city.use_vehicle()
+			else:
+				city.interact()
+			return
+		# Par le coin arriere, du cote du but (ou de Gordon pour aller au coffre)
+		var from_side := pos if goal != door else door
+		var side := 1.0 if (from_side - vehicle.position).dot(lateral) >= 0.0 else -1.0
+		var corner: Vector2 = vehicle.position + lateral * side * (half.x + 9.0) - forward * (half.y + 9.0)
+		_walk.append(corner)
+		_walk.append(goal)
+	var to: Vector2 = _walk[0] - pos
+	_press("move_left", to.x < -1.5)
+	_press("move_right", to.x > 1.5)
+	_press("move_up", to.y < -1.5)
+	_press("move_down", to.y > 1.5)
+
+
+func _release_moves() -> void:
+	for action in ["move_left", "move_right", "move_up", "move_down"]:
+		_press(action, false)
+
+
+## Point vise : un peu en avant sur le troncon en cours, dans la voie de droite,
+## ou celle de gauche le temps de depasser ou d'eviter une voiture
+func _city_aim(city, vehicle, delta: float) -> Vector2:
+	var goal: Vector2 = _city_path[0]
+	var along: Vector2 = goal - _city_from
+	# Troncon court (depot, devant la porte) : droit sur le point
+	if along.length() < 80.0 or _city_path.size() == 1:
+		return goal
+	var dir := along.normalized()
+	var right := Vector2(-dir.y, dir.x)
+	_city_pass = maxf(0.0, _city_pass - delta)
+	for car in city._traffic:
+		var d: Vector2 = car.position - vehicle.position
+		var ahead := d.dot(dir)
+		var side: float = (car.position - _city_from).dot(right)
+		if ahead > 0.0 and ahead < CITY_PASS_DIST and side > 4.0 and side < CITY_LANE * 2.0:
+			_city_pass = 0.8
+	var done := clampf((vehicle.position - _city_from).dot(dir) + CITY_AIM_AHEAD, 0.0, along.length())
+	return _city_from + dir * done + right * (-CITY_LANE if _city_pass > 0.0 else CITY_LANE)
+
+
 ## Trajet dans les rues : carrefour le plus proche, puis une ligne droite par
-## axe jusqu'au carrefour du client, puis le bord de rue devant sa porte
+## axe jusqu'au carrefour du client, puis le bord de rue devant sa porte.
+## Vehicule vide : par la rue du bas jusqu'au parking
 func _plan_city(city, vehicle) -> void:
 	_city_path.clear()
+	_city_from = vehicle.position
+	var here: Vector2 = (vehicle.position - Vector2.ONE * city.MARGIN) / city.CELL
+	var from := Vector2i(clampi(roundi(here.x), 0, city.GRID - 1), clampi(roundi(here.y), 0, city.GRID - 1))
+	if city._returning:
+		var col := clampi(roundi((city.DEPOT.x - city.MARGIN) / city.CELL), 0, city.GRID - 1)
+		var bottom: Vector2 = city.inter(Vector2i(col, city.GRID - 1))
+		_city_path.append(city.inter(from))
+		_city_path.append(city.inter(Vector2i(from.x, city.GRID - 1)))
+		_city_path.append(bottom)
+		_city_path.append(Vector2(city.DEPOT.x, bottom.y))
+		_city_path.append(city.DEPOT)
+		_dedupe_city_path()
+		return
 	var best := INF
 	for c in city._customers:
 		if c.done or c.vehicle != city._current:
@@ -355,8 +699,6 @@ func _plan_city(city, vehicle) -> void:
 			_city_target = c
 	if best == INF:
 		return
-	var here: Vector2 = (vehicle.position - Vector2.ONE * city.MARGIN) / city.CELL
-	var from := Vector2i(clampi(roundi(here.x), 0, city.GRID - 1), clampi(roundi(here.y), 0, city.GRID - 1))
 	# Au depart du depot : d'abord rejoindre la rue du bas
 	if vehicle.position.distance_to(city.DEPOT) < city.DEPOT_REACH:
 		_city_path.append(Vector2(city.DEPOT.x, city.inter(Vector2i(0, city.GRID - 1)).y))
@@ -370,10 +712,17 @@ func _plan_city(city, vehicle) -> void:
 	var corner := Vector2i(from.x, ci.y) if along_x else Vector2i(ci.x, from.y)
 	_city_path.append(city.inter(corner))
 	_city_path.append(city.inter(ci))
+	_dedupe_city_path()
 	if along_x:
 		_city_path.append(Vector2(door.x, city.inter(ci).y + signf(off.y) * 12.0))
 	else:
 		_city_path.append(Vector2(city.inter(ci).x + signf(off.x) * 12.0, door.y))
+
+
+func _dedupe_city_path() -> void:
+	for i in range(_city_path.size() - 1, 0, -1):
+		if _city_path[i].is_equal_approx(_city_path[i - 1]):
+			_city_path.remove_at(i)
 
 
 ## Composition de la flotte : le selecteur est montre vide, puis les
@@ -411,8 +760,7 @@ func _goto_dock(delta: float) -> void:
 	if scene and scene.get_script() and scene.get_script().resource_path.ends_with("LoadingDock.gd"):
 		_dock_scene = scene
 		_dock_phase = 0
-		_dock_pallet_count = 0
-		_dock_depart_seen = false
+		_dock_fork_count = 0
 		_dock_start_time = _time
 		_mark("dock_begin")
 		_step = 7
@@ -421,7 +769,7 @@ func _goto_dock(delta: float) -> void:
 		_finish()
 
 
-## Step 2 (LoadingDock) : file de colis a gauche, transpalette, colonne de
+## Step 2 (LoadingDock) : file de colis a gauche, chariot, colonne de
 ## vehicules a droite ; le stage se termine par son minuteur ou file vide
 func _capture_step2(delta: float) -> void:
 	if !is_instance_valid(_dock_scene) or current_scene != _dock_scene:
@@ -437,6 +785,9 @@ func _capture_step2(delta: float) -> void:
 			_phase_time = 0.0
 		return
 	_drive_dock(delta)
+	# Un vehicule plein est parti (charge a la main ou au chariot)
+	if !GlobalGame.delivery_fleet.is_empty():
+		_mark("depart")
 	# Garde-fou : si le stage ne se termine jamais, on force son bilan
 	if _time - _dock_start_time > STEP_MINUTES * 60.0 + 30.0:
 		_dock_scene._end_load_stage()
@@ -450,6 +801,18 @@ func _finish() -> void:
 	var file := FileAccess.open(_out.path_join("marks.txt"), FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")
 	file.close()
+	_done = true
+	if !_headless:
+		# Captures visees apres la fin de la partie : derniere image
+		for target in _shot_targets:
+			for name in _shot_targets[target]:
+				_save_shot_from_ring(name, target)
+		if _only != "gif":
+			for shot in SHOTS:
+				if !_marks.has(shot[1]):
+					print("Repere « ", shot[1], " » absent : pas de capture ", shot[0])
+		if _only != "screenshots":
+			_write_gif_list()
 	if _had_scores:
 		var f := FileAccess.open(SCORES_PATH, FileAccess.WRITE)
 		f.store_buffer(_scores_backup)
@@ -516,6 +879,9 @@ func _drive(delta: float) -> void:
 		_sheep_sent = true
 		_game._start_event("sheep")
 		_mark("sheep")
+	if !_restock_sent and _time >= MENU_TIME + CONTROLS_TIME + RESTOCK_TIME:
+		_restock_sent = true
+		_force_restock()
 
 	if _throw_phase > 0:
 		_do_throw(delta)
@@ -528,6 +894,22 @@ func _drive(delta: float) -> void:
 			_arrived(gordon)
 		return
 	_follow(gordon, delta)
+
+
+## Vide le stock d'un produit (de preference demande par aucun carton) : le jeu
+## lance alors son reassort normal
+func _force_restock() -> void:
+	var wanted: Array = [_game._gordon.carried]
+	for box in _game._boxes:
+		wanted.append_array(box.items)
+	var products: Array = GlobalGame.products_for_level(_game._level)
+	var free := products.filter(func(p): return !(p in wanted))
+	var product: String = free[0] if !free.is_empty() else products[0]
+	for shelf in _game._shelves:
+		for i in shelf.slots.size():
+			if shelf.slots[i] == product:
+				shelf.set_slot(i, "")
+	_game._check_restock(product)
 
 
 func _track_marks() -> void:
@@ -797,13 +1179,13 @@ func _drive_dock(delta: float) -> void:
 	var gordon = _dock_scene._gordon
 	_dock_cooldown = maxf(0.0, _dock_cooldown - delta)
 	if OS.has_environment("CAPTURE_DEBUG") and _frame % 15 == 0:
-		var pallet_n := -1
-		var pallet_pos := Vector2.ZERO
-		if _dock_scene._pallet:
-			pallet_n = _dock_scene._pallet.boxes.size()
-			pallet_pos = _dock_scene._pallet.position
+		var fork_n := -1
+		var fork_pos := Vector2.ZERO
+		if _dock_scene._fork:
+			fork_n = _dock_scene._fork.boxes.size()
+			fork_pos = _dock_scene._fork.position
 		print(_frame, " dock phase=", _dock_phase,
-			" pos=", gordon.position.round(), " pallet=", pallet_n, " @", pallet_pos.round(),
+			" pos=", gordon.position.round(), " fork=", fork_n, " @", fork_pos.round(),
 			" vel=", gordon.velocity.round(), " pressed=", _pressed,
 			" carry=", _dock_scene._carried_box != null, " file=", _dock_scene._dock.size(),
 			" gares=", _dock_scene._parked.size())
@@ -817,64 +1199,74 @@ func _drive_dock(delta: float) -> void:
 			if !_dock_scene._parked.is_empty():
 				_dock_phase = 1
 		1:
-			_dock_phase_pallet(gordon, delta)
-		2, 3:
-			_dock_phase_push(gordon, delta)
+			_dock_phase_enter(gordon, delta)
+		2:
+			_dock_phase_take(gordon, delta)
+		3:
+			_dock_phase_unload(gordon, delta)
 		4:
 			_dock_phase_manual(gordon, delta)
 
 
-## Pose PALLET_DEMO_BOXES colis de la tete de file sur le transpalette
-func _dock_phase_pallet(gordon, delta: float) -> void:
-	if _dock_scene._pallet == null:
+## Rejoint le chariot a pied et monte au volant
+func _dock_phase_enter(gordon, delta: float) -> void:
+	if _dock_scene._fork == null:
 		return
-	if _dock_scene._carried_box == null:
-		if _dock_scene._dock.is_empty():
-			_dock_phase = 4  # file deja vide : pas de demo transpalette
-			return
-		if _dock_goto(gordon, delta, _dock_rack_spot()):
-			_dock_interact()
+	if _dock_scene._driving:
+		_dock_phase = 2
 		return
-	var spot: Vector2 = _dock_scene._pallet.position + Vector2(0, 22)
-	if _dock_goto(gordon, delta, spot):
+	if _dock_goto(gordon, delta, _dock_scene._fork.position + Vector2(-16, 8)):
+		_dock_interact()
+
+
+## Au volant : prend jusqu'a _dock_fork_goal colis a la tete de file
+func _dock_phase_take(gordon, delta: float) -> void:
+	var fork = _dock_scene._fork
+	if _dock_fork_goal == 0:
+		_dock_fork_goal = clampi(_dock_scene._dock.size() - MANUAL_MIN_BOXES, 1, FORK_DEMO_BOXES)
+	if _dock_fork_count >= _dock_fork_goal or _dock_scene._dock.is_empty() \
+			or fork.is_full() or fork.blocks_stack():
+		_mark("pallet_full")
+		_dock_phase = 3
+		return
+	# A l'est de la pile (solide pour le chariot), a FORK_TAKE_REACH de la tete
+	if _dock_goto(gordon, delta, Vector2(_dock_scene.RACK_X + 28.0, _dock_scene.HEAD_Y)):
 		if _dock_interact():
-			_dock_pallet_count += 1
-			if _dock_pallet_count >= PALLET_DEMO_BOXES:
-				_mark("pallet_full")
-				_dock_phase = 2
-		
+			_dock_fork_count += 1
 
-## Pousse le transpalette vers le vehicule gare a sa hauteur (2) puis l'y
-## vide (3) : la poussee est horizontale, seul ce vehicule est a portee
-func _dock_phase_push(gordon, delta: float) -> void:
-	var pallet = _dock_scene._pallet
-	var vehicle = _dock_push_vehicle()
-	if pallet == null or vehicle == null or pallet.is_empty() or pallet.position.x > vehicle.position.x:
+
+## Conduit jusqu'a un vehicule, y vide les fourches, puis descend (dash)
+func _dock_phase_unload(gordon, delta: float) -> void:
+	var fork = _dock_scene._fork
+	if !_dock_scene._driving:
 		_dock_phase = 4
 		return
-	if _dock_phase == 2:
-		# Derriere le transpalette, a l'ouest, pour pousser vers l'est
-		if _dock_goto(gordon, delta, Vector2(pallet.position.x - 20.0, pallet.position.y)):
-			_dock_phase = 3
+	if fork.is_empty():
+		_steer(Vector2.ZERO)
+		if !_pressed.get("dash", false):
+			_tap("dash")
 		return
-	# 43 px : le dechargement du jeu passe sous 44 (PALLET_TO_VEHICLE)
-	if pallet.position.distance_to(vehicle.position) > 43.0 or _dock_scene._vehicle_near(gordon.position) != vehicle:
+	var vehicle = _dock_load_target()
+	if vehicle == null:
+		_steer(Vector2.ZERO)
+		return
+	# Des que le jeu accepte le dechargement (son test, pas une distance)
+	var touched = _dock_scene._fork_unload_target()
+	if touched != null and !touched.is_full():
+		_steer(Vector2.ZERO)
+		if _dock_interact():
+			_mark("unload")
+		return
+	# D'abord a l'ouest de toute la colonne, a la hauteur du vehicule, puis
+	# marche avant jusqu'a le toucher
+	var widest := 0.0
+	for parked in _dock_scene._parked:
+		widest = maxf(widest, parked.get_width())
+	var stage := Vector2(_dock_scene.COLUMN_X - widest / 2.0 - 34.0, vehicle.position.y)
+	if fork.position.x > stage.x - ARRIVE * 2.0 and absf(fork.position.y - stage.y) <= ARRIVE * 2.0:
 		_steer(Vector2.RIGHT)
-		return
-	_steer(Vector2.ZERO)
-	if _dock_interact():
-		_mark("unload")
-		_dock_phase = 4
-
-
-## Vehicule gare dont la hauteur est la plus proche de celle du transpalette
-func _dock_push_vehicle():
-	var best = null
-	for vehicle in _dock_scene._parked:
-		var dy: float = absf(vehicle.position.y - _dock_scene._pallet.position.y)
-		if best == null or dy < absf(best.position.y - _dock_scene._pallet.position.y):
-			best = vehicle
-	return best
+	else:
+		_dock_goto(gordon, delta, stage)
 
 
 ## Vehicule gare le plus proche d'etre plein (pour voir un depart vite),
@@ -901,51 +1293,35 @@ func _dock_phase_manual(gordon, delta: float) -> void:
 			_steer(Vector2.ZERO)
 			return
 		if _dock_goto(gordon, delta, _dock_vehicle_spot(vehicle)):
-			if _dock_interact():
-				if !(vehicle in _dock_scene._parked) and !_dock_depart_seen:
-					_dock_depart_seen = true
-					_mark("depart")
+			_dock_interact()
 		return
-	# Transpalette charge a portee d'un vehicule : aller le vider avant de
-	# reprendre la file, sinon ses colis ne partiraient jamais
-	var pallet = _dock_scene._pallet
-	if pallet != null and !pallet.is_empty():
-		var target = _dock_pallet_target(pallet)
-		if target != null:
-			if _dock_goto(gordon, delta, _dock_vehicle_spot(target)):
-				if _dock_interact():
-					if !(target in _dock_scene._parked) and !_dock_depart_seen:
-						_dock_depart_seen = true
-						_mark("depart")
-			return
 	if _dock_scene._dock.is_empty():
 		_steer(Vector2.ZERO)  # plus rien a charger : le stage se termine
 		return
-	if _dock_goto(gordon, delta, _dock_rack_spot()):
+	# Retour d'un vehicule plus haut que la tete de file : descendre a l'ecart
+	# de la pile (solide) avant de l'aborder par le cote
+	var spot := _dock_rack_spot()
+	if gordon.position.y < spot.y - ARRIVE * 2.0:
+		_dock_goto(gordon, delta, spot + Vector2(32, 0))
+		return
+	if _dock_goto(gordon, delta, spot):
 		_dock_interact()
 
 
-## Vehicule gare stable a portee de transpalette (PALLET_TO_VEHICLE)
-func _dock_pallet_target(pallet):
-	for vehicle in _dock_scene._parked:
-		if absf(vehicle.position.x - _dock_scene.COLUMN_X) > 2.0:
-			continue
-		if pallet.position.distance_to(vehicle.position) < _dock_scene.PALLET_TO_VEHICLE:
-			return vehicle
-	return null
-
-
 ## Trajet direct (sol degage) avec freinage a ARRIVE, comme a l'entrepot.
-## La colonne de vehicules barre tout trajet vertical a l'est de x = 360 :
+## La colonne de vehicules barre tout trajet vertical a l'est de la colonne :
 ## vers elle, on monte d'abord a la hauteur visee loin de la colonne.
 func _dock_goto(gordon, delta: float, target: Vector2) -> bool:
-	var pos: Vector2 = gordon.position
+	# Au volant, c'est la position et l'elan du chariot qui comptent
+	var driving: bool = _dock_scene._driving
+	var pos: Vector2 = _dock_scene._fork.position if driving else gordon.position
 	var d: Vector2 = target - pos
-	var v: Vector2 = gordon.velocity
+	var v: Vector2 = _dock_scene._fork_velocity if driving else gordon.velocity
+	var accel: float = _dock_scene.FORK_ACCEL if driving else gordon.ACCEL
 	var dir := Vector2.ZERO
-	var brake_x := maxf(ARRIVE, v.x * v.x / (2.0 * gordon.ACCEL) + 1.0)
-	var brake_y := maxf(ARRIVE, v.y * v.y / (2.0 * gordon.ACCEL) + 1.0)
-	var y_first := target.x > 360.0 and absf(d.y) > 8.0
+	var brake_x := maxf(ARRIVE, v.x * v.x / (2.0 * accel) + 1.0)
+	var brake_y := maxf(ARRIVE, v.y * v.y / (2.0 * accel) + 1.0)
+	var y_first: bool = target.x > _dock_scene.COLUMN_X - 44.0 and absf(d.y) > 8.0
 	if y_first:
 		if absf(d.y) > brake_y:
 			dir.y = signf(d.y)

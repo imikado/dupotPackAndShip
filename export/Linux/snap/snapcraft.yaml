@@ -1,0 +1,55 @@
+title: Pack & Ship
+name: dupot-pack-and-ship
+base: core24
+version: "0.2.0"
+summary: Fill every warehouse order before its timer runs out
+description: |
+  Gordon the wolf works the night shift at the warehouse. Orders keep rolling in on the conveyor belt,
+  each box asks for its products, and the clock is ticking. Grab the products off the shelves and fill
+  every order before its timer runs out. Miss one and you lose a heart. Lose three and the shift is over!
+
+  - Run, dash and throw: carry one product at a time, or hold the button to throw it straight into a box
+  - 6 levels that speed up as you ship: more products per order, less time, a 4th product with its own cabinet
+  - Combos and express bonuses, special boxes (gold, fragile, giant)
+  - Canon Rex fires the order boxes onto the conveyor, the T-Rex brings new crates and power-ups
+  - Warehouse trouble: a sleepy sheep naps in the aisles and pees on the floor, broken shelves, rush hour
+  - Keyboard (AZERTY / QWERTY) or gamepad, every key can be changed and tested before playing
+  - High scores and 3 difficulty levels, in English and French
+
+  A remake of Logistique en Folie.
+  This Game was made with Godot 4.7.2
+
+grade: stable
+confinement: strict
+contact: imikado@gmail.com
+license: LGPL-2.1-only
+issues: https://github.com/imikado/dupotPackAndShip/issues
+source-code: https://github.com/imikado/dupotPackAndShip/
+website: https://www.dupot.org/games.html
+
+apps:
+  dupot-pack-and-ship:
+    command: dupotPackAndShip.x86_64
+    extensions: [gnome]
+    plugs:
+      - opengl
+      - audio-playback
+      - x11
+      - wayland
+      - joystick
+
+parts:
+  game:
+    plugin: dump
+    source: .
+    organize:
+      dupotPackAndShip.x86_64: dupotPackAndShip.x86_64
+      dupotPackAndShip.pck: dupotPackAndShip.pck
+    stage:
+      - dupotPackAndShip.x86_64
+      - dupotPackAndShip.pck
+    prime:
+      - dupotPackAndShip.x86_64
+      - dupotPackAndShip.pck
+    stage-packages:
+      - libc6

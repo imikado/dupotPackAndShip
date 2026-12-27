@@ -12,6 +12,8 @@ const ARROW_LOW := 18.0
 const ARROW_HIGH := 24.0
 # La fleche est au nord du carton : sa pointe le designe sans le cacher
 const ARROW_OFFSET := -10.0
+# Anneau d'un client a livrer a pied (fragile, geant) : rouge et carre
+const ON_FOOT_TINT := Color(1.0, 0.35, 0.35)
 
 var source: CustomerMarker
 var box := MeshInstance3D.new()
@@ -33,6 +35,14 @@ func _init(of: CustomerMarker) -> void:
 
 	flat(ring, load(DIR + "ring.png"), Vector2(24, 24), GROUND_HEIGHT)
 	add_child(ring)
+	if of.on_foot:
+		(ring.material_override as StandardMaterial3D).albedo_color = ON_FOOT_TINT
+		# Un second anneau a 45 degres : la forme change aussi
+		var second := MeshInstance3D.new()
+		second.mesh = ring.mesh
+		second.material_override = ring.material_override
+		second.rotation.y = PI / 4
+		ring.add_child(second)
 	# La coche est posee sur le carton
 	flat(check, load(DIR + "check.png"), Vector2(8, 6), BOX_SIZE + GROUND_HEIGHT)
 	add_child(check)

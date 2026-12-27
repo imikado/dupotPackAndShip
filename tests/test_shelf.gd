@@ -123,3 +123,30 @@ func test_hint_tint_and_broken() -> void:
 	assert_true(shelf.broken)
 	shelf.set_broken(false)
 	assert_false(shelf.broken)
+
+
+func test_flash_keeps_hint_tint() -> void:
+	var shelf := _make()
+	shelf.set_hint(true)
+	shelf.flash()
+	await get_tree().create_timer(0.4).timeout
+	assert_eq(shelf.get_node("Sprite").modulate, Shelf.HINT_TINT)
+
+
+func test_hint_removed_during_flash() -> void:
+	var shelf := _make()
+	shelf.set_hint(true)
+	shelf.flash()
+	shelf.set_hint(false)
+	await get_tree().create_timer(0.4).timeout
+	assert_eq(shelf.get_node("Sprite").modulate, Color.WHITE)
+
+
+func test_hint_comes_back_after_repair() -> void:
+	var shelf := _make()
+	shelf.set_broken(true)
+	shelf.set_hint(true)
+	assert_eq(shelf.get_node("Sprite").modulate, Color.WHITE)
+	shelf.set_broken(false)
+	await get_tree().create_timer(0.4).timeout
+	assert_eq(shelf.get_node("Sprite").modulate, Shelf.HINT_TINT)

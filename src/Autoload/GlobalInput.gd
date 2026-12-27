@@ -16,7 +16,7 @@ signal touch_mode_changed(enabled: bool)
 enum Device { KEYBOARD, GAMEPAD, TOUCH }
 
 const PATH_CONFIG := "user://controls.cfg"
-const ACTIONS := ["move_up", "move_down", "move_left", "move_right", "action", "dash", "throw"]
+const ACTIONS := ["move_up", "move_down", "move_left", "move_right", "action", "dash", "throw", "gps", "vehicle"]
 const ACTION_LABELS := {
 	"move_up": "CONTROL_UP",
 	"move_down": "CONTROL_DOWN",
@@ -25,10 +25,13 @@ const ACTION_LABELS := {
 	"action": "CONTROL_ACTION",
 	"dash": "CONTROL_DASH",
 	"throw": "CONTROL_THROW",
+	"gps": "CONTROL_GPS",
+	"vehicle": "CONTROL_VEHICLE",
 }
 const DEFAULT_KEYS := {
 	"move_up": KEY_W, "move_down": KEY_S, "move_left": KEY_A, "move_right": KEY_D,
-	"action": KEY_SPACE, "dash": KEY_SHIFT, "throw": KEY_X,
+	"action": KEY_SPACE, "dash": KEY_SHIFT, "throw": KEY_X, "gps": KEY_G,
+	"vehicle": KEY_R,
 }
 const GAMEPAD_MOVE := {
 	"move_up": [JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0],
@@ -36,8 +39,9 @@ const GAMEPAD_MOVE := {
 	"move_left": [JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0],
 	"move_right": [JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0],
 }
-const GAMEPAD_REMAPPABLE := ["action", "dash", "throw"]
-const DEFAULT_BUTTONS := {"action": JOY_BUTTON_A, "dash": JOY_BUTTON_B, "throw": JOY_BUTTON_Y}
+const GAMEPAD_REMAPPABLE := ["action", "dash", "throw", "gps", "vehicle"]
+const DEFAULT_BUTTONS := {"action": JOY_BUTTON_A, "dash": JOY_BUTTON_B, "throw": JOY_BUTTON_Y,
+	"gps": JOY_BUTTON_RIGHT_STICK, "vehicle": JOY_BUTTON_X}
 # Deplacements et pause
 const GAMEPAD_RESERVED := [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN,
 	JOY_BUTTON_START, JOY_BUTTON_BACK, JOY_BUTTON_GUIDE]
@@ -51,7 +55,8 @@ const DEADZONE := 0.5
 const TOUCH_LABELS := {
 	"move_up": "CONTROLS_JOYSTICK", "move_down": "CONTROLS_JOYSTICK",
 	"move_left": "CONTROLS_JOYSTICK", "move_right": "CONTROLS_JOYSTICK",
-	"action": "TOUCH_HAND", "dash": "TOUCH_RUN", "throw": "TOUCH_ARROW",
+	"action": "TOUCH_HAND", "dash": "TOUCH_RUN", "throw": "TOUCH_ARROW", "gps": "TOUCH_GPS",
+	"vehicle": "TOUCH_VEHICLE",
 }
 
 const LAYOUTS := ["qwerty", "azerty"]
@@ -77,7 +82,8 @@ var _project_events := {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for action in ACTIONS:
+	# « pause » est memorisee aussi, sans etre reaffectable (hors ACTIONS)
+	for action in ACTIONS + ["pause"]:
 		_project_events[action] = InputMap.action_get_events(action).map(func(event): return event.duplicate())
 	layout = _detect_layout()
 	_touch_mode = is_mobile()
@@ -234,10 +240,18 @@ func _move_label() -> String:
 	return move
 
 
+# Debut des aides : les deplacements. Rien en tactile (le joystick se voit,
+# et la ligne depasserait l'ecran)
+func _move_hint() -> String:
+	if last_device == Device.TOUCH:
+		return ""
+	return "%s : %s   " % [_move_label(), tr("HINT_MOVE")]
+
+
 ## Aide des touches pour le peripherique utilise en dernier
 func hint_text() -> String:
-	return "%s : %s   %s : %s   %s : %s   %s : %s" % [
-		_move_label(), tr("HINT_MOVE"),
+	return "%s%s : %s   %s : %s   %s : %s" % [
+		_move_hint(),
 		action_label("action", last_device), tr("HINT_ACTION"),
 		action_label("dash", last_device), tr("HINT_DASH"),
 		action_label("throw", last_device), tr("HINT_THROW"),
@@ -246,12 +260,15 @@ func hint_text() -> String:
 
 ## Aide du step 2 (quai) : a pied on monte dans le chariot, au volant le dash
 ## en descend ; « honk » ajoute le klaxon (vehicule charge a portee)
-## a la place des deplacements, faute de largeur
-func stage2_hint_text(driving: bool, honk := false) -> String:
+## a la place des deplacements, faute de largeur ; « throwing » (colis en main)
+## annonce le lancer a la place du chariot
+func stage2_hint_text(driving: bool, honk := false, throwing := false) -> String:
 	var last := "%s : %s" % [action_label("dash", last_device), tr("HINT_GET_OFF")] if driving else tr("HINT_FORKLIFT")
 	if honk:
 		last += "   %s : %s" % [action_label("throw", last_device), tr("HINT_HONK")]
-	var first := "" if honk else "%s : %s   " % [_move_label(), tr("HINT_MOVE")]
+	if throwing:
+		last = "%s : %s" % [action_label("throw", last_device), tr("HINT_THROW")]
+	var first := "" if honk else _move_hint()
 	return "%s%s : %s   %s" % [
 		first,
 		action_label("action", last_device), tr("HINT_ACTION"),
@@ -339,6 +356,17 @@ func apply() -> void:
 						taken = true
 			if !taken:
 				InputMap.action_add_event(action, event.duplicate())
+
+	# Pause : une touche reprise par une action de jeu ne met plus en pause
+	InputMap.action_erase_events("pause")
+	for event in _project_events["pause"]:
+		var taken := false
+		for action in ACTIONS:
+			for existing in configured[action]:
+				if _same_input(event, existing):
+					taken = true
+		if !taken:
+			InputMap.action_add_event("pause", event.duplicate())
 
 
 static func _same_input(a: InputEvent, b: InputEvent) -> bool:

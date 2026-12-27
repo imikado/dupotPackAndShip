@@ -12,10 +12,10 @@ spacing_top = -16
 spacing_bottom = -10
 
 [sub_resource type="StyleBoxTexture" id="StyleBox_disabled"]
-content_margin_left = 6.0
-content_margin_top = 2.0
-content_margin_right = 6.0
-content_margin_bottom = 2.0
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
 texture = ExtResource("2_btn")
 texture_margin_left = 3.0
 texture_margin_top = 3.0
@@ -33,10 +33,10 @@ border_color = Color(1, 0.839216, 0.360784, 1)
 anti_aliasing = false
 
 [sub_resource type="StyleBoxTexture" id="StyleBox_hover"]
-content_margin_left = 6.0
-content_margin_top = 2.0
-content_margin_right = 6.0
-content_margin_bottom = 2.0
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
 texture = ExtResource("4_btnh")
 texture_margin_left = 3.0
 texture_margin_top = 3.0
@@ -44,10 +44,10 @@ texture_margin_right = 3.0
 texture_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBox_normal"]
-content_margin_left = 6.0
-content_margin_top = 2.0
-content_margin_right = 6.0
-content_margin_bottom = 2.0
+content_margin_left = 10.0
+content_margin_top = 3.0
+content_margin_right = 10.0
+content_margin_bottom = 3.0
 texture = ExtResource("2_btn")
 texture_margin_left = 3.0
 texture_margin_top = 3.0
@@ -55,10 +55,10 @@ texture_margin_right = 3.0
 texture_margin_bottom = 3.0
 
 [sub_resource type="StyleBoxTexture" id="StyleBox_pressed"]
-content_margin_left = 6.0
-content_margin_top = 3.0
-content_margin_right = 6.0
-content_margin_bottom = 1.0
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 2.0
 texture = ExtResource("3_btnp")
 texture_margin_left = 3.0
 texture_margin_top = 3.0
@@ -128,6 +128,11 @@ border_color = Color(0, 0, 0.0588235, 1)
 anti_aliasing = false
 
 [sub_resource type="StyleBoxEmpty" id="StyleBox_empty"]
+
+[sub_resource type="FontVariation" id="FontVariation_48"]
+base_font = ExtResource("1_qyltp")
+spacing_top = -36
+spacing_bottom = -19
 
 [sub_resource type="StyleBoxFlat" id="StyleBox_grabber"]
 bg_color = Color(0.360784, 0.380392, 0.835294, 1)
@@ -209,6 +214,9 @@ PopupMenu/styles/panel = SubResource("StyleBox_popup")
 ProgressBar/styles/background = SubResource("StyleBoxFlat_ea6eq")
 ProgressBar/styles/fill = SubResource("StyleBoxFlat_l41en")
 ScrollContainer/styles/panel = SubResource("StyleBox_empty")
+SmallButton/base_type = &"Button"
+SmallButton/font_sizes/font_size = 8
+SmallButton/fonts/font = SubResource("FontVariation_8")
 Title16/base_type = &"Label"
 Title16/colors/font_color = Color(1, 0.839216, 0.360784, 1)
 Title16/colors/font_outline_color = Color(0.039, 0.055, 0.165, 1)
@@ -229,6 +237,16 @@ Title24/constants/shadow_offset_y = 3
 Title24/constants/shadow_outline_size = 6
 Title24/font_sizes/font_size = 24
 Title24/fonts/font = SubResource("FontVariation_24")
+Title48/base_type = &"Label"
+Title48/colors/font_color = Color(1, 0.839216, 0.360784, 1)
+Title48/colors/font_outline_color = Color(0.039, 0.055, 0.165, 1)
+Title48/colors/font_shadow_color = Color(0, 0.129, 0.22, 1)
+Title48/constants/outline_size = 12
+Title48/constants/shadow_offset_x = 6
+Title48/constants/shadow_offset_y = 6
+Title48/constants/shadow_outline_size = 12
+Title48/font_sizes/font_size = 48
+Title48/fonts/font = SubResource("FontVariation_48")
 Title8/base_type = &"Label"
 Title8/colors/font_color = Color(1, 0.839216, 0.360784, 1)
 Title8/colors/font_outline_color = Color(0.039, 0.055, 0.165, 1)

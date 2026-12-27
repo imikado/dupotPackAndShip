@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/UI/Screens/MenuVehicle.gd" id="1"]
+[ext_resource type="Texture2D" path="res://src/UI/Screens/Menu/title-truck.png" id="2"]
+[ext_resource type="Script" path="res://src/UI/Screens/Menu/TitleWord.gd" id="3"]
+
+[node name="Truck" type="Node2D"]
+script = ExtResource("1")
+bob = Array[float]([0.0, 2.0, 1.0])
+
+[node name="Sprite" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+texture = ExtResource("2")
+centered = false
+hframes = 3
+
+[node name="Sign" type="Node2D" parent="."]
+unique_name_in_owner = true
+position = Vector2(3, 44)
+
+[node name="Delivery" type="Node2D" parent="Sign"]
+unique_name_in_owner = true
+script = ExtResource("3")
+text = "DELIVERY"
+font_size = 32

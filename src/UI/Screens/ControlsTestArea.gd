@@ -47,7 +47,7 @@ func _ready() -> void:
 	_add_wall(Rect2(area.end.x, walk_top - 20, 20, area.size.y + 40))
 
 	_shelf = Shelf.create()
-	_shelf.position = Vector2(area.position.x + 60, area.end.y - 26)
+	_shelf.position = Vector2(area.position.x + 130, area.end.y - 10)
 	_world.add_child(_shelf)
 	_shelf.set_slot(0, GlobalGame.PRODUCTS[0])
 	_shelf.set_slot(1, GlobalGame.PRODUCTS[0])
@@ -56,7 +56,7 @@ func _ready() -> void:
 	_box.texture = load("res://src/Actors/Props/Box/box.png")
 	_box.hframes = 4
 	_box.offset = Vector2(0, -12)
-	_box.position = Vector2(area.end.x - 50, area.end.y - 20)
+	_box.position = Vector2(area.end.x - 140, area.end.y - 18)
 	_world.add_child(_box)
 	_box_label = _label("", _box.position + Vector2(-20, -38), 40)
 	_box_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
@@ -64,11 +64,11 @@ func _ready() -> void:
 
 	_gordon = Gordon.create()
 	_gordon.frozen = true
-	_gordon.position = Vector2(area.get_center().x, area.end.y - 16)
+	_gordon.position = Vector2(area.get_center().x, area.end.y - 18)
 	_gordon.throw_released.connect(_throw)
 	_world.add_child(_gordon)
 
-	# Zone voilee tant que TESTER n'est pas choisi, consigne au milieu
+	# Zone voilee tant que TESTER n'est pas choisi, consigne en bas, sous Gordon
 	_veil = ColorRect.new()
 	_veil.color = COLOR_VEIL
 	_veil.position = area.position
@@ -76,7 +76,7 @@ func _ready() -> void:
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_veil.z_index = 35
 	add_child(_veil)
-	_hint = _label("CONTROLS_TEST_HINT", Vector2(area.position.x, area.get_center().y - 8), area.size.x)
+	_hint = _label("CONTROLS_TEST_HINT", Vector2(area.position.x, area.end.y - 18), area.size.x)
 	_hint.add_theme_color_override("font_color", Ui.COLOR_TEXT)
 	_feedback = _label("", Vector2(area.position.x, area.position.y + 1), area.size.x)
 	_feedback.add_theme_color_override("font_color", Ui.COLOR_GOLD)

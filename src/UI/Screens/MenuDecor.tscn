@@ -1,0 +1,360 @@
+[gd_scene format=3 uid="uid://cnd2uvo4vhjt5"]
+
+[ext_resource type="Script" uid="uid://x5pdbb01u1y0" path="res://src/UI/Screens/MenuDecor.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://do7m0qtqlb2n7" path="res://src/Levels/Warehouse/belt.png" id="belt"]
+[ext_resource type="Texture2D" uid="uid://cn7o8ox1bn2l5" path="res://src/Actors/Props/Box/box.png" id="box"]
+[ext_resource type="Texture2D" uid="uid://dbove84sepply" path="res://src/Levels/Warehouse/floor.png" id="floor"]
+[ext_resource type="SpriteFrames" uid="uid://c3pvk7qosq4ad" path="res://src/Actors/Players/Gordon/gordon_frames.tres" id="frames"]
+[ext_resource type="Texture2D" uid="uid://c4tdjve4227cq" path="res://src/Levels/Warehouse/hazard.png" id="hazard"]
+[ext_resource type="Material" path="res://src/UI/Screens/title_outline.tres" id="outline"]
+[ext_resource type="Script" uid="uid://bbe11wcjw2xfu" path="res://src/Actors/Players/Gordon/Paws.gd" id="paws"]
+[ext_resource type="Texture2D" uid="uid://dp6kues6fn5js" path="res://src/Actors/Players/Gordon/shadow.png" id="shadow"]
+[ext_resource type="PackedScene" path="res://src/Actors/Props/Shelf.tscn" id="shelf"]
+[ext_resource type="Texture2D" uid="uid://chf65i6m284m5" path="res://src/Levels/Warehouse/wall.png" id="wall"]
+
+[sub_resource type="Gradient" id="Gradient_shade"]
+colors = PackedColorArray(0, 0, 0.0588235, 0.75, 0, 0, 0.0588235, 0)
+
+[sub_resource type="GradientTexture2D" id="Shade_top"]
+gradient = SubResource("Gradient_shade")
+width = 1
+height = 150
+fill_to = Vector2(0, 1)
+
+[node name="MenuDecor" type="Node2D" unique_id=869761693]
+script = ExtResource("1")
+
+[node name="Backdrop" type="Node2D" parent="." unique_id=1622881223]
+modulate = Color(0.5, 0.52, 0.72, 1)
+
+[node name="Floor" type="TextureRect" parent="Backdrop" unique_id=254647517]
+texture_repeat = 2
+offset_top = 40.0
+offset_right = 480.0
+offset_bottom = 270.0
+mouse_filter = 2
+texture = ExtResource("floor")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Wall" type="TextureRect" parent="Backdrop" unique_id=1457982341]
+texture_repeat = 2
+offset_right = 480.0
+offset_bottom = 40.0
+mouse_filter = 2
+texture = ExtResource("wall")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Shelves" type="Node2D" parent="Backdrop" unique_id=766954776]
+unique_name_in_owner = true
+
+[node name="Shelf1" parent="Backdrop/Shelves" unique_id=820454541 instance=ExtResource("shelf")]
+position = Vector2(40, 88)
+show_sign = false
+
+[node name="Shelf2" parent="Backdrop/Shelves" unique_id=584420156 instance=ExtResource("shelf")]
+position = Vector2(112, 88)
+show_sign = false
+
+[node name="Shelf3" parent="Backdrop/Shelves" unique_id=1881929715 instance=ExtResource("shelf")]
+position = Vector2(184, 88)
+show_sign = false
+
+[node name="Shelf4" parent="Backdrop/Shelves" unique_id=170074911 instance=ExtResource("shelf")]
+position = Vector2(256, 88)
+show_sign = false
+
+[node name="Shelf5" parent="Backdrop/Shelves" unique_id=603588155 instance=ExtResource("shelf")]
+position = Vector2(328, 88)
+show_sign = false
+
+[node name="Shelf6" parent="Backdrop/Shelves" unique_id=584943389 instance=ExtResource("shelf")]
+position = Vector2(400, 88)
+show_sign = false
+
+[node name="Shelf7" parent="Backdrop/Shelves" unique_id=1874928 instance=ExtResource("shelf")]
+position = Vector2(472, 88)
+show_sign = false
+
+[node name="Shade" type="TextureRect" parent="." unique_id=1718198721]
+offset_right = 480.0
+offset_bottom = 150.0
+mouse_filter = 2
+texture = SubResource("Shade_top")
+expand_mode = 1
+
+[node name="Hazard" type="TextureRect" parent="." unique_id=1686223516]
+texture_repeat = 2
+offset_top = 218.0
+offset_right = 480.0
+offset_bottom = 222.0
+mouse_filter = 2
+texture = ExtResource("hazard")
+expand_mode = 1
+stretch_mode = 1
+
+[node name="Belt" type="Node2D" parent="." unique_id=1065402496]
+unique_name_in_owner = true
+
+[node name="Roller1" type="Sprite2D" parent="Belt" unique_id=115558316]
+position = Vector2(0, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller2" type="Sprite2D" parent="Belt" unique_id=837506701]
+position = Vector2(16, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller3" type="Sprite2D" parent="Belt" unique_id=810151229]
+position = Vector2(32, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller4" type="Sprite2D" parent="Belt" unique_id=1257765181]
+position = Vector2(48, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller5" type="Sprite2D" parent="Belt" unique_id=1303416330]
+position = Vector2(64, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller6" type="Sprite2D" parent="Belt" unique_id=36682579]
+position = Vector2(80, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller7" type="Sprite2D" parent="Belt" unique_id=186642950]
+position = Vector2(96, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller8" type="Sprite2D" parent="Belt" unique_id=86389210]
+position = Vector2(112, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller9" type="Sprite2D" parent="Belt" unique_id=618337402]
+position = Vector2(128, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller10" type="Sprite2D" parent="Belt" unique_id=1061273041]
+position = Vector2(144, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller11" type="Sprite2D" parent="Belt" unique_id=483720557]
+position = Vector2(160, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller12" type="Sprite2D" parent="Belt" unique_id=145829045]
+position = Vector2(176, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller13" type="Sprite2D" parent="Belt" unique_id=294382885]
+position = Vector2(192, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller14" type="Sprite2D" parent="Belt" unique_id=1572748226]
+position = Vector2(208, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller15" type="Sprite2D" parent="Belt" unique_id=1947081121]
+position = Vector2(224, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller16" type="Sprite2D" parent="Belt" unique_id=979274673]
+position = Vector2(240, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller17" type="Sprite2D" parent="Belt" unique_id=951042907]
+position = Vector2(256, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller18" type="Sprite2D" parent="Belt" unique_id=584852149]
+position = Vector2(272, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller19" type="Sprite2D" parent="Belt" unique_id=1088100117]
+position = Vector2(288, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller20" type="Sprite2D" parent="Belt" unique_id=1301644348]
+position = Vector2(304, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller21" type="Sprite2D" parent="Belt" unique_id=647494286]
+position = Vector2(320, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller22" type="Sprite2D" parent="Belt" unique_id=1601716828]
+position = Vector2(336, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller23" type="Sprite2D" parent="Belt" unique_id=1325515801]
+position = Vector2(352, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller24" type="Sprite2D" parent="Belt" unique_id=1294888977]
+position = Vector2(368, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller25" type="Sprite2D" parent="Belt" unique_id=20250613]
+position = Vector2(384, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller26" type="Sprite2D" parent="Belt" unique_id=1300335215]
+position = Vector2(400, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller27" type="Sprite2D" parent="Belt" unique_id=1222968617]
+position = Vector2(416, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller28" type="Sprite2D" parent="Belt" unique_id=739366290]
+position = Vector2(432, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller29" type="Sprite2D" parent="Belt" unique_id=931343406]
+position = Vector2(448, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Roller30" type="Sprite2D" parent="Belt" unique_id=477308287]
+position = Vector2(464, 222)
+texture = ExtResource("belt")
+centered = false
+hframes = 5
+
+[node name="Carton" type="Sprite2D" parent="."]
+unique_name_in_owner = true
+material = ExtResource("outline")
+position = Vector2(276, 62)
+scale = Vector2(3, 3)
+texture = ExtResource("box")
+hframes = 4
+
+[node name="Gordon" type="Node2D" parent="." unique_id=1662024095]
+unique_name_in_owner = true
+position = Vector2(246, 146)
+
+[node name="Shadow" type="Sprite2D" parent="Gordon" unique_id=1440905319]
+position = Vector2(0, -1)
+texture = ExtResource("shadow")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="Gordon" unique_id=1247228183]
+unique_name_in_owner = true
+material = ExtResource("outline")
+position = Vector2(0, -15)
+sprite_frames = ExtResource("frames")
+animation = &"walk_right"
+
+[node name="Hands" type="Node2D" parent="Gordon" unique_id=1583711294]
+unique_name_in_owner = true
+
+[node name="Carry" type="Sprite2D" parent="Gordon/Hands" unique_id=202207049]
+unique_name_in_owner = true
+visible = false
+material = ExtResource("outline")
+
+[node name="Paws" type="Node2D" parent="Gordon/Hands" unique_id=1320410635]
+unique_name_in_owner = true
+script = ExtResource("paws")
+
+[node name="Boxes" type="Node2D" parent="." unique_id=568255084]
+unique_name_in_owner = true
+
+[node name="Box1" type="Sprite2D" parent="Boxes" unique_id=266632008]
+position = Vector2(500, 228)
+texture = ExtResource("box")
+hframes = 4
+
+[node name="Box2" type="Sprite2D" parent="Boxes" unique_id=200062964]
+position = Vector2(424, 228)
+texture = ExtResource("box")
+hframes = 4
+
+[node name="Box3" type="Sprite2D" parent="Boxes" unique_id=1562699798]
+position = Vector2(348, 228)
+texture = ExtResource("box")
+hframes = 4
+
+[node name="Box4" type="Sprite2D" parent="Boxes" unique_id=1553998666]
+position = Vector2(272, 228)
+texture = ExtResource("box")
+hframes = 4
+
+[node name="Box5" type="Sprite2D" parent="Boxes" unique_id=2133189276]
+position = Vector2(196, 228)
+texture = ExtResource("box")
+hframes = 4
+
+[node name="Box6" type="Sprite2D" parent="Boxes" unique_id=126633236]
+position = Vector2(120, 228)
+texture = ExtResource("box")
+hframes = 4
+
+[node name="Box7" type="Sprite2D" parent="Boxes" unique_id=1379842416]
+position = Vector2(44, 228)
+texture = ExtResource("box")
+hframes = 4
+
+[node name="Box8" type="Sprite2D" parent="Boxes" unique_id=1378723027]
+position = Vector2(-32, 228)
+texture = ExtResource("box")
+hframes = 4
+
+[node name="ThrowPoint" type="Marker2D" parent="." unique_id=947976694]
+unique_name_in_owner = true
+position = Vector2(292, 146)

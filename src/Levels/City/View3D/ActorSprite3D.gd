@@ -9,16 +9,26 @@ const HEIGHT := 2.0
 const SHADOW_HEIGHT := 0.3
 const SHADOW_OFFSET := Vector2(2.0, 2.0)
 const SHADOW_ALPHA := 0.4
+# Vehicules : ombre plus marquee, et d'autant plus longue (en x et en y) que le vehicule est haut.
+# SHADOW_OFFSET et SHADOW_ALPHA restent ceux de Gordon
+const VEHICLE_SHADOW_ALPHA := 0.5
+const SHADOW_LENGTHS := {"scooter": 2.0, "car": 3.0, "ecar": 3.0, "truck_med": 4.5, "truck_big": 5.5}
+# Sans type (circulation, parkings) : une voiture
+const SHADOW_LENGTH := 3.0
 const SHADER := preload("res://src/Levels/City/View3D/sprite.gdshader")
 
 var source: Node2D
+var shadow_offset := Vector2.ONE * SHADOW_LENGTH
 var _material := ShaderMaterial.new()
+var _body := MeshInstance3D.new()
 var _shadow := MeshInstance3D.new()
 var _shadow_material := StandardMaterial3D.new()
 
 
 func _init(of: Node2D, texture: Texture2D, region: Rect2, height := HEIGHT) -> void:
 	source = of
+	if of is CityVehicle:
+		shadow_offset = Vector2.ONE * SHADOW_LENGTHS.get((of as CityVehicle).kind, SHADOW_LENGTH)
 	var full := texture.get_size()
 	var mesh := PlaneMesh.new()
 	mesh.size = region.size * CityVehicle.SPRITE_SCALE
@@ -33,11 +43,10 @@ func _build_body(mesh: PlaneMesh, texture: Texture2D, region: Rect2, height: flo
 	_material.set_shader_parameter("tex", texture)
 	_material.set_shader_parameter("region", Vector4(region.position.x / full.x, region.position.y / full.y,
 			region.size.x / full.x, region.size.y / full.y))
-	var body := MeshInstance3D.new()
-	body.mesh = mesh
-	body.material_override = _material
-	body.position.y = height
-	add_child(body)
+	_body.mesh = mesh
+	_body.material_override = _material
+	_body.position.y = height
+	add_child(_body)
 
 
 ## Ombre : la meme forme en noir ; son decalage ne tourne pas avec le vehicule
@@ -48,7 +57,7 @@ func _build_shadow(mesh: PlaneMesh, texture: Texture2D, region: Rect2) -> void:
 	_shadow_material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_shadow_material.texture_repeat = false
 	_shadow_material.albedo_texture = texture
-	_shadow_material.albedo_color = Color(0, 0, 0, SHADOW_ALPHA)
+	_shadow_material.albedo_color = Color(0, 0, 0, VEHICLE_SHADOW_ALPHA)
 	_shadow_material.uv1_scale = Vector3(region.size.x / full.x, region.size.y / full.y, 1.0)
 	_shadow_material.uv1_offset = Vector3(region.position.x / full.x, region.position.y / full.y, 0.0)
 	_shadow.mesh = mesh
@@ -71,7 +80,7 @@ func follow(angle: float) -> void:
 	var fade := 1.0 - source.modulate.a
 	visible = source.visible
 	_set_body(fade)
-	_shadow_material.albedo_color.a = SHADOW_ALPHA * (1.0 - fade)
+	_shadow_material.albedo_color.a = VEHICLE_SHADOW_ALPHA * (1.0 - fade)
 	place(source.position, angle)
 
 
@@ -82,7 +91,7 @@ func place(world: Vector2, angle: float) -> void:
 	position = at
 	rotation.y = -angle
 	# Le decalage est donne dans le monde : on le ramene dans le repere tourne
-	_shadow.position = Basis(Vector3.UP, angle) * Vector3(SHADOW_OFFSET.x, 0.0, SHADOW_OFFSET.y) \
+	_shadow.position = Basis(Vector3.UP, angle) * Vector3(shadow_offset.x, 0.0, shadow_offset.y) \
 			+ Vector3(0.0, SHADOW_HEIGHT, 0.0)
 	if jumped:
 		reset_physics_interpolation()

@@ -2,11 +2,9 @@
 
 [ext_resource type="Script" path="res://src/Levels/City/View3D/City3D.gd" id="1"]
 [ext_resource type="Shader" path="res://src/Levels/City/View3D/ps1.gdshader" id="2"]
-[ext_resource type="Texture2D" path="res://src/Levels/City/View3D/ground.png" id="3"]
 
 [sub_resource type="ShaderMaterial" id="ground_material"]
 shader = ExtResource("2")
-shader_parameter/tex = ExtResource("3")
 shader_parameter/snap = 0.0
 shader_parameter/affine = 0.0
 

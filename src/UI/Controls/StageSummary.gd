@@ -12,6 +12,8 @@ signal menu_requested
 
 const COUNT_TIME := 0.6
 const ROW_DELAY := 0.35
+# Au-dela, les valeurs passent en petit : le panneau sortirait de l'ecran
+const BIG_ROWS := 3
 
 # Options a regler avant l'ajout a l'arbre : lignes de texte deja traduites,
 # intitule du bouton principal, second bouton MENU
@@ -20,7 +22,7 @@ var confirm_key := "SUMMARY_CONTINUE"
 var with_menu := false
 # Delai apres l'ouverture pendant lequel le joueur ne peut pas valider (un
 # appui martele ne passe pas le bilan)
-var confirm_delay := 0.0
+var confirm_delay := 0.8
 
 var _locked := false
 
@@ -52,7 +54,7 @@ func _ready() -> void:
 		caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		line.add_child(caption)
-		var value := Ui.label("0", 16, Ui.COLOR_GOLD)
+		var value := Ui.label("0", 16 if _rows.size() <= BIG_ROWS else 8, Ui.COLOR_GOLD)
 		value.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		line.add_child(value)

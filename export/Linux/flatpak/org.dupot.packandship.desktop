@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Pack & Ship
+Exec=packandship
+Type=Application
+Icon=org.dupot.packandship
+Categories=Game;ArcadeGame;
+Keywords=game;arcade;logistics;

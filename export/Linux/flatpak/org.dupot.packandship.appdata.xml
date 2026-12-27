@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.dupot.packandship</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LGPL-2.1-only</project_license>
+  <name>Pack &amp; Ship</name>
+  <launchable type="desktop-id">org.dupot.packandship.desktop</launchable>
+  <developer id="michael.bertocchi">
+    <name>Michael Bertocchi</name>
+  </developer>
+  <summary>Pack the orders, load the vehicles and deliver them</summary>
+  <description>
+    <p>
+      Gordon the wolf works the night shift. A shift is made of 3 stages: finish them and the next,
+      faster level begins.
+    </p>
+    <ul>
+      <li>Warehouse: take products off the shelves and fill each box before its timer runs out</li>
+      <li>Loading dock: buy your fleet, then load the parcels with the forklift, by hand or by
+        throwing them</li>
+      <li>City: drive through three towns, mind the red lights, and deliver on foot or from the
+        wheel</li>
+    </ul>
+    <p>
+      Upgrade cards, shop, contracts and achievements. Keyboard (AZERTY / QWERTY), gamepad or touch
+      screen, 3 difficulty levels and high scores, in English and French.
+    </p>
+    <p>
+      A remake of Logistique en Folie. This game was made with Godot 4.7
+    </p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <image type="source">https://raw.githubusercontent.com/imikado/dupotPackAndShip/ed489c61577232059fe7bf5697749e7914322bd1/export/screenshots/game.png</image>
+      <caption>Gordon fills the orders on the conveyor belt</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/imikado/dupotPackAndShip/ed489c61577232059fe7bf5697749e7914322bd1/export/screenshots/throw.png</image>
+      <caption>Throw a product straight into its box</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/imikado/dupotPackAndShip/ed489c61577232059fe7bf5697749e7914322bd1/export/screenshots/push.png</image>
+      <caption>Load the parcels with the forklift</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/imikado/dupotPackAndShip/ed489c61577232059fe7bf5697749e7914322bd1/export/screenshots/fleet.png</image>
+      <caption>Choose your fleet before loading</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/imikado/dupotPackAndShip/ed489c61577232059fe7bf5697749e7914322bd1/export/screenshots/order.png</image>
+      <caption>Choose the driving order of the vehicles</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/imikado/dupotPackAndShip/ed489c61577232059fe7bf5697749e7914322bd1/export/screenshots/city.png</image>
+      <caption>Drive through the city</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/imikado/dupotPackAndShip/ed489c61577232059fe7bf5697749e7914322bd1/export/screenshots/delivery.png</image>
+      <caption>Deliver the parcels to the customers</caption>
+    </screenshot>
+    <screenshot>
+      <image type="source">https://raw.githubusercontent.com/imikado/dupotPackAndShip/ed489c61577232059fe7bf5697749e7914322bd1/export/screenshots/menu.png</image>
+      <caption>Main menu</caption>
+    </screenshot>
+  </screenshots>
+  <url type="homepage">https://www.dupot.org/games.html</url>
+  <url type="bugtracker">https://github.com/imikado/dupotPackAndShip/issues</url>
+  <url type="vcs-browser">https://github.com/imikado/dupotPackAndShip/</url>
+  <update_contact>imikado@gmail.com</update_contact>
+  <content_rating type="oars-1.1" />
+  <releases>
+
+    <release date="2026-12-27" version="0.3.0">
+      <description>
+        <ul>
+          <li>Gameplay improvments</li>
+        </ul>
+      </description>
+    </release>
+
+    <release date="2026-12-26" version="0.2.0">
+      <description>
+        <ul>
+          <li>Improvments</li>
+        </ul>
+      </description>
+    </release>
+    <release date="2026-12-26" version="0.1.1">
+      <description>
+        <ul>
+          <li>First version</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

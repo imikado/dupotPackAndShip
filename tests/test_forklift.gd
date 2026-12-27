@@ -42,6 +42,20 @@ func test_boxes_stack_on_the_forks() -> void:
 	assert_true(second.position.y < first.position.y, "le 2e colis est pose sur le 1er")
 
 
+func test_take_top_gives_back_the_boxes_from_the_top() -> void:
+	var first := _box()
+	var second := _box()
+	_fork.add_box(first)
+	_fork.add_box(second)
+	assert_eq(_fork.take_top(), second)
+	assert_eq(second.get_parent(), null)
+	assert_eq(second.z_index, 0)
+	assert_eq(_fork.take_top(), first)
+	assert_eq(_fork.take_top(), null)
+	add_child(first)
+	add_child(second)
+
+
 func test_unload_into_vehicle_transfers_what_fits() -> void:
 	for i in 3:
 		_fork.add_box(_box())
@@ -135,3 +149,35 @@ func test_driver_shows_only_when_asked() -> void:
 	assert_false(driver.visible)
 	_fork.set_driver(true)
 	assert_true(driver.visible)
+
+
+func _bubbles() -> Array:
+	return get_children().filter(func(c): return c is SoapBubble and !c.is_queued_for_deletion())
+
+
+func test_no_bubbles_without_driver() -> void:
+	_fork.puff(1.0, 1.0)
+	assert_eq(_bubbles().size(), 0)
+
+
+func test_puff_scales_with_speed_and_is_capped() -> void:
+	_fork.set_driver(true)
+	_fork.puff(1.0, 1.0)
+	var fast := _bubbles().size()
+	assert_true(fast >= Forklift.BUBBLE_RATE_MAX - 1)
+	for i in 5:
+		_fork.puff(1.0, 1.0)
+	assert_true(_bubbles().size() <= Forklift.MAX_BUBBLES)
+	for b in _bubbles():
+		b.free()
+	_fork.puff(1.0, 0.0)
+	assert_true(_bubbles().size() < fast)
+	for b in _bubbles():
+		b.free()
+
+
+func test_a_bubble_frees_itself_after_its_life() -> void:
+	var bubble := SoapBubble.spawn(self, Vector2.ZERO)
+	for i in 40:
+		bubble.step(0.1)
+	assert_true(bubble.is_queued_for_deletion())

@@ -1,6 +1,7 @@
 extends Node
 
-## Music and sound effects. Sounds come from dupotSaveTheSheep.
+## Music and sound effects. Sounds come from dupotSaveTheSheep and
+## tools/makeSounds.py.
 ## Usage: GlobalAudio.play_sfx("jump"), GlobalAudio.play_music("level")
 
 const SFX_PATH := "res://assets/audio/sfx/%s.wav"
@@ -14,7 +15,17 @@ const SFX_LIST := [
 	"action", "empty", "pickup_key", "pickup_life", "player_hurt",
 	"ui_move", "ui_select", "pause", "tick", "score_tick",
 	"level_complete", "game_over",
+	"horn", "horn_duck", "horn_train", "box_close", "throw_ok", "bleat", "break", "coin", "express",
+	"roar", "engine",
 ]
+
+# Boucle du moteur : hauteur selon la vitesse, volume bas
+const ENGINE_PITCH_MIN := 0.7
+const ENGINE_PITCH_MAX := 1.6
+# Electrique : plus aigu et plus discret
+const ENGINE_ELECTRIC_PITCH := 1.35
+const ENGINE_VOLUME_DB := -16.0
+const ENGINE_ELECTRIC_VOLUME_DB := -21.0
 
 const MUSIC_VOLUME_DB := -6.0
 const DUCKED_VOLUME_DB := -22.0
@@ -33,6 +44,7 @@ var _last_played := {}
 var _pool: Array[AudioStreamPlayer] = []
 var _pool_index := 0
 var _music: AudioStreamPlayer
+var _engine: AudioStreamPlayer
 var _music_name := ""
 var _music_tween: Tween
 var _tempo_tween: Tween
@@ -56,6 +68,14 @@ func _ready():
 	_music.volume_db = MUSIC_VOLUME_DB
 	add_child(_music)
 
+	_engine = AudioStreamPlayer.new()
+	_engine.bus = BUS_SFX
+	var loop := (_streams["engine"] as AudioStreamWAV).duplicate() as AudioStreamWAV
+	loop.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	loop.loop_end = roundi(loop.get_length() * loop.mix_rate)
+	_engine.stream = loop
+	add_child(_engine)
+
 	_load_settings()
 	get_tree().node_added.connect(_on_node_added)
 
@@ -71,8 +91,16 @@ func _create_buses():
 
 
 func _unhandled_input(event):
-	if event is InputEventKey and event.pressed and !event.echo and event.keycode == KEY_M:
+	if _is_mute_key(event):
 		toggle_sound()
+
+
+# M coupe le son, sauf si le joueur a donne cette touche a une action de jeu
+func _is_mute_key(event: InputEvent) -> bool:
+	for action in GlobalInput.ACTIONS:
+		if event.is_action(action):
+			return false
+	return event is InputEventKey and event.pressed and !event.echo and event.keycode == KEY_M
 
 
 # --- effects -----------------------------------------------------------------
@@ -91,6 +119,29 @@ func play_sfx(sfx_name: String, pitch_variation := 0.0, volume_db := 0.0, pitch 
 	player.volume_db = volume_db
 	player.pitch_scale = pitch * (1.0 + randf_range(-pitch_variation, pitch_variation))
 	player.play()
+
+
+# --- engine ------------------------------------------------------------------
+
+static func engine_pitch(speed_ratio: float, electric := false) -> float:
+	var pitch := lerpf(ENGINE_PITCH_MIN, ENGINE_PITCH_MAX, clampf(speed_ratio, 0.0, 1.0))
+	return pitch * (ENGINE_ELECTRIC_PITCH if electric else 1.0)
+
+
+## Moteur en boucle, a appeler a chaque image tant qu'on conduit ; a couper par
+## engine_stop (pause, fin du stage, a pied, changement de scene)
+func engine(speed_ratio: float, electric := false) -> void:
+	if !sfx_enabled:
+		engine_stop()
+		return
+	_engine.pitch_scale = engine_pitch(speed_ratio, electric)
+	_engine.volume_db = ENGINE_ELECTRIC_VOLUME_DB if electric else ENGINE_VOLUME_DB
+	if !_engine.playing:
+		_engine.play()
+
+
+func engine_stop() -> void:
+	_engine.stop()
 
 
 # --- music -------------------------------------------------------------------

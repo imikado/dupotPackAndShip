@@ -7,6 +7,11 @@ extends CharacterBody2D
 
 const SCENE := "res://src/Actors/Players/CityGordon.tscn"
 const RADIUS := 4.0
+# Chute du scooter : images a terre et se relevant de sa planche
+const WALK_SHEET := preload("res://src/Actors/Players/Gordon/city-walk.png")
+const SCOOTER_SHEET := preload("res://src/Actors/Players/Gordon/city-scooter.png")
+
+enum Pose { WALK, THROWN, DOWN, RISING }
 const SPEED := 70.0
 
 # Vitesse de rotation (rad/s) et images de marche par seconde
@@ -23,6 +28,10 @@ var heading := 0.0:
 	set(value):
 		heading = value
 		_show_frame()
+var pose := Pose.WALK:
+	set(value):
+		pose = value
+		_show_frame()
 # Image de marche, 0 a l'arret
 var frame := 0
 var _walk_time := 0.0
@@ -35,6 +44,7 @@ static func create() -> CityGordon:
 
 
 func _ready() -> void:
+	_sprite.material = Cosmetics.outfit_material()
 	_show_frame()
 
 
@@ -61,6 +71,17 @@ func _animate(delta: float, input: Vector2) -> void:
 func _show_frame() -> void:
 	if _sprite == null:
 		return
-	_sprite.frame_coords = Vector2i(frame, int(carrying))
+	var walking := pose == Pose.WALK
+	var sheet: Texture2D = WALK_SHEET if walking else SCOOTER_SHEET
+	if _sprite.texture != sheet:
+		# La case doit rester valable pendant le changement de planche
+		_sprite.frame = 0
+		_sprite.texture = sheet
+		_sprite.hframes = 4 if walking else 3
+		_sprite.vframes = 2 if walking else 1
+	if walking:
+		_sprite.frame_coords = Vector2i(frame, int(carrying))
+	else:
+		_sprite.frame_coords = Vector2i(2 if pose == Pose.RISING else 1, 0)
 	# Le haut de l'image est l'avant
 	_sprite.rotation = heading + PI / 2

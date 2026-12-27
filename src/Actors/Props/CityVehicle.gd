@@ -53,11 +53,18 @@ var steering := 0.0
 # Ecart entre le cap et la direction reellement suivie (derive)
 var slip := 0.0
 var knock := Vector2.ZERO
+# Mouvement d'avant le choc de cette image (_advance inverse la vitesse)
+var last_motion := Vector2.ZERO
 var state := State.PARKED
+# Scooter couche apres une chute : la vue montre son profil
+var fallen := false
 
 var _crash_time := 0.0
 # Zone opaque de chaque image, calculee une fois
 static var _regions := {}
+
+# Le scooter couche dans la premiere image de sa bande de profil
+const FALLEN_REGION := Rect2(67, 69, 66, 42)
 
 # Capsule de la carrosserie, en px du monde
 var radius := 0.0
@@ -74,7 +81,15 @@ static func create(vehicle_kind: String) -> CityVehicle:
 
 static func texture_of(vehicle_kind: String) -> Texture2D:
 	var dir: String = GlobalGame.VEHICLES[vehicle_kind].sprite_dir
-	return load("res://src/Actors/Props/Vehicle/%s/%s_idle_up.png" % [dir, dir])
+	return Cosmetics.painted("res://src/Actors/Props/Vehicle/%s/%s_idle_up.png" % [dir, dir])
+
+
+## Profil (avant a droite) du vehicule couche, avec la peinture de la boutique ;
+## null pour ceux qui ne tombent pas
+static func fallen_texture_of(vehicle_kind: String) -> Texture2D:
+	if vehicle_kind != "scooter":
+		return null
+	return Cosmetics.painted("res://src/Actors/Props/Vehicle/scooter/scooter_idle_right.png")
 
 
 ## Carrosserie dans l'image : les pixels pleins, sans les ombres ni les traits
@@ -169,20 +184,22 @@ func _kick(normal: Vector2, closing: float) -> void:
 
 ## Une image de conduite : throttle et steer dans [-1, 1]
 func drive(delta: float, throttle: float, steer: float, handbrake := false) -> void:
+	last_motion = motion()
 	var info: Dictionary = GlobalGame.VEHICLES[kind]
 	var top: float = info.top_speed
+	var accel: float = info.accel * _tires()
 	if handbrake:
 		speed = move_toward(speed, 0.0, info.brake * 0.6 * delta)
 	elif throttle > 0.0:
 		if speed < 0.0:
 			speed = move_toward(speed, 0.0, info.brake * delta)
 		else:
-			speed = minf(speed + info.accel * throttle * delta, top)
+			speed = minf(speed + accel * throttle * delta, top)
 	elif throttle < 0.0:
 		if speed > 0.0:
 			speed = move_toward(speed, 0.0, info.brake * -throttle * delta)
 		else:
-			speed = maxf(speed + info.accel * throttle * delta, -top * REVERSE_RATIO)
+			speed = maxf(speed + accel * throttle * delta, -top * REVERSE_RATIO)
 	else:
 		speed = move_toward(speed, 0.0, FRICTION * delta)
 	_turn(delta, steer, handbrake)
@@ -194,6 +211,11 @@ func drive(delta: float, throttle: float, steer: float, handbrake := false) -> v
 		knock *= exp(-KNOCK_DAMP * delta)
 		if knock.length_squared() < 1.0:
 			knock = Vector2.ZERO
+
+
+## Carte PNEUS SPORT : acceleration et adherence
+func _tires() -> float:
+	return Upgrades.SPORT_TIRES if GlobalGame.has_upgrade("sport_tires") else 1.0
 
 
 ## Braquage progressif, rotation liee a la vitesse, puis l'adherence ramene la
@@ -212,7 +234,7 @@ func _turn(delta: float, steer: float, handbrake: bool) -> void:
 	# En marche arriere le volant agit a l'envers, comme sur une voiture
 	var turned := yaw * delta * (-1.0 if speed < 0.0 else 1.0)
 	heading = wrapf(heading + turned, -PI, PI)
-	var grip: float = info.grip * (HANDBRAKE_GRIP if handbrake else 1.0)
+	var grip: float = info.grip * _tires() * (HANDBRAKE_GRIP if handbrake else 1.0)
 	slip = clampf(slip + turned, -MAX_SLIP, MAX_SLIP) * exp(-grip * delta)
 
 

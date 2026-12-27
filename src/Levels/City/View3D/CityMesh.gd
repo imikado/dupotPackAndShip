@@ -1,7 +1,8 @@
 class_name CityMesh
 extends RefCounted
 
-## Volumes de la ville, construits depuis CityBlocks : un mesh par texture.
+## Volumes de la ville, construits depuis les donnees de la
+## ville jouee (CityVariant) : un mesh par texture.
 
 const DIR := "res://src/Levels/City/View3D/"
 const SHADER := preload("res://src/Levels/City/View3D/ps1.gdshader")
@@ -22,7 +23,7 @@ enum Side { SOUTH, NORTH, EAST, WEST }
 
 
 ## Les meshes des immeubles : murs, vitrines puis toits (13 au plus)
-static func build_buildings() -> Array[MeshInstance3D]:
+static func build_buildings(level: int) -> Array[MeshInstance3D]:
 	var walls: Array[SurfaceTool] = []
 	var shops: Array[SurfaceTool] = []
 	for i in WALLS:
@@ -30,10 +31,11 @@ static func build_buildings() -> Array[MeshInstance3D]:
 	for i in SHOPS:
 		shops.append(_surface())
 	var roofs := _surface()
-	var atlas: Texture2D = load(DIR + "roofs.png")
+	var atlas := CityVariant.roofs(level)
 	var atlas_size := atlas.get_size()
 
-	for block in CityBlocks.BUILDINGS:
+	var buildings: Array = CityVariant.blocks(level)["BUILDINGS"]
+	for block: Dictionary in buildings:
 		var rect: Rect2 = block["rect"]
 		var height: float = block["height"]
 		var region: Rect2 = block["roof"]
@@ -44,7 +46,7 @@ static func build_buildings() -> Array[MeshInstance3D]:
 		quad(roofs, Vector3(x0, height, z0), Vector3(x1, height, z0), Vector3(x1, height, z1), Vector3(x0, height, z1),
 			region.position / atlas_size, region.end / atlas_size, Color.WHITE)
 		for side: int in Side.values():
-			if is_hidden(block, side):
+			if is_hidden(block, side, buildings):
 				continue
 			var width := rect.size.x if side == Side.SOUTH or side == Side.NORTH else rect.size.y
 			# Les murs sont cales sur le haut : la derniere rangee de fenetres est entiere
@@ -61,10 +63,10 @@ static func build_buildings() -> Array[MeshInstance3D]:
 
 
 ## Mur mitoyen : tout le cote est colle a un voisin au moins aussi haut
-static func is_hidden(block: Dictionary, side: int) -> bool:
+static func is_hidden(block: Dictionary, side: int, buildings: Array) -> bool:
 	var rect: Rect2 = block["rect"]
 	var height: float = block["height"]
-	for other in CityBlocks.BUILDINGS:
+	for other: Dictionary in buildings:
 		var next: Rect2 = other["rect"]
 		if next == rect or float(other["height"]) < height:
 			continue

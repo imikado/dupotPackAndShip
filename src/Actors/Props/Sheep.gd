@@ -29,6 +29,9 @@ const CORRIDORS := [140.0, 260.0, 380.0]
 const PEE_TIME := 1.6
 const PEE_COLOR := Color(1.0, 0.86, 0.3)
 
+# Couloirs de la scene (selon le plan des armoires, ShelfLayouts)
+var corridors: Array = CORRIDORS
+
 enum State { WALK, SIT, SLEEP, WAKE, LEAVE, PEE }
 
 var target := Vector2.ZERO
@@ -79,8 +82,8 @@ func _walk_to(spot: Vector2) -> void:
 	_route.clear()
 	if absf(spot.y - position.y) > 4.0:
 		var mid := (position.x + spot.x) / 2.0
-		var corridor: float = CORRIDORS[0]
-		for c in CORRIDORS:
+		var corridor: float = corridors[0]
+		for c in corridors:
 			if absf(c - mid) < absf(corridor - mid):
 				corridor = c
 		_route.append(Vector2(corridor, position.y))
@@ -117,7 +120,7 @@ func _physics_process(delta: float) -> void:
 					return
 				state = State.SIT
 				_sprite.play("sit")
-				GlobalAudio.play_sfx("pickup_life", 0.05, -8.0, 0.6)
+				GlobalAudio.play_sfx("bleat", 0.05, -8.0)
 		State.PEE:
 			_pee_left -= delta
 			_drop_timer -= delta
@@ -172,7 +175,7 @@ func _start_pee() -> void:
 	_sprite.stop()
 	_sprite.frame = 0
 	peed.emit(position + Vector2(_rear_x(), 0))
-	GlobalAudio.play_sfx("pickup_life", 0.05, -8.0, 0.5)
+	GlobalAudio.play_sfx("bleat", 0.05, -8.0, 0.85)
 
 
 func _rear_x() -> float:

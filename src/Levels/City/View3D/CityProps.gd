@@ -2,19 +2,22 @@ class_name CityProps
 extends Node3D
 
 ## Arbres et mobilier de la ville 3D (tools/blender/props.py) : un MultiMesh par
-## type, rempli depuis CityBlocks. Aucune collision, comme dans le decor 2D.
+## type, rempli depuis les donnees
+## de la ville jouee (CityVariant). Aucune collision, comme dans le decor 2D.
 
 const MODELS := "res://src/Levels/City/View3D/Models/%s.glb"
 # Rayon du modele "tree_big" : les arbres des parcs sont mis a son echelle
 const TREE_RADIUS := 11.0
 # Du pied du lampadaire a la verticale de sa tete (props.py)
 const LAMP_REACH := 3.0
-# Rien a moins de cette distance d'un boitier de feu : il serait cache
-const CASING_CLEARANCE := 24.0
+# Rien a moins de cette distance d'un poteau de feu : il le generait
+const POLE_CLEARANCE := 24.0
 const HALO_SIZE := 22.0
 const HALO_HEIGHT := 0.2
-const HALO_ALPHA := 0.4
+const HALO_ALPHA := 0.3
 
+## Donnees de la ville (CityVariant.blocks), posees avant l'ajout a l'arbre
+var data := {}
 var _material := ShaderMaterial.new()
 var _halo_material := StandardMaterial3D.new()
 var _halos: MultiMeshInstance3D
@@ -28,7 +31,7 @@ func _init() -> void:
 func _ready() -> void:
 	# Sans texture : la couleur vient des sommets
 	_material.shader = CityMesh.SHADER
-	var placed := transforms()
+	var placed := transforms(data)
 	for kind: String in placed:
 		_add_multimesh(kind, mesh_of(kind), placed[kind], _material)
 
@@ -66,23 +69,25 @@ func set_daylight(tint: Color, night: float) -> void:
 	_halos.visible = night > 0.0
 
 
-## Placement de chaque objet, par nom de modele
-static func transforms() -> Dictionary:
+## Placement de chaque objet, par nom de modele (ville du niveau 1 par defaut)
+static func transforms(city: Dictionary = {}) -> Dictionary:
+	if city.is_empty():
+		city = CityVariant.blocks(1)
 	var out := {}
 	for kind in ["tree_big", "tree", "lamp", "bench", "bin", "hydrant"]:
 		var list: Array[Transform3D] = []
 		out[kind] = list
-	var casings := TrafficLights3D.casing_spots()
-	for tree in CityBlocks.TREES:
+	var poles := TrafficLights3D.pole_spots()
+	for tree: Dictionary in city["TREES"]:
 		var pos: Vector2 = tree["pos"]
-		if hides_casing(pos, casings):
+		if hides_pole(pos, poles):
 			continue
 		var size: float = tree["radius"] / TREE_RADIUS
 		out.tree_big.append(Transform3D(Basis.from_scale(Vector3.ONE * size), Vector3(pos.x, 0.0, pos.y)))
-	for item in CityBlocks.FURNITURE:
+	for item: Dictionary in city["FURNITURE"]:
 		var kind: String = item["kind"]
 		var pos: Vector2 = item["pos"]
-		if hides_casing(pos, casings):
+		if hides_pole(pos, poles):
 			continue
 		var basis := Basis.IDENTITY
 		if kind == "lamp" or kind == "bench":
@@ -92,8 +97,8 @@ static func transforms() -> Dictionary:
 	return out
 
 
-static func hides_casing(pos: Vector2, casings: Array[Vector2]) -> bool:
-	return casings.any(func(c: Vector2): return c.distance_to(pos) < CASING_CLEARANCE)
+static func hides_pole(pos: Vector2, poles: Array[Vector2]) -> bool:
+	return poles.any(func(c: Vector2): return c.distance_to(pos) < POLE_CLEARANCE)
 
 
 ## Ecart au plus proche axe de rue, sur un seul des deux axes

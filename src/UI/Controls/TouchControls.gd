@@ -5,7 +5,8 @@ extends CanvasLayer
 ## flottant a gauche (4 directions, analogique) et boutons a droite qui
 ## appuient sur les actions existantes (action, dash, throw, pause) ; la
 ## logique du jeu ne change pas. Visibles seulement en mode tactile
-## (GlobalInput.is_touch_mode) et tant que `active`.
+## (GlobalInput.is_touch_mode) et tant que `active`. Sous un panneau ouvert
+## (Ui.OVERLAY_GROUP), seul le bouton pause reste.
 
 const DIR := "res://src/UI/Controls/Touch/"
 const BUTTON_ALPHA := 0.55
@@ -19,10 +20,10 @@ const BUTTON_RADIUS := 9.0
 const MOVES := ["move_left", "move_right", "move_up", "move_down"]
 # action -> [texture, centre, echelle]
 const GAME_BUTTONS := {
-	"action": ["Action", Vector2(452, 222), 2.5],
-	"throw": ["Arrow", Vector2(410, 238), 2.0],
-	"dash": ["Jump", Vector2(456, 178), 2.0],
-	"pause": ["Pause", Vector2(464, 42), 1.5],
+	"action": ["Action", Vector2(452, 164), 2.5],
+	"throw": ["Arrow", Vector2(410, 174), 2.0],
+	"dash": ["Jump", Vector2(456, 122), 2.0],
+	"pause": ["Pause", Vector2(464, 54), 1.5],
 }
 
 ## Zone ou le pouce lance le joystick
@@ -41,6 +42,10 @@ var _base: Sprite2D
 var _knob: Sprite2D
 var _joystick: Node2D
 var _buttons: Array[TouchScreenButton] = []
+# Libelles des boutons, masques avec eux
+var _captions: Array[Label] = []
+# Un panneau est ouvert par-dessus le jeu
+var _masked := false
 var _touch_index := -1
 var _origin := Vector2.ZERO
 
@@ -82,7 +87,7 @@ func _ready() -> void:
 		button.rotation = angle
 		button.position = (spec[1] - (Vector2(8, 8) * spec[2]).rotated(angle)).round()
 		# Le pouce peut glisser d'un bouton a l'autre (conduite)
-		button.passby_press = !joystick and action != "pause"
+		button.passby_press = !joystick and action not in ["pause", "throw", "gps", "vehicle"]
 		button.action = action
 		button.modulate.a = BUTTON_ALPHA
 		button.pressed.connect(func(): button.modulate.a = BUTTON_PRESSED_ALPHA)
@@ -96,9 +101,35 @@ func _ready() -> void:
 			caption.size.x = 64
 			caption.position = (spec[1] + Vector2(-32, 8.0 * spec[2] - 6.0)).round()
 			add_child(caption)
+			if action != "pause":
+				_captions.append(caption)
 
 	GlobalInput.touch_mode_changed.connect(func(_on): _refresh())
 	_refresh()
+	# Le joystick part de sa place de repos, pas du coin (0, 0)
+	reset()
+	_update_mask()
+
+
+func _process(_delta: float) -> void:
+	_update_mask()
+
+
+# Masque les commandes sous les panneaux ; reset au changement d'etat seulement
+func _update_mask() -> void:
+	var masked := get_tree().get_first_node_in_group(Ui.OVERLAY_GROUP) != null
+	if masked == _masked:
+		return
+	_masked = masked
+	# Avant de masquer : les boutons encore presses relachent leur action
+	if visible:
+		reset()
+	_joystick.visible = joystick and !masked
+	for button in _buttons:
+		if button.action != "pause":
+			button.visible = !masked
+	for caption in _captions:
+		caption.visible = !masked
 
 
 func _exit_tree() -> void:
@@ -129,7 +160,7 @@ func reset() -> void:
 
 func _input(event: InputEvent) -> void:
 	# Ecoute aussi en pause (process ALWAYS) : le lacher du pouce n'est pas perdu
-	if !visible or !joystick:
+	if !visible or !joystick or _masked:
 		return
 	if event is InputEventScreenTouch:
 		if event.pressed and _touch_index == -1 and zone.has_point(event.position):

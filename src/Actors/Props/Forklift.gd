@@ -8,13 +8,22 @@ const SCENE := "res://src/Actors/Props/Forklift.tscn"
 const CAPACITY := 3
 
 # Position du conducteur dans la cabine : profil (tourne vers la droite), dos, face
-const DRIVER_SIDE := Vector2(-4, -19)
-const DRIVER_UP := Vector2(0, -21)
-const DRIVER_DOWN := Vector2(0, -23)
+const DRIVER_SIDE := Vector2(-2, -26)
+const DRIVER_UP := Vector2(0, -26)
+const DRIVER_DOWN := Vector2(0, -27)
 # Part de l'image de Gordon visible au volant (tete et epaules)
 const DRIVER_SIZE := Vector2(32, 23)
 # En diagonale, l'autre axe doit dominer d'autant pour faire tourner l'engin
 const TURN_BIAS := 1.2
+
+# Embouts des pots (local, profil vers la droite ; x inverse vers la gauche), dos, face
+const EXHAUST_SIDE: Array[Vector2] = [Vector2(-19, -35), Vector2(-12, -29)]
+const EXHAUST_UP: Array[Vector2] = [Vector2(-10, -44), Vector2(9, -44)]
+const EXHAUST_DOWN: Array[Vector2] = [Vector2(-13, -44), Vector2(12, -44)]
+# Bulles de savon par seconde : moteur au ralenti, pleine vitesse ; plafond vivant
+const BUBBLE_RATE_IDLE := 2.0
+const BUBBLE_RATE_MAX := 14.0
+const MAX_BUBBLES := 40
 
 const TEX_SIDE := preload("res://src/Actors/Props/Forklift/forklift.png")
 const TEX_UP := preload("res://src/Actors/Props/Forklift/forklift-up.png")
@@ -32,6 +41,8 @@ var boxes: Array[Box] = []
 var heading := Vector2.RIGHT
 # Image du conducteur de profil (celle de la scene)
 var _driver_side: Texture2D
+var _bubble_acc := 0.0
+var _exhaust_next := 0
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _driver: Sprite2D = $Driver
@@ -107,7 +118,7 @@ func _refresh_heading() -> void:
 	_sprite.flip_h = left
 	_driver.flip_h = left
 	_sprite.position.y = -_sprite.texture.get_height() / 2.0
-	_shadow.radius = Vector2(13 if vertical else 18, 3)
+	_shadow.radius = Vector2(14 if vertical else 20, 3)
 	var rect := _local_solid_rect()
 	(_collision.shape as RectangleShape2D).size = rect.size
 	_collision.position = rect.get_center()
@@ -129,6 +140,7 @@ func _local_solid_rect() -> Rect2:
 
 ## Affiche ou cache Gordon au volant
 func set_driver(on: bool) -> void:
+	_driver.material = Cosmetics.outfit_material()
 	_driver.visible = on
 
 
@@ -150,6 +162,17 @@ func bump() -> void:
 
 func is_empty() -> bool:
 	return boxes.is_empty()
+
+
+## Retire le colis du sommet (null si vide) ; l'appelant lui donne un parent
+func take_top() -> Box:
+	if is_empty():
+		return null
+	var box: Box = boxes.pop_back()
+	remove_child(box)
+	box.z_index = 0
+	_refresh_stack()
+	return box
 
 
 ## Transfere autant de colis que le vehicule peut en prendre ; renvoie le nombre
@@ -181,7 +204,49 @@ func _refresh_stack() -> void:
 ## a l'avant de l'engin, quelques px visibles par colis (reduit) pour lire la pile
 func _stack_slot(i: int) -> Vector2:
 	if heading == Vector2.UP:
-		return Vector2(0, -38.0 - 7.0 * i)
+		return Vector2(0, -42.0 - 7.0 * i)
 	if heading == Vector2.DOWN:
 		return Vector2(0, 1.0 - 6.0 * i)
-	return Vector2(16.0 * heading.x, -10.0 - 7.0 * i)
+	return Vector2(17.0 * heading.x, -11.0 - 7.0 * i)
+
+
+## Embout du pot (local) selon le sens
+func _exhaust(i: int) -> Vector2:
+	if heading.x == 0.0:
+		var list := EXHAUST_UP if heading == Vector2.UP else EXHAUST_DOWN
+		return list[i % list.size()]
+	var p := EXHAUST_SIDE[i % EXHAUST_SIDE.size()]
+	return Vector2(p.x * heading.x, p.y)
+
+
+func _live_bubbles(parent: Node) -> int:
+	var n := 0
+	for child in parent.get_children():
+		if child is SoapBubble and !child.is_queued_for_deletion():
+			n += 1
+	return n
+
+
+## Crache n bulles d'un coup (alternance des pots), sans conducteur : rien
+func burst(n: int) -> void:
+	var parent := get_parent()
+	if parent == null or !_driver.visible:
+		return
+	var live := _live_bubbles(parent)
+	for k in n:
+		if live >= MAX_BUBBLES:
+			return
+		var pos := position + _exhaust(_exhaust_next)
+		_exhaust_next += 1
+		SoapBubble.spawn(parent, pos, -heading * 25.0)
+		live += 1
+
+
+## Bulles au volant : le debit monte avec l'allure (speed_ratio 0 a 1)
+func puff(delta: float, speed_ratio: float) -> void:
+	if get_parent() == null or !_driver.visible:
+		return
+	_bubble_acc += lerpf(BUBBLE_RATE_IDLE, BUBBLE_RATE_MAX, clampf(speed_ratio, 0.0, 1.0)) * delta
+	var n := int(_bubble_acc)
+	_bubble_acc -= n
+	burst(n)

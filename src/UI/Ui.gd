@@ -99,6 +99,16 @@ static func title(text: String, size := 32, color := COLOR_GOLD) -> Label:
 	return l
 
 
+## Titre d'ecran (boutique, scores, fin de partie) : meme taille, meme hauteur
+static func screen_title(parent: Node, key: String, color := COLOR_GOLD) -> Label:
+	var l := title(key, 16, color)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.size = Vector2(SCREEN.x, 24)
+	l.position = Vector2(0, 4)
+	parent.add_child(l)
+	return l
+
+
 static func big_button(text: String) -> Button:
 	var b := Button.new()
 	b.text = text
@@ -116,6 +126,43 @@ static func small_button(text: String) -> Button:
 	b.add_theme_font_size_override("font_size", 8)
 	b.custom_minimum_size = Vector2(0, 15)
 	return b
+
+
+## Reglage SON / TACTILE d'un menu pause : le texte suit le signal du reglage
+## (une methode, deconnectee d'office quand le bouton est libere)
+class SettingToggle extends Button:
+	var sound := true
+
+	func _ready() -> void:
+		auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		if sound:
+			GlobalAudio.sound_toggled.connect(_refresh)
+			pressed.connect(GlobalAudio.toggle_sound)
+			_refresh(GlobalAudio.is_sound_enabled())
+		else:
+			GlobalInput.touch_mode_changed.connect(_refresh)
+			pressed.connect(GlobalInput.toggle_touch_mode)
+			_refresh(GlobalInput.is_touch_mode())
+
+	func _refresh(on: bool) -> void:
+		var caption := "OPTIONS_SOUND" if sound else "CONTROLS_TOUCH"
+		text = "%s : %s" % [tr(caption), tr("OPTIONS_ON" if on else "OPTIONS_OFF")]
+
+
+## Ajoute les boutons SON et TACTILE a la colonne d'une pause, juste avant
+## `before` (pas de tactile sur Fire TV)
+static func add_setting_toggles(column: VBoxContainer, before: Control) -> void:
+	for sound: bool in [true, false]:
+		if !sound and OS.has_feature("firetv"):
+			continue
+		var b := SettingToggle.new()
+		b.sound = sound
+		b.name = "SoundToggle" if sound else "TouchToggle"
+		b.theme_type_variation = &"BigButton"
+		b.focus_mode = Control.FOCUS_ALL
+		smooth_button(b)
+		column.add_child(b)
+		column.move_child(b, before.get_index())
 
 
 ## Survol souris = focus (une seule surbrillance) et petit rebond au focus
@@ -142,6 +189,21 @@ static func button_row(parent: Control, texts: Array, y: float, width := 116.0) 
 		row.add_child(b)
 		buttons.append(b)
 	return buttons
+
+
+## Bandeau central du HUD : centre a l'ecran, mais toujours entre les panneaux
+## de gauche (facultatif) et de droite, avec `gap` px d'ecart
+static func keep_between(panel: Control, left: Control, right: Control, gap := 4.0) -> void:
+	var place := func():
+		panel.size = panel.get_combined_minimum_size()
+		var low := left.position.x + left.size.x + gap if left else gap
+		var high := maxf(low, right.position.x - gap - panel.size.x)
+		panel.position.x = clampf(roundf((SCREEN.x - panel.size.x) / 2.0), low, high)
+	for node: Control in [panel, left, right]:
+		if node:
+			node.resized.connect(place)
+			node.minimum_size_changed.connect(place, CONNECT_DEFERRED)
+	place.call_deferred()
 
 
 ## Fond assombri + panneau centre (cache au depart), comme les panneaux du menu.
@@ -186,6 +248,11 @@ static func register_overlay(column: VBoxContainer) -> void:
 	column.set_meta("overlay", overlay)
 
 
+## Groupe des overlays ouverts : TouchControls masque ses commandes tant
+## qu'il n'est pas vide
+const OVERLAY_GROUP := "ui_overlay_open"
+
+
 ## Ouverture / fermeture animee d'un overlay_panel ; a l'ouverture, focus sur
 ## son premier bouton
 static func show_overlay(column: VBoxContainer, show: bool) -> void:
@@ -196,6 +263,11 @@ static func show_overlay(column: VBoxContainer, show: bool) -> void:
 	var tween := overlay.create_tween().set_parallel()
 	overlay.set_meta("tween", tween)
 	overlay.set_meta("open", show)
+	# Des l'appel, sans attendre la fin du tween
+	if show:
+		overlay.add_to_group(OVERLAY_GROUP)
+	elif overlay.is_in_group(OVERLAY_GROUP):
+		overlay.remove_from_group(OVERLAY_GROUP)
 	if show:
 		overlay.visible = true
 		overlay.modulate.a = 0.0
@@ -298,6 +370,8 @@ static func pop(node: CanvasItem, amount := 1.3, duration := 0.25) -> void:
 
 
 static func shake(node: Node2D, strength := 2.0, duration := 0.25) -> void:
+	if !GlobalFeel.shake_allowed():
+		return
 	var base := node.position
 	var tween := node.create_tween()
 	var steps := 6

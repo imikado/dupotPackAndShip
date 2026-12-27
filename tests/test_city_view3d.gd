@@ -54,6 +54,7 @@ func _load_city() -> City:
 	city.set_process(false)
 	city.set_physics_process(false)
 	city._world.set_physics_process(false)
+	city.map_enabled = false
 	return city
 
 
@@ -124,7 +125,8 @@ func test_each_approach_has_its_own_light() -> void:
 	var dirs := {}
 	var wrong_axis := 0
 	var off_lane := 0
-	var on_road := 0
+	var over_cross := 0
+	var pole_on_road := 0
 	var in_building := 0
 	for light in lights.lights:
 		var idx: Vector2i = light.idx
@@ -143,24 +145,68 @@ func test_each_approach_has_its_own_light() -> void:
 					or at.dot(dir) + size.y / 2.0 > -City.ROAD_W / 2.0:
 				off_lane += 1
 		var face: MeshInstance3D = light.face
-		var size := (face.mesh as PlaneMesh).size
-		if dir.y == 0.0:
-			size = Vector2(size.y, size.x)
-		var rect := Rect2(Vector2(face.position.x, face.position.z) - size / 2.0, size)
-		var from := rect.get_center() - center
-		if absf(from.dot(right)) - TrafficLights3D.CASING.x / 2.0 < City.ROAD_W / 2.0 \
-				or absf(from.dot(dir)) - TrafficLights3D.CASING.y / 2.0 < City.ROAD_W / 2.0:
-			on_road += 1
-		for block in CityBlocks.BUILDINGS:
-			if (block["rect"] as Rect2).intersects(rect):
-				in_building += 1
+		var from := Vector2(face.position.x, face.position.z) - center
+		var casing := TrafficLights3D.CASING
+		# Boitier au-dessus de la voie d'arrivee, hors de la rue de travers
+		if from.dot(right) - casing.x / 2.0 < 0.0 or from.dot(right) + casing.x / 2.0 > City.ROAD_W / 2.0:
+			off_lane += 1
+		if from.dot(dir) + casing.y / 2.0 > -City.ROAD_W / 2.0:
+			over_cross += 1
+		# Poteau sur le trottoir, dans aucun immeuble des trois villes
+		var pole: MeshInstance3D = light.pole
+		var foot := Vector2(pole.position.x, pole.position.z)
+		var width := TrafficLights3D.POLE_WIDTH
+		if absf((foot - center).dot(right)) - width / 2.0 < City.ROAD_W / 2.0 \
+				or absf((foot - center).dot(dir)) - width / 2.0 < City.ROAD_W / 2.0:
+			pole_on_road += 1
+		var base := Rect2(foot - Vector2.ONE * width / 2.0, Vector2.ONE * width)
+		for level in [1, 2, 3]:
+			for block: Dictionary in CityVariant.blocks(level)["BUILDINGS"]:
+				if (block["rect"] as Rect2).intersects(base):
+					in_building += 1
 	assert_eq(dirs.size(), 6)
 	for idx: Vector2i in dirs:
 		assert_eq(dirs[idx].size(), 4)
 	assert_eq(wrong_axis, 0, "axe")
 	assert_eq(off_lane, 0, "bandes hors de la voie d'arrivee")
-	assert_eq(on_road, 0, "boitiers sur la chaussee")
+	assert_eq(over_cross, 0, "boitier sur la rue de travers")
+	assert_eq(pole_on_road, 0, "poteau sur la chaussee")
 	assert_eq(in_building, 0, "boitiers dans un immeuble")
+	city.queue_free()
+	await frames()
+
+
+func test_lights_hang_horizontally_over_the_lane() -> void:
+	var city := _load_city()
+	var lights: TrafficLights3D = city._world.get_node("Lights").get_child(0)
+	var wrong := 0
+	for light in lights.lights:
+		var face: MeshInstance3D = light.face
+		var size := (face.mesh as PlaneMesh).size
+		# En travers pour le conducteur (x local), en hauteur au-dessus des vehicules
+		var right: Vector2 = -(light.dir as Vector2).orthogonal()
+		var across := Vector2(face.basis.x.x, face.basis.x.z)
+		if size.x <= size.y or across.dot(right) < 0.99 \
+				or face.position.y < TrafficLights3D.POLE_HEIGHT - 1.0 or face.position.y <= ActorSprite3D.HEIGHT:
+			wrong += 1
+		# Face inclinee vers le conducteur, mais encore visible d'en haut
+		var toward := face.basis.y.dot(Vector3(-light.dir.x, 0.0, -light.dir.y))
+		if toward < 0.5 or face.basis.y.y < 0.5:
+			wrong += 1
+		# Faisceau de la lampe allumee vers le vehicule, jusqu'au sol, dans sa voie
+		var beam: MeshInstance3D = light.beam
+		var bounds := beam.transform * beam.mesh.get_aabb()
+		var tip := beam.transform * Vector3(0.0, 0.0, beam.mesh.get_aabb().end.z)
+		if (tip - face.position).dot(Vector3(-light.dir.x, 0.0, -light.dir.y)) < 30.0 \
+				or bounds.position.y < 0.0 or beam.mesh != lights._beams[light.state]:
+			wrong += 1
+	assert_eq(wrong, 0, "boitiers")
+	assert_true(TrafficLights3D.CASING.x <= 18.0 and TrafficLights3D.CASING.y <= 8.0, "taille du boitier")
+	# Rouge allume a gauche, vert a droite
+	var red: Image = (load(TrafficLights3D.DIR + TrafficLights3D.TEXTURES[0]) as Texture2D).get_image()
+	var green: Image = (load(TrafficLights3D.DIR + TrafficLights3D.TEXTURES[2]) as Texture2D).get_image()
+	assert_true(red.get_pixel(3, 4).get_luminance() > red.get_pixel(13, 4).get_luminance(), "rouge a gauche")
+	assert_true(green.get_pixel(13, 4).get_luminance() > green.get_pixel(3, 4).get_luminance(), "vert a droite")
 	city.queue_free()
 	await frames()
 
@@ -190,13 +236,17 @@ func test_daylight_follows_the_level() -> void:
 	var wall := (buildings.get_node("Wall0") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
 	var roofs := (buildings.get_node("Roofs") as MeshInstance3D).mesh.surface_get_material(0) as ShaderMaterial
 	var box := city._world.get_node("Customers").get_child(0).box.material_override as ShaderMaterial
-	for level in [1, 4, 5]:
+	# Jour, nuit, fin d'apres-midi, nuit, puis on recommence
+	var hours := {1: 0, 2: 2, 3: 1, 4: 2, 5: 0, 6: 2}
+	for level: int in hours:
 		city._world.apply_daylight(level)
-		var hour: int = (level - 1) % 4
+		var hour: int = hours[level]
 		assert_eq(wall.get_shader_parameter("tint"), City3D.DAY_TINTS[hour])
 		assert_eq(wall.get_shader_parameter("night"), City3D.DAY_NIGHTS[hour])
 	assert_eq(roofs.get_shader_parameter("night"), null)
 	assert_eq(box.get_shader_parameter("tint"), null)
+	city._world.apply_daylight(1)
+	assert_eq(wall.get_shader_parameter("tint"), Color.WHITE)
 	city.queue_free()
 	await frames()
 
@@ -212,6 +262,12 @@ func test_delivery_text_stays_on_screen() -> void:
 	var expected := city._to_screen(customer.pos + Vector2(0, -16))
 	city._deliver(customer)
 	var labels := city.get_children().filter(func(n): return n is Label)
+	# Dernier colis du vehicule : montant du client, et temps offert pres du chrono
+	var extra: String = city.tr("CITY_EXTRA_TIME") % int(City.RETURN_BONUS)
+	assert_eq(labels.size(), 2 if city._returning else 1)
+	for l: Label in labels:
+		assert_true(Rect2(Vector2.ZERO, City.VIEW).encloses(Rect2(l.position, l.size)) or l.text != extra)
+	labels = labels.filter(func(n): return n.text != extra)
 	assert_eq(labels.size(), 1)
 	var label: Label = labels[0]
 	assert_true(Rect2(Vector2.ZERO, City.VIEW).has_point(label.position + label.size / 2.0))
@@ -228,11 +284,39 @@ func test_vehicles_are_sprites_without_outline() -> void:
 	for actor: ActorSprite3D in actors:
 		assert_false(actor is VehicleModel3D)
 		var meshes := actor.get_children()
-		assert_eq(meshes.size(), 2, "le sprite et son ombre")
+		# Le scooter du joueur a en plus Gordon, son profil couche et son ombre
+		assert_eq(meshes.size(), 5 if actor is ScooterSprite3D else 2, "le sprite et son ombre")
 		for mesh: MeshInstance3D in meshes:
 			assert_true(mesh.mesh is PlaneMesh)
 	assert_false(load("res://src/Levels/City/View3D/sprite.gdshader").code.contains("outline"))
 	city.queue_free()
+	await frames()
+
+
+# Decalage de l'ombre dans le monde (x, z), rotation du vehicule comprise
+func _shadow_shift(actor: ActorSprite3D) -> Vector2:
+	var shift := actor.basis * actor._shadow.position
+	return Vector2(shift.x, shift.z)
+
+
+func test_taller_vehicles_cast_a_longer_shadow() -> void:
+	var truck := CityVehicle.create("truck_big")
+	var scooter := CityVehicle.create("scooter")
+	var shifts: Array[Vector2] = []
+	for vehicle: CityVehicle in [truck, scooter]:
+		var actor := ActorSprite3D.new(vehicle, CityVehicle.texture_of(vehicle.kind),
+				CityVehicle.region_of(vehicle.kind))
+		add_child(actor)
+		actor.place(Vector2.ZERO, 0.0)
+		var before := _shadow_shift(actor)
+		assert_true(before.x > 0.0 and before.y > 0.0, vehicle.kind)
+		for angle: float in [PI / 2, PI, -2.0]:
+			actor.place(Vector2.ZERO, angle)
+			assert_true(_shadow_shift(actor).distance_to(before) < 0.001, vehicle.kind)
+		shifts.append(before)
+		actor.queue_free()
+		vehicle.free()
+	assert_true(shifts[0].length() > shifts[1].length())
 	await frames()
 
 
@@ -251,13 +335,13 @@ func test_parked_cars_have_their_sprite() -> void:
 
 func test_props_match_the_data() -> void:
 	var props := _world.get_node("Props")
-	var casings := TrafficLights3D.casing_spots()
+	var poles := TrafficLights3D.pole_spots()
 	var expected := {"tree_big": 0, "tree": 0, "lamp": 0, "bench": 0, "bin": 0, "hydrant": 0}
 	for tree in CityBlocks.TREES:
-		if !CityProps.hides_casing(tree["pos"], casings):
+		if !CityProps.hides_pole(tree["pos"], poles):
 			expected.tree_big += 1
 	for item in CityBlocks.FURNITURE:
-		if !CityProps.hides_casing(item["pos"], casings):
+		if !CityProps.hides_pole(item["pos"], poles):
 			expected[item["kind"]] += 1
 	for kind: String in expected:
 		var multimesh := (props.get_node(kind) as MultiMeshInstance3D).multimesh
@@ -281,14 +365,14 @@ func test_no_prop_on_the_road() -> void:
 
 
 func test_no_prop_next_to_a_traffic_light() -> void:
-	var casings := TrafficLights3D.casing_spots()
-	assert_true(!casings.is_empty())
+	var poles := TrafficLights3D.pole_spots()
+	assert_true(!poles.is_empty())
 	var placed := CityProps.transforms()
 	for kind: String in placed:
 		for at: Transform3D in placed[kind]:
 			var pos := Vector2(at.origin.x, at.origin.z)
-			for casing in casings:
-				assert_true(pos.distance_to(casing) >= 24.0, "%s en %s cache un feu" % [kind, pos])
+			for pole in poles:
+				assert_true(pos.distance_to(pole) >= 24.0, "%s en %s cache un feu" % [kind, pos])
 
 
 func _drive(city: City, ticks: int, steer: float, handbrake: bool) -> void:
@@ -395,5 +479,86 @@ func test_gordon_and_rear_arrow_on_foot() -> void:
 	city._get_in()
 	city._world.sync()
 	assert_false(gordon.visible or arrow.visible)
+	city.queue_free()
+	await frames()
+
+
+func _tint_of(mesh: MeshInstance3D) -> Color:
+	return (mesh.material_override as ShaderMaterial).get_shader_parameter("tint")
+
+
+func test_gordon_rides_the_driven_scooter_only() -> void:
+	var city := _load_city()
+	var scooter := city._vehicles[1]
+	var actor := _actor(city, scooter) as ScooterSprite3D
+	assert_false(_actor(city, city._vehicles[0]) is ScooterSprite3D, "la voiture n'a pas de pilote")
+	city.start_stage([1, 0])
+	city._world.sync()
+	assert_true(actor.rider.visible and !actor.lying.visible)
+	city._get_out()
+	city._world.sync()
+	assert_false(actor.rider.visible, "Gordon a pied")
+	city.queue_free()
+	await frames()
+	city = _load_city()
+	city.start_stage([0, 1])
+	city._world.sync()
+	assert_false((_actor(city, city._vehicles[1]) as ScooterSprite3D).rider.visible, "scooter gare")
+	city.queue_free()
+	await frames()
+
+
+func test_fallen_scooter_shows_its_side_without_lights() -> void:
+	var city := _load_city()
+	city.start_stage([1, 0])
+	var scooter := city._vehicles[1]
+	var actor := _actor(city, scooter) as ScooterSprite3D
+	var effects := city._world.effects
+	city._world.apply_daylight(2)
+	effects.step(1.0 / 60.0, 0.0, false)
+	assert_true(effects._beams[0].visible, "phares la nuit")
+	scooter.fallen = true
+	city._get_out()
+	city._gordon.carrying = true
+	city._world.sync()
+	effects.step(1.0 / 60.0, 0.0, false)
+	assert_true(actor.lying.visible and actor.lying_shadow.visible)
+	assert_false(actor._body.visible or actor._shadow.visible or actor.rider.visible)
+	assert_false(effects._beams[0].visible or effects.braking_shown())
+	var arrow: MeshInstance3D = city._world.get_node("RearArrow")
+	assert_true(arrow.visible)
+	assert_almost(arrow.position.x, scooter.position.x, 0.01)
+	# L'avant du profil (+X) reste vers le cap
+	for heading: float in [0.0, PI / 2, PI]:
+		scooter.heading = heading
+		city._world.sync()
+		var nose := actor.lying.global_basis.x
+		assert_true(Vector2(nose.x, nose.z).dot(Vector2.from_angle(heading)) > 0.99, "cap %s" % heading)
+	var night: Color = City3D.DAY_TINTS[2]
+	for mesh: MeshInstance3D in [actor._body, actor.rider, actor.lying]:
+		assert_eq(_tint_of(mesh), night)
+	city.queue_free()
+	await frames()
+
+
+func test_each_pose_shows_its_image() -> void:
+	var city := _load_city()
+	city.start_stage()
+	city._get_out()
+	var gordon: GordonSprite3D = city._world.get_node("Gordon")
+	var material: ShaderMaterial = gordon.body.material_override
+	var sprite := city._gordon.get_node("Sprite") as Sprite2D
+	for pose: CityGordon.Pose in [CityGordon.Pose.THROWN, CityGordon.Pose.DOWN, CityGordon.Pose.RISING,
+			CityGordon.Pose.WALK]:
+		city._gordon.pose = pose
+		city._world.sync()
+		var walking := pose == CityGordon.Pose.WALK
+		var column := 0 if walking else (2 if pose == CityGordon.Pose.RISING else 1)
+		var sheet: Texture2D = CityGordon.WALK_SHEET if walking else CityGordon.SCOOTER_SHEET
+		assert_eq(sprite.texture, sheet)
+		assert_eq(sprite.frame_coords, Vector2i(column, 0))
+		var region: Vector4 = material.get_shader_parameter("region")
+		assert_almost(region.x, column / float(sprite.hframes), 0.001)
+		assert_almost(region.z, 1.0 / sprite.hframes, 0.001)
 	city.queue_free()
 	await frames()

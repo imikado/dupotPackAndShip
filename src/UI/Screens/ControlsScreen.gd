@@ -15,12 +15,13 @@ signal start_pressed
 signal closed
 
 const SCREEN := Ui.SCREEN
+# Pas des lignes du tableau : 12 px pour que les textes ne se touchent pas
 const ROW_HEIGHT := 12.0
-const HIGHLIGHT_OFFSET_Y := 4.0
+const HIGHLIGHT_OFFSET_Y := 6.0
 const COLOR_HIGHLIGHT := Color(1.0, 0.83, 0.3, 0.18)
 const HIGHLIGHT_TIME := 0.08
 
-const TABLE_RECT := Rect2(36, 22, 408, 116)
+const TABLE_RECT := Rect2(36, 26, 408, 127)
 const NAME_X := 44.0
 const NAME_WIDTH := 112.0
 const COLUMN_X := [156.0, 252.0, 348.0]
@@ -30,24 +31,28 @@ const DEVICES := [0, 1, 2]
 const COL_TOUCH := 2
 const DEVICE_TITLES := ["CONTROLS_KEYBOARD", "CONTROLS_GAMEPAD", "CONTROLS_TOUCH"]
 # Joystick et boutons dans la zone de test (TEST_AREA), consigne a gauche
-const TEST_JOY_ZONE := Rect2(12, 155, 300, 81)
-const TEST_JOY_REST := Vector2(44, 206)
+const TEST_JOY_ZONE := Rect2(12, 182, 240, 60)
+const TEST_JOY_REST := Vector2(44, 212)
 const TEST_BUTTONS := {
-	"action": ["Action", Vector2(444, 212), 2.0],
-	"throw": ["Arrow", Vector2(408, 220), 1.75],
-	"dash": ["Jump", Vector2(444, 176), 1.75],
+	"action": ["Action", Vector2(448, 222), 2.0],
+	"throw": ["Arrow", Vector2(410, 224), 1.75],
+	"dash": ["Jump", Vector2(372, 224), 1.75],
 }
 
-const Y_TITLE := 1.0
+# Un label Pixeled 8 fait 23 px de haut, texte visible de y + 6 a y + 17 ;
+# le titre (16) se voit de y + 5 a y + 26
+const Y_TITLE := -2.0
 const Y_HEADER := 24.0
 const Y_FIRST_ROW := 36.0
-const Y_PAD_NAME := 120.0
-const Y_MESSAGE := 137.0
-const TEST_AREA := Rect2(12, 155, 456, 81)
-const Y_BUTTONS := 243.0
-const BUTTON_HEIGHT := 15.0
+const Y_PAD_NAME := 148.0
+# Sous le tableau (fin 153) et au-dessus du cadre de la zone de test (179)
+const Y_MESSAGE := 161.0
+const TEST_AREA := Rect2(12, 182, 456, 60)
+const Y_BUTTONS := 246.0
+const BUTTON_HEIGHT := 20.0
 
-const ROW_BUTTONS := 7
+# Une ligne par action (GlobalInput.ACTIONS), puis la rangee de boutons
+const ROW_BUTTONS := 9
 enum Choice { PLAY, CHANGE, TEST, RESET, LAYOUT, BACK }
 const BUTTON_TEXTS := {
 	Choice.PLAY: "MENU_PLAY",
@@ -209,11 +214,12 @@ func _build_ui() -> void:
 		button.set_meta("no_ui_sound", true)
 		button.focus_mode = Control.FOCUS_NONE
 		button.position = Vector2(x, Y_BUTTONS)
-		button.size = Vector2(BUTTON_WIDTH, BUTTON_HEIGHT)
 		if _button_ids[i] == Choice.LAYOUT:
 			button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		button.pressed.connect(_on_button_pressed.bind(i))
 		_root.add_child(button)
+		# Apres l'ajout : la taille minimale vient alors du theme du jeu
+		button.size = Vector2(BUTTON_WIDTH, BUTTON_HEIGHT)
 		_buttons.append(button)
 
 
@@ -314,7 +320,7 @@ func _set_color(control: Control, selected: bool, normal := Ui.COLOR_TEXT) -> vo
 func _place_highlight(instant := false) -> void:
 	_highlight.visible = !_testing
 	var rect: Rect2 = (_buttons[_col] as Button).get_rect().grow(1) if _row == ROW_BUTTONS \
-		else Rect2(COLUMN_X[_col], Y_FIRST_ROW + ROW_HEIGHT * _row + HIGHLIGHT_OFFSET_Y, COLUMN_WIDTH, ROW_HEIGHT - 1)
+		else Rect2(COLUMN_X[_col], Y_FIRST_ROW + ROW_HEIGHT * _row + HIGHLIGHT_OFFSET_Y, COLUMN_WIDTH, ROW_HEIGHT)
 	if _highlight_tween:
 		_highlight_tween.kill()
 	if instant:

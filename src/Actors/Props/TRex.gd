@@ -12,6 +12,12 @@ extends Node2D
 
 signal dropped(kind: String, pos: Vector2)
 
+# Zone devant le T-Rex (chariot compris) qui bouscule, et force du choc
+const BUMP_BACK := 12.0
+const BUMP_FRONT := 44.0
+const BUMP_HALF_Y := 14.0
+const BUMP_PUSH := Vector2(220, 110)
+
 const SPEED := 46.0
 const DELIVERY_SPEED := 80.0
 const LOAD := [Vector2(-5, -15), Vector2(6, -15), Vector2(0, -24)]
@@ -27,6 +33,8 @@ var drop_x := 240.0
 var floor_clamp: Callable
 ## Reassort : [{x, target (Vector2, global), count, done (Callable)}]
 var deliveries: Array = []
+## Carte T-Rex presse : Gordon, bouscule une fois au passage (null sinon)
+var bump_target: Gordon = null
 
 const SCENE := "res://src/Actors/Props/TRex.tscn"
 
@@ -47,6 +55,7 @@ static func create() -> TRex:
 func _ready() -> void:
 	scale.x = direction
 	_restock = !deliveries.is_empty()
+	GlobalAudio.play_sfx("roar", 0.05, -6.0)
 	# armoires dans l'ordre de passage
 	deliveries.sort_custom(func(a, b): return a.x * direction < b.x * direction)
 	var visible_count := LOAD.size()
@@ -85,6 +94,7 @@ func _process(delta: float) -> void:
 	_trex.frame = int(_anim_time * 8.0) % 4
 	# roues sur le carrelage : le chariot vibre un peu
 	_cart.position.y = -1.0 if int(_anim_time * 12.0) % 2 == 0 else 0.0
+	_check_bump()
 	if _restock:
 		if !deliveries.is_empty() and (position.x + direction * _cart.position.x - deliveries[0].x) * direction >= 0.0:
 			_deliver(deliveries.pop_front())
@@ -97,6 +107,17 @@ func _process(delta: float) -> void:
 			d.done.call()
 		deliveries.clear()
 		queue_free()
+
+
+func _check_bump() -> void:
+	if bump_target == null or bump_target.frozen:
+		return
+	var ahead := (bump_target.position.x - position.x) * direction
+	var side := bump_target.position.y - position.y
+	if ahead < -BUMP_BACK or ahead > BUMP_FRONT or absf(side) > BUMP_HALF_Y:
+		return
+	bump_target.bump(Vector2(direction * BUMP_PUSH.x, BUMP_PUSH.y if side >= 0.0 else -BUMP_PUSH.y))
+	bump_target = null
 
 
 # Le reste du chargement saute au cahot

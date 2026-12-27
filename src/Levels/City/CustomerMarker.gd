@@ -5,3 +5,5 @@ extends Node2D
 ## View3D/CustomerMarker3D qui l'affiche.
 
 var done := false
+# Fragile ou geant : a porter a pied, pas de lancer
+var on_foot := false

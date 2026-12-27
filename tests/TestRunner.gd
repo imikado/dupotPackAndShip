@@ -7,6 +7,8 @@ extends Node
 
 const DIR := "res://tests"
 const TEST_SCORES := "user://test_scores.cfg"
+const TEST_SETTINGS := "user://test_settings.cfg"
+const TEST_PROGRESS := "user://test_progress.cfg"
 
 
 func _ready() -> void:
@@ -16,6 +18,8 @@ func _ready() -> void:
 		filter = args[0]
 	var saved_difficulty: int = GlobalGame.difficulty
 	GlobalGame.scores_path = TEST_SCORES
+	GlobalGame.settings_path = TEST_SETTINGS
+	GlobalProgress.progress_path = TEST_PROGRESS
 	# Les scenes ne changent pas de niveau en mode test (Warehouse <->
 	# LoadingDock <-> City) : les tests pilotent les fins de stage a la main
 	GlobalGame.test_mode = true
@@ -47,8 +51,15 @@ func _ready() -> void:
 		print("== %s (%d)" % [file, methods.size()])
 		for method in methods:
 			suite.failures.clear()
+			# Certaines suites le remettent a faux en sortant
+			GlobalGame.test_mode = true
 			GlobalGame.difficulty = GlobalGame.Difficulty.NORMAL
+			GlobalGame.screen_shake = true
+			GlobalGame.vibration = true
 			GlobalGame.reset_game()
+			# Pas de score laisse par un autre test
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SCORES))
+			_clear_progress()
 			await suite.before_each()
 			await suite.call(method)
 			await suite.after_each()
@@ -63,6 +74,7 @@ func _ready() -> void:
 		suite.queue_free()
 
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_SCORES))
+	_clear_progress()
 	GlobalGame.difficulty = saved_difficulty
 	GlobalGame.reset_game()
 	# BUG-10 : la musique joue encore a la sortie et les players du pool SFX
@@ -79,6 +91,14 @@ func _ready() -> void:
 	GlobalAudio._streams.clear()
 	print("\n%d tests, %d verifications, %d echec(s)" % [total_tests, total_checks, failed.size()])
 	get_tree().quit(0 if failed.is_empty() else 1)
+
+
+## Progression vierge (fichier temporaire)
+func _clear_progress() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(TEST_PROGRESS))
+	GlobalProgress.load_progress()
+	# Par defaut les tests jouent hors du premier cycle guide
+	GlobalProgress.tutorial_done = true
 
 
 func _test_files() -> Array[String]:
