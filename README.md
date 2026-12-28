@@ -8,6 +8,8 @@
 
 <a href="https://dupot-org.itch.io/pack-ship"><img src="export/promo/pack_and_ship.gif" alt="Pack &amp; Ship demo: the main menu, Gordon at work in the warehouse, then the loading dock with its forklift, and the deliveries through the city" width="720" /></a>
 
+<img src="export/screenshots/menu.png" alt="Main menu: Pack, Ship &amp; Delivery, with Gordon tossing products into a box" width="480" />
+
 *Pack, load, deliver: every parcel you save along the way is money in the till.*
 
 Free · 1 player · Linux · Web · Made with Godot 4.7
@@ -28,7 +30,7 @@ Gordon the wolf works the night shift. A shift is made of **3 stages**; finish t
 
 ### 📦 Stage 1: the warehouse
 
-Each box on the conveyor belt asks for its products: take them off the shelves and fill the box before its timer runs out. Miss one and you lose a heart. Lose all three and the game is over (part of what you had already packed is still sold)!
+Each box on the conveyor belt asks for its products: take them off the shelves and fill the box before its timer runs out. The shift lasts 2 minutes (1 to 10 in the options). Miss a box and you lose a heart (ship 8 in a row to win one back). Lose all three and the game is over (part of what you had already packed is still sold)!
 
 - 🏃 **Run, dash and throw**: carry one product at a time, dash across the floor, or hold the button to throw it straight into a box
 - 🗄️ **Few products per cabinet**: run from row to row; when a product runs out, the T-Rex brings new crates and tosses them onto the shelves
@@ -44,7 +46,7 @@ Choose your fleet (big truck, small truck, car, electric scooter): **every vehic
 - 🏗️ **Drive the forklift** (3 parcels at once), carry them by hand or **throw them** into the vehicles
 - 🏘️ **Group by district**: a full vehicle heading mostly to one part of town earns a bonus
 - ⏱️ **Vehicles in a hurry**, gold express parcels, fragile and giant ones
-- 📥 **Sorting area**: from level 2, set up to 3 parcels aside and take them back later, on foot or from the forklift
+- 📥 **Sorting area**: set up to 3 parcels aside and take them back later, on foot or from the forklift
 - 📯 **Honk** to send a vehicle away before it is full
 - 🗺️ **Remember what you loaded where**: the minimap shows the addresses, not what is left in the queue
 
@@ -53,20 +55,25 @@ Choose your fleet (big truck, small truck, car, electric scooter): **every vehic
 Pick your driving order, then drive each vehicle through the streets and deliver **90% of the parcels** before the timer runs out. A failed round costs a heart.
 
 - 🚶 **Park, get out and deliver on foot**, one parcel at a time, or **throw the parcel from the wheel** for a tip
-- 🧭 **GPS**: pick your next customer on the city map, then follow the arrow
+- 🧭 **GPS**: pick your next customer on the city map, then follow the arrow (shortcuts run through the park and the square)
 - 🚦 **Traffic and lights**: run 3 red lights with the same vehicle and the police fines you and seizes it
-- 🚗 **4 ways to drive**: the truck is heavy, the scooter is nimble
+- 🚗 **Every vehicle drives its own way**: the trucks are heavy, the scooter is nimble, but one crash throws you off it
+- 🔧 **Vehicle damage**: every crash dents the bodywork and drains the health bar (a big truck shrugs off what ruins a scooter). At zero the vehicle is wrecked and its remaining parcels are lost
+- 🅿️ **Back to the car park** between two vehicles: each round completed adds 20 seconds to the timer
 - 🌆 **3D city seen from above**: three towns in rotation, day and night
-- 💥 Knock over street objects for points, but spare the sheep crossing the road
+- 💥 Knock over street objects for points, but spare the sheep crossing the road (from level 2)
+- ⏱️ Deliver every parcel to turn the seconds left into a **time bonus**
 
 ### ✨ And also
 
+- 🎓 **A guided first shift** to learn the moves
 - 📈 **Levels** that speed up: more products per order, less time, a 4th product (headphones) with its own cabinet
 - 🃏 **Upgrade cards**: pick one after each successful shift
 - 🛒 **Shop**: your earnings unlock new cards, an electric car, outfits, colors, horns and decorations
 - 📋 **Contracts** (3 per game) and achievements
 - ⌨️ **Your keys, your way**: keyboard (AZERTY / QWERTY), gamepad or touch screen
 - 🏆 **High scores**, 3 difficulty levels, English and French
+- 📳 Screen shake and vibration can be turned off
 
 A remake of *Logistique en Folie*, an old Android game, starring Gordon from [Save the Sheep](https://github.com/imikado/dupotSaveTheSheep).
 
@@ -100,6 +107,10 @@ A remake of *Logistique en Folie*, an old Android game, starring Gordon from [Sa
 |:---:|:---:|:---:|
 | ![The car leaves the car park for its round](export/screenshots/next_vehicle.png) | ![Summary of the deliveries: 5 parcels out of 5](export/screenshots/summary3.png) | ![Three upgrade cards to choose from](export/screenshots/upgrade.png) |
 
+| Throw from the wheel | Mind the bodywork | Vehicle wrecked |
+|:---:|:---:|:---:|
+| ![A parcel thrown from the scooter towards the customer's mark](export/screenshots/city_throw.png) | ![A dented car after a crash, its health bar in the red](export/screenshots/damage.png) | ![The car is wrecked after one crash too many at a crossroads](export/screenshots/wrecked.png) |
+
 </div>
 
 ## 🎮 Controls
@@ -122,7 +133,7 @@ A remake of *Logistique en Folie*, an old Android game, starring Gordon from [Sa
 
 </div>
 
-After **PLAY** (except on the very first launch, also reachable from **HELP**), the controls screen lets you change the action, dash and throw keys and buttons (saved for the next time) and try them with Gordon in the test area (**TEST**). The **AZERTY / QWERTY** button only renames the keys: they stay at the same place.
+After **PLAY** (except on the very first launch, also reachable from **HELP**), the controls screen lets you change the keys and buttons of every action, from moving to the city map (saved for the next time; the d-pad and stick are fixed) and try them with Gordon in the test area (**TEST**). The **AZERTY / QWERTY** button only renames the keys: they stay at the same place.
 
 ## 🚀 Play
 
@@ -154,6 +165,8 @@ Helper scripts (set `GODOT` if Godot isn't in your `PATH`):
 | `python3 tools/icons/generate_icons.py` | Regenerates `icon.png` and `export/icons/*.png` |
 | `python3 tools/warehouseSprites.py` | Regenerates the warehouse sprites |
 | `python3 tools/citySprites.py` | Regenerates the city scenery and `CityDecor.tscn` (overwrites editor changes) |
+| `python3 tools/city3dSprites.py` | Regenerates the textures of the 3D city (run after `citySprites.py`) |
+| `python3 tools/makeSounds.py` / `tools/makeMusic.py` | Regenerates the home-made sound effects and music |
 
 ### Releasing a new version
 
