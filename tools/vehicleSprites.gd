@@ -7,7 +7,6 @@ extends SceneTree
 ##   godot --headless --script tools/vehicleSprites.gd
 ## puis godot --headless --path . --import pour les nouveaux PNG.
 
-const Recolor := preload("res://src/Actors/Props/Vehicle/Recolor.gd")
 const OUT := Color8(35, 39, 54)
 const WIN := Color8(170, 200, 215)
 const WHEEL := Color8(30, 32, 40)
@@ -127,15 +126,4 @@ func _initialize() -> void:
 		var path := "/home/mika/code/github/godot/v4/dupotPackAndShip/src/Actors/Props/Vehicle/vehicle-%s.png" % key
 		var err := img.save_png(path)
 		print("saved %s err=%d size=%dx%d" % [path, err, size.x, size.y])
-	_electric_car()
 	quit()
-
-
-## Voiture electrique : les sprites de la voiture, repeints en turquoise
-func _electric_car() -> void:
-	var dir := ProjectSettings.globalize_path("res://src/Actors/Props/Vehicle/")
-	DirAccess.make_dir_absolute(dir + "ecar")
-	for side in ["up", "right"]:
-		var source := Image.load_from_file(dir + "car/car_idle_%s.png" % side)
-		var path := dir + "ecar/ecar_idle_%s.png" % side
-		print("saved %s err=%d" % [path, Recolor.repaint(source, 0.47, 0.95, 1.9).save_png(path)])

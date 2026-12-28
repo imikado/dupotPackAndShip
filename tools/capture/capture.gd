@@ -13,7 +13,8 @@ extends SceneTree
 # Storyboard : menu, ecran TOUCHES, step 1 joue par le bot, bilan du step 1,
 # composition de flotte (FleetPicker), step 2 au quai (LoadingDock : file de
 # colis, chariot, colonne de vehicules), bilan anime du step 2, step 3 en
-# ville (ordre de conduite, livraisons, changement de vehicule) et son bilan.
+# ville (ordre de conduite, livraisons, accident au retour a vide : vehicule
+# cabosse puis detruit, changement de vehicule) et son bilan.
 #
 # Usage : godot --path . --resolution 1440x810 --fixed-fps 30 --disable-vsync \
 #             -s tools/capture/capture.gd -- <dossier> [screenshots|gif]
@@ -51,23 +52,40 @@ const SHOTS := [
 	["city", "city", 1.0],
 	["delivery", "delivery", 0.25],
 	["city_throw", "city_throw", 0.2],
+	["damage", "damage", 0.5],
+	["wrecked", "wrecked", 0.6],
 	["next_vehicle", "next_vehicle", 0.8],
 	["summary3", "summary_3", 2.0],
 	["upgrade", "upgrade", 1.2],
 ]
-# GIF : menu, puis des extraits de chaque stage du cycle (step 1, flotte, quai
-# avec chariot et depart, ville, bilan) : [repere, decalage, repere, decalage]
+# GIF : menu, puis les 3 stages a parts comparables, entrepot (lancer, combo),
+# quai (flotte, chariot, depart), ville (ordre, conduite, livraison, dernier
+# choc et destruction, vehicule suivant, bilan) : [repere, decalage, repere, decalage]. Chaque extrait
+# est borne par un seul repere : sa duree ne depend pas de la partie.
+# Decalage negatif : -1,1 s au plus (RING_FRAMES)
 const SEGMENTS := [
-	["menu", -0.5, "menu", 0.5],
-	["game_begin", 8.0, "game_begin", 10.0],
-	["fleet", 1.2, "fleet", 2.8],
-	["pallet_full", -0.8, "unload", 0.6],
-	["depart", -0.5, "depart", 0.7],
-	["city_order", 0.6, "city_order", 1.4],
-	["delivery", -0.7, "delivery", 0.4],
-	["next_vehicle", -0.2, "next_vehicle", 0.6],
-	["summary_3", 1.2, "summary_3", 2.2],
+	["menu", -0.2, "menu", 0.4],
+	["throw", -0.9, "throw", 1.3],
+	["restock", 0.5, "restock", 1.7],
+	["fleet", 1.4, "fleet", 2.6],
+	["pallet_full", -0.6, "pallet_full", 0.8],
+	["unload", -0.8, "unload", 0.8],
+	["city_order", 0.6, "city_order", 1.2],
+	["city", 0.0, "city", 0.8],
+	["delivery", -0.6, "delivery", 0.5],
+	["wrecked", -0.8, "wrecked", 0.5],
+	["next_vehicle", 0.0, "next_vehicle", 0.7],
+	["summary_3", 1.2, "summary_3", 2.0],
 ]
+# Duree maximale de la tournee en ville (secondes) ; une partie normale : 150
+const CITY_MAX_TIME := 300.0
+
+# Reperes sans lesquels un des 3 stages manque : generate_media.sh garde alors
+# les images precedentes (fichier complete.txt absent)
+const REQUIRED_MARKS := ["throw", "fleet", "pallet_full", "unload", "depart",
+	"city_order", "city", "delivery", "damage", "wrecked", "next_vehicle",
+	"summary_3",
+	"upgrade"]
 
 # Storyboard (secondes)
 # Le titre finit son entree a 2,9 s ; capture du menu a 70 % de MENU_TIME
@@ -75,7 +93,7 @@ const MENU_TIME := 4.5
 const CONTROLS_TIME := 2.5
 # Duree d'un stage pour la demo (GlobalGame.step_minutes, sans toucher aux
 # reglages enregistres) : minuteur garde-fou du step 1, coupe avant (_step1_done)
-const STEP_MINUTES := 1
+const STEP_MINUTES := 2
 # Reperes du step 1 a avoir pris avant de le couper
 const STEP1_MARKS := ["game_begin", "throw", "sheep", "trex", "restock", "streak", "dockpile"]
 # Le mouton vient dormir dans une allee (evenement force pour la demo)
@@ -113,6 +131,18 @@ const CITY_PASS_DIST := 100.0
 const CITY_AIM_AHEAD := 45.0
 # Distance a la porte ou le pilote s'arrete pour descendre
 const CITY_STOP_DIST := 45.0
+# Accident mis en scene, au retour a vide : le vehicule est d'abord use par
+# trois chocs de CRASH_WEAR points, puis fonce sur une voiture venant en face
+const CRASH_WEAR := 14.0
+# Vie restante avant le deuxieme vrai choc (qui doit detruire), posee un peu
+# apres le premier (capture damage)
+const CRASH_LAST_HEALTH := 6.0
+const CRASH_LAST_DELAY := 0.8
+const CRASH_BACK_TIME := 0.5
+const CRASH_TIMEOUT := 12.0
+# Troncon droit : marge aux carrefours ; distance de la voiture amenee en face
+const CRASH_CLEAR := 70.0
+const CRASH_CAR_AHEAD := 130.0
 # La voiture (2 colis) en premier : elle est vite pleine, on voit un depart
 # meme quand le step 1 n'a rempli que peu de cartons
 const FLEET_DEMO := ["car", "truck_big", "truck_med", "scooter"]
@@ -180,10 +210,19 @@ var _city_vehicle := -1
 var _city_left := 0
 var _city_returning := false
 var _city_stuck := 0.0
+var _city_last := Vector2.ZERO    # derniere position ou le vehicule avancait
+var _city_anchor := Vector2.ZERO  # zone du dernier blocage
+var _city_tries := 0              # marches arriere de suite dans cette zone
 var _city_reverse := 0.0
 var _city_wait := 0.0
 var _city_from := Vector2.ZERO
 var _city_pass := 0.0
+# Accident : 0 a venir, 1 en cours, 2 fini ou abandonne
+var _crash_state := 0
+var _crash_car: Node2D = null
+var _crash_time := 0.0
+var _crash_back := 0.0
+var _crash_hit := -1.0  # temps ecoule depuis le premier vrai choc
 # A pied : points a suivre et temps passe bloque
 var _walk: Array[Vector2] = []
 var _walk_stuck := 0.0
@@ -206,6 +245,8 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(_out.path_join("shots"))
 	# Sans affichage il n'y a pas d'image : seuls les reperes sont notes
 	_headless = DisplayServer.get_name() == "headless"
+	# Sans focus, ni le clavier du joueur ni un clic ailleurs ne genent le pilote
+	root.unfocusable = true
 	seed(20261129)
 	# La partie de demo ne doit pas entrer dans les meilleurs scores
 	_had_scores = FileAccess.file_exists(SCORES_PATH)
@@ -308,12 +349,21 @@ func _write_gif_list() -> void:
 	var lines := PackedStringArray()
 	var frames := _gif_saved.keys()
 	frames.sort()
+	# Deux extraits peuvent se chevaucher : jamais deux fois la meme image
+	var last := -1
+	var segments: Array = []
 	for segment in SEGMENTS:
 		if !_marks.has(segment[0]) or !_marks.has(segment[2]):
 			print("Repere manquant : segment ", segment, " ignore")
 			continue
+		segments.append(segment)
+	# Dans l'ordre de la partie : l'accident suit ou precede le premier
+	# changement de vehicule selon l'ordre de la tournee
+	segments.sort_custom(func(x, y): return _target(x[0], x[1]) < _target(y[0], y[1]))
+	for segment in segments:
 		for frame in frames:
-			if _in_segment(frame, segment):
+			if frame > last and _in_segment(frame, segment):
+				last = frame
 				lines.append("file '%s'" % _out.path_join("g%06d.png" % frame))
 	var file := FileAccess.open(_out.path_join("gif.txt"), FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")
@@ -371,6 +421,8 @@ func _capture_controls() -> void:
 		_step = 2
 		_phase_time = 0.0
 		_mark("game_begin")
+		# Comme le bouton JOUER du menu : vies, contrats tires au sort
+		GlobalGame.reset_game()
 		GlobalTransition.change_scene("res://src/Levels/Warehouse.tscn")
 
 
@@ -466,8 +518,11 @@ func _capture_step3(delta: float) -> void:
 	if !city._started:
 		_order_city(city)
 		return
-	# Pas de limite propre au pilote : la tournee finit quand tout est livre,
-	# ou par le chrono du jeu
+	# Le chrono du jeu est maintenu en ville : si le pilote reste bloque, on
+	# arrete (partie incomplete)
+	if _phase_time > CITY_MAX_TIME:
+		_finish()
+		return
 	_drive_city(city, delta)
 
 
@@ -527,7 +582,18 @@ func _order_city(city) -> void:
 func _drive_city(city, delta: float) -> void:
 	# Le pilote grille les feux : pas d'arrestation pendant la demo
 	city._red_faults = 0
+	# Clients tires loin du depot : la tournee va quand meme a son terme
+	city._stage_time = maxf(city._stage_time, 20.0)
 	var vehicle = city._vehicles[city._current]
+	if OS.has_environment("CAPTURE_DEBUG") and _frame % 15 == 0:
+		print(_frame, " ville v=", city._current, " a pied=", city._on_foot, " retour=", city._returning,
+			" pos=", vehicle.position.round(), " cap=", snappedf(vehicle.heading, 0.01), " vit=", roundi(vehicle.speed),
+			" gordon=", city._gordon.position.round(), " colis=", vehicle.boxes.size(),
+			" trajet=", _city_path, " marche=", _walk)
+	# Vehicule detruit : le jeu attend puis passe seul au suivant
+	if city._wreck_time > 0.0:
+		_release_moves()
+		return
 	var left: int = vehicle.boxes.size()
 	if city._current != _city_vehicle:
 		if _city_vehicle >= 0:
@@ -552,6 +618,8 @@ func _drive_city(city, delta: float) -> void:
 		_plan_city(city, vehicle)
 		if _city_path.is_empty():
 			return
+	if _stage_crash(city, vehicle, delta):
+		return
 	# Client a portee : le colis est lance du volant (sans ecart pour la demo)
 	var ratio: float = absf(vehicle.speed) / float(GlobalGame.VEHICLES[vehicle.kind].top_speed)
 	var target: Dictionary = city._throw_target()
@@ -579,10 +647,19 @@ func _drive_city(city, delta: float) -> void:
 	var to: Vector2 = _city_aim(city, vehicle, delta) - vehicle.position
 	var turn := wrapf(to.angle() - vehicle.heading, -PI, PI)
 	# Coince contre un mur ou une voiture : petite marche arriere
-	_city_stuck = _city_stuck + delta if absf(vehicle.speed) < 8.0 else 0.0
+	# (jugee au deplacement : la vitesse remonte meme contre un mur), de plus en
+	# plus longue tant que le vehicule reste au meme endroit
+	if vehicle.position.distance_to(_city_anchor) > 40.0:
+		_city_anchor = vehicle.position
+		_city_tries = 0
+	if _city_reverse > 0.0 or vehicle.position.distance_to(_city_last) > 5.0:
+		_city_last = vehicle.position
+		_city_stuck = 0.0
+	_city_stuck += delta
 	if _city_stuck > 0.8:
 		_city_stuck = 0.0
-		_city_reverse = 0.6
+		_city_tries += 1
+		_city_reverse = minf(0.6 * _city_tries, 2.4)
 	_city_reverse = maxf(0.0, _city_reverse - delta)
 	if _city_reverse > 0.0:
 		_press("move_up", false)
@@ -648,6 +725,136 @@ func _walk_city(city, vehicle, delta: float) -> void:
 func _release_moves() -> void:
 	for action in ["move_left", "move_right", "move_up", "move_down"]:
 		_press(action, false)
+
+
+## Accident mis en scene (une fois) : vrai tant qu'il tient le volant
+func _stage_crash(city, vehicle, delta: float) -> bool:
+	if _crash_state == 0:
+		return _start_crash(city, vehicle)
+	if _crash_state != 1:
+		return false
+	_crash_time += delta
+	if _crash_time > CRASH_TIMEOUT:
+		print("accident abandonne")
+		_crash_state = 2
+		_city_path.clear()
+		return false
+	if _crash_hit >= 0.0:
+		_crash_hit += delta
+		if _crash_hit >= CRASH_LAST_DELAY and vehicle.health > CRASH_LAST_HEALTH:
+			vehicle.health = CRASH_LAST_HEALTH
+			_show_health(city, vehicle)
+	var to: Vector2 = _crash_car.position - vehicle.position
+	var turn := wrapf(to.angle() - vehicle.heading, -PI, PI)
+	# Voiture depassee sans la toucher : on recule aussi
+	if absf(turn) > PI / 2.0 and _crash_back <= 0.0:
+		_crash_back = CRASH_BACK_TIME
+	_crash_back = maxf(0.0, _crash_back - delta)
+	var back := _crash_back > 0.0
+	_press("move_up", !back)
+	_press("move_down", back)
+	_press("move_left", !back and turn < -0.05)
+	_press("move_right", !back and turn > 0.05)
+	return true
+
+
+## Sur un troncon droit, loin d'un carrefour : use le vehicule et amene en face
+## une voiture hors de l'ecran. Ni scooter ni dernier vehicule de la tournee
+func _start_crash(city, vehicle) -> bool:
+	if !city._returning or vehicle.kind == "scooter" or city._order_index + 1 >= city._order.size():
+		return false
+	var along: Vector2 = _city_path[0] - _city_from
+	var horizontal := absf(along.x) > absf(along.y)
+	var dir := Vector2(signf(along.x), 0.0) if horizontal else Vector2(0.0, signf(along.y))
+	if vehicle.speed < 50.0 or absf(wrapf(dir.angle() - vehicle.heading, -PI, PI)) > 0.15:
+		return false
+	var pos: Vector2 = vehicle.position
+	var coord: float = (pos.x if horizontal else pos.y) - city.MARGIN
+	var across: float = (pos.y if horizontal else pos.x) - city.MARGIN
+	var street := roundi(across / city.CELL)
+	var off := fposmod(coord, city.CELL)
+	if absf(across - street * city.CELL) > 30.0 or off < CRASH_CLEAR or off > city.CELL - CRASH_CLEAR:
+		return false
+	if city._traffic.is_empty():
+		return false
+	var traffic = city._traffic[0]
+	# La voiture : entre deux carrefours, hors de leurs virages
+	var ahead: float = coord + CRASH_CAR_AHEAD * (dir.x + dir.y)
+	var cell := floori(ahead / city.CELL)
+	var ahead_off := fposmod(ahead, city.CELL)
+	if cell < 0 or cell > city.GRID - 2 or ahead_off < traffic.TURN + 4.0 \
+			or ahead_off > city.CELL - traffic.TURN - 4.0:
+		return false
+	var low := Vector2i(cell, street) if horizontal else Vector2i(street, cell)
+	var high := low + (Vector2i(1, 0) if horizontal else Vector2i(0, 1))
+	var forward := dir.x + dir.y > 0.0
+	var from := high if forward else low
+	var to := low if forward else high
+	var axis: Vector2 = city.inter(low) + Vector2(absf(dir.x), absf(dir.y)) * ahead_off
+	var spot: Vector2 = axis + traffic._lane_offset(-dir)
+	var car = null
+	for other in city._traffic:
+		if other.position.distance_to(spot) < 60.0:
+			return false
+		if car == null and other.position.distance_to(pos) > 320.0:
+			car = other
+	if car == null:
+		return false
+	car.from = from
+	car.to = to
+	car.prev = car.NONE
+	var straight := to * 2 - from
+	var inside: bool = straight.x >= 0 and straight.y >= 0 and straight.x < city.GRID and straight.y < city.GRID
+	car.next = straight if inside else city.random_neighbor(to, from)
+	car.axis_pos = axis
+	car.holding = car.NONE
+	car.stopping = false
+	car.stuck = 0.0
+	car.wait = 0.0
+	car.speed = car.SPEED
+	car._place()
+	_crash_car = car
+
+	# Usure : nez, flanc, arriere
+	var nose := Vector2.from_angle(vehicle.heading)
+	var fragility: float = GlobalGame.VEHICLES[vehicle.kind].fragility
+	for normal: Vector2 in [-nose, nose.orthogonal(), nose]:
+		vehicle.knock = normal
+		vehicle.impact = CRASH_WEAR / (vehicle.DAMAGE_RATIO * fragility)
+		vehicle.take_damage()
+	vehicle.knock = Vector2.ZERO
+	_show_health(city, vehicle)
+
+	_crash_state = 1
+	_crash_time = 0.0
+	city.damaged.connect(_on_demo_damaged)
+	city.crashed.connect(_on_demo_crashed)
+	city.wrecked.connect(_on_demo_wrecked)
+	return true
+
+
+func _show_health(city, vehicle) -> void:
+	city._health_bar.reset(vehicle.health)
+	city._health_bar.fill_color = city.health_color(vehicle.health)
+
+
+func _on_demo_damaged() -> void:
+	if _crash_state == 1:
+		_mark("damage")
+		_crash_hit = maxf(_crash_hit, 0.0)
+
+
+func _on_demo_crashed() -> void:
+	if _crash_state == 1:
+		_crash_back = CRASH_BACK_TIME
+
+
+func _on_demo_wrecked() -> void:
+	if _crash_state == 1:
+		_mark("wrecked")
+		_crash_state = 2
+		_city_reverse = 0.0
+		_city_stuck = 0.0
 
 
 ## Point vise : un peu en avant sur le troncon en cours, dans la voie de droite,
@@ -801,6 +1008,11 @@ func _finish() -> void:
 	var file := FileAccess.open(_out.path_join("marks.txt"), FileAccess.WRITE)
 	file.store_string("\n".join(lines) + "\n")
 	file.close()
+	var missing := REQUIRED_MARKS.filter(func(mark): return !_marks.has(mark))
+	if missing.is_empty():
+		FileAccess.open(_out.path_join("complete.txt"), FileAccess.WRITE).close()
+	else:
+		print("Reperes manquants : ", ", ".join(missing))
 	_done = true
 	if !_headless:
 		# Captures visees apres la fin de la partie : derniere image
@@ -826,7 +1038,9 @@ func _finish() -> void:
 # --- entrees simulees ------------------------------------------------------------
 
 func _press(action: String, on: bool) -> void:
-	if _pressed.get(action, false) == on:
+	# L'etat reel compte aussi : si la fenetre perd le focus, Godot relache les
+	# touches et le pilote resterait sur place en les croyant enfoncees
+	if _pressed.get(action, false) == on and Input.is_action_pressed(action) == on:
 		return
 	_pressed[action] = on
 	var event := InputEventAction.new()

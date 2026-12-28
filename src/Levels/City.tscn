@@ -1,10 +1,11 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://src/Levels/City.gd" id="1"]
 [ext_resource type="Script" path="res://src/Levels/Warehouse/PauseListener.gd" id="2"]
 [ext_resource type="Script" path="res://src/Levels/City/RedLightLives.gd" id="5"]
 [ext_resource type="PackedScene" path="res://src/Levels/City/View3D/City3D.tscn" id="6"]
 [ext_resource type="Script" path="res://src/Levels/City/GpsHud.gd" id="7"]
+[ext_resource type="Script" path="res://src/UI/Controls/PixelBar.gd" id="8"]
 
 [sub_resource type="StyleBoxFlat" id="hint_back"]
 content_margin_left = 4.0
@@ -86,13 +87,30 @@ auto_translate_mode = 2
 theme_type_variation = &"Label8"
 text = ""
 
-[node name="RedLights" type="Control" parent="Hud/HudRoot/VehiclePanel/Column"]
+[node name="Row" type="HBoxContainer" parent="Hud/HudRoot/VehiclePanel/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="RedLights" type="Control" parent="Hud/HudRoot/VehiclePanel/Column/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(27, 15)
 size_flags_horizontal = 0
 mouse_filter = 2
 script = ExtResource("5")
+
+[node name="HealthBar" type="Control" parent="Hud/HudRoot/VehiclePanel/Column/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(48, 9)
+size_flags_horizontal = 0
+size_flags_vertical = 4
+mouse_filter = 2
+script = ExtResource("8")
+value = 100.0
+segment_size = 25.0
+low_ratio = 0.0
 
 [node name="GoalPanel" type="PanelContainer" parent="Hud/HudRoot"]
 unique_name_in_owner = true

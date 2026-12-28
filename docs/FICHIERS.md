@@ -58,21 +58,22 @@ UI/         Theme.tres, Ui.gd, TipLine.gd (astuces), Controls/, Hud/ (cœurs), S
 - `src/UI/Screens/` : `Shop.tscn` / `Shop.gd` (boutique), `ShopCatalog.gd` (articles, prix, états, achat).
 - `src/Levels/Warehouse/Blackout.gd` : obscurité de la journée « panne de courant ».
 - `src/Actors/Shared/Cosmetics.gd` (tenue, peinture équipées), `Gordon/outfit.gdshader`, `src/Levels/Warehouse/ShopDecor.gd` (décors).
-- `Screens/` : Boot, Menu, GameOver, Scores, ControlsScreen, ControlsTestArea, MenuDecor, MenuVehicle, title_outline.gdshader (`title_outline.tres`). Scènes éditables : `Menu.tscn`, `MenuDecor.tscn`, `MenuSmallTruck.tscn`, `MenuBigTruck.tscn`.
+- `Screens/` : Boot, Menu, GameOver, Scores, ControlsScreen, ControlsTestArea, MenuDecor, MenuTitle, MenuVehicle, `Menu/TitleWord.gd`, title_outline.gdshader (`title_outline.tres`). Scènes éditables : `Menu.tscn`, `MenuDecor.tscn`, `MenuTitle.tscn`, `MenuTruck.tscn`.
 
 ## `tools/`
 
 | Outil | Rôle |
 |---|---|
 | `warehouseSprites.py [dossier_apercus]` | génère les sprites de l'entrepôt, chacun dans son dossier (`SPRITE_DIRS`) |
-| `citySprites.py [police\|traffic] [--variant n]` | génère le décor de la ville (n = 1 ou 2 : dans `Variant<n>/`), ou seulement `police.png` / les `traffic-<n>.png` ; **écrase `CityDecor.tscn`** (voir STAGE3.md) |
+| `citySprites.py [police\|traffic] [--variant n]` | génère le décor de la ville (n = 1 ou 2 : dans `Variant<n>/`), ou seulement `police.png` et `police-icon.png` (dérivées de la voiture : relancer `police` après `vehicleShading.py`) / les `traffic-<n>.png` ; **écrase `CityDecor.tscn`** (voir STAGE3.md) |
 | `city3dSprites.py [--variant n]` | textures et données de la ville 3D (`View3D/`, ou `Variant<n>/`), après `citySprites.py` |
 | `blender/run.sh`, `blender/props.py` | `.glb` du mobilier (`vehicles.py` inutilisé) |
 | `city_shots.gd` | captures de la ville 3D (affichage nécessaire) |
 | `makeSounds.py` | bruitages `horn`, `box_close`, `throw_ok`, `bleat`, `break`, `coin`, `express`, `engine`, `horn_duck`, `horn_train` dans `assets/audio/sfx/` (puis `godot --headless --import`) |
 | `makeMusic.py` | musiques `dock.ogg` (105 bpm) et `city.ogg` (140 bpm) dans `assets/audio/music/`, volume moyen de `level.ogg` ; demande `ffmpeg` (puis `godot --headless --import`) |
-| `vehicleShading.py` | modelé (volumes, reflets, ombre peinte) des sprites de véhicules : lit les aplats de `tools/vehicles/` (les sources à retoucher), écrit dans `Vehicle/<dir>/` ; relancer ensuite `vehicleSprites.gd` et `citySprites.py traffic` |
-| `vehicleSprites.gd` | sprites des véhicules ; `ecar/` = voiture repeinte (`Vehicle/Recolor.gd`) |
+| `vehicleShading.py` | modelé (volumes, reflets, ombre peinte) et phares (voiture et camions, ajoutés par le script, pas dans les sources) des sprites de véhicules : lit les aplats de `tools/vehicles/` (les sources à retoucher, avec les mêmes couleurs dans `PAINT` et `BOX` ; éviter une peinture bleue, que `Recolor.gd` prend pour une vitre), écrit dans `Vehicle/<dir>/` ; relancer ensuite `citySprites.py traffic` |
+| `vehicleSprites.gd` | anciens sprites `vehicle-*.png` |
+| `ecarSprites.py` | voiture électrique `ecar/` : utilitaire turquoise ouvert à benne en carton (profil et dessus) ; carton et clignotants dans la plage jaune que `Recolor.gd` épargne |
 | `forkliftSprite.gd` | sprites du chariot élévateur : profil 44x40, dos et face 32x44 (stage 2), look monster-truck : roues énormes, pots chromés |
 | `icons/generate_icons.py` | icon.png et `export/icons/` |
 | `screenshots.gd` | captures rapides des écrans (affichage nécessaire) |

@@ -23,10 +23,14 @@ var _material := ShaderMaterial.new()
 var _body := MeshInstance3D.new()
 var _shadow := MeshInstance3D.new()
 var _shadow_material := StandardMaterial3D.new()
+# Centre de la partie affichee, en pixels de l'image ; bosses deja envoyees au shader
+var _center := Vector2.ZERO
+var _dents: Array[Vector3] = []
 
 
 func _init(of: Node2D, texture: Texture2D, region: Rect2, height := HEIGHT) -> void:
 	source = of
+	_center = region.get_center()
 	if of is CityVehicle:
 		shadow_offset = Vector2.ONE * SHADOW_LENGTHS.get((of as CityVehicle).kind, SHADOW_LENGTH)
 	var full := texture.get_size()
@@ -82,6 +86,22 @@ func follow(angle: float) -> void:
 	_set_body(fade)
 	_shadow_material.albedo_color.a = VEHICLE_SHADOW_ALPHA * (1.0 - fade)
 	place(source.position, angle)
+	if source is CityVehicle:
+		_show_dents((source as CityVehicle).dents)
+
+
+## Envoie les bosses au materiau, seulement quand elles changent
+func _show_dents(dents: Array[Vector3]) -> void:
+	if dents == _dents:
+		return
+	_dents.assign(dents)
+	var pixels := PackedVector4Array()
+	for dent in dents:
+		var at := _center + Vector2(dent.x, dent.y) / CityVehicle.SPRITE_SCALE
+		pixels.append(Vector4(at.x, at.y, dent.z / CityVehicle.SPRITE_SCALE, 0.0))
+	pixels.resize(CityVehicle.DENT_MAX)
+	_material.set_shader_parameter("dents", pixels)
+	_material.set_shader_parameter("dent_count", dents.size())
 
 
 ## Pose le sprite et son ombre ; sert seul aux voitures de parking, sans noeud 2D

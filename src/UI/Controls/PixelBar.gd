@@ -70,6 +70,19 @@ func set_value_animated(new_value: float) -> void:
 	value_changed(new_value, diff)
 
 
+## Pose la valeur sans animation : arrete celle en cours et retire le nombre
+func reset(v: float) -> void:
+	if _tween:
+		_tween.kill()
+	if _popup_tween:
+		_popup_tween.kill()
+	_clear_popup()
+	_ghost_flash = false
+	_healing = false
+	_initialized = true
+	value = v
+
+
 func value_changed(new_value: float, diff: float) -> void:
 	# keep the trail start if hits are chained
 	var ghost_start = max(_ghost_value, _display_value) if diff < 0 else _display_value

@@ -36,7 +36,7 @@ const CARDS := {
 	"eager_trex": {"name": "CARD_EAGER_TREX", "effect": "CARD_EAGER_TREX_FX", "icon": PROPS + "TRex/cart.png", "locked": true},
 	"shepherd": {"name": "CARD_SHEPHERD", "effect": "CARD_SHEPHERD_FX", "icon": PROPS + "Sheep/sheep.png", "region": Rect2(0, 0, 32, 24), "locked": true},
 	"sport_tires": {"name": "CARD_SPORT_TIRES", "effect": "CARD_SPORT_TIRES_FX", "icon": PROPS + "Vehicle/vehicle-car.png", "locked": false},
-	"bribe": {"name": "CARD_BRIBE", "effect": "CARD_BRIBE_FX", "icon": "res://src/Levels/City/police.png", "frames": 2, "locked": true},
+	"bribe": {"name": "CARD_BRIBE", "effect": "CARD_BRIBE_FX", "icon": "res://src/Levels/City/police-icon.png", "locked": true},
 }
 
 

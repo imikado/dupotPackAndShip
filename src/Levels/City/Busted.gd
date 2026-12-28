@@ -11,8 +11,8 @@ const ARRIVAL := 1.2
 const HOLD := 1.4
 # Depart hors ecran, depuis le centre du vehicule
 const START_DISTANCE := 500.0
-# Pixels pleins d'une image de police.png (16x24)
-const POLICE_BODY := Vector2(14, 24)
+# Pixels pleins d'une image de police.png : ceux de la voiture
+const POLICE_BODY := Vector2(54, 80)
 const BLINK := 0.18
 
 # Position du vehicule arrete, en coordonnees d'ecran

@@ -2,7 +2,7 @@ extends RefCounted
 
 ## Repeint la carrosserie d'un sprite de vehicule : seuls les pixels satures
 ## changent de teinte. Gris, noirs, vitres (bleues) et phare (jaune) restent.
-## Sans autoload : aussi utilise par tools/vehicleSprites.gd.
+## Le carton de `ecar` (tools/ecarSprites.py) est dans la plage jaune epargnee.
 
 
 static func repaint(source: Image, hue: float, sat := 1.0, val := 1.0) -> Image:

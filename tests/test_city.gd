@@ -2066,3 +2066,27 @@ func test_order_speed_bar_is_full_for_the_fastest_vehicle() -> void:
 		assert_true(speed <= fastest, kind)
 		reached = reached or speed == fastest
 	assert_true(reached)
+
+
+func test_police_sheet_is_derived_from_the_car() -> void:
+	var body := CityVehicle.body_of("car")
+	var sheet := (load("res://src/Levels/City/police.png") as Texture2D).get_image()
+	assert_eq(sheet.get_size(), Vector2i(body.size.x * 2, body.size.y))
+	var car := CityVehicle.texture_of("car").get_image()
+	var holes := 0
+	var differences := 0
+	for y in body.size.y:
+		for x in body.size.x:
+			var solid := car.get_pixel(body.position.x + x, body.position.y + y).a > 0.5
+			for frame in 2:
+				if (sheet.get_pixel(frame * body.size.x + x, y).a > 0.5) != solid:
+					holes += 1
+			if sheet.get_pixel(x, y) != sheet.get_pixel(body.size.x + x, y):
+				differences += 1
+	assert_eq(holes, 0)
+	assert_true(differences > 0)
+	var busted := Busted.new(Vector2(240, 135), Vector2.DOWN, 1.0)
+	add_child(busted)
+	var police: Sprite2D = busted._police
+	assert_true(is_equal_approx(police.scale.x, police.scale.y))
+	busted.queue_free()

@@ -51,18 +51,18 @@ Autres villes : mêmes deux commandes avec `--variant 1` ou `2` (sorties dans `C
 ## Vue 3D (`City/View3D/`)
 
 La simulation reste en 2D ; `Decor`, `Traffic` et `Vehicles` sont invisibles, la `Camera2D` (désactivée) ne sert que de point visé. `City3D.sync` recopie à chaque tick les véhicules et la caméra, dans `Viewport` affiché par `View3D/Screen`. Tous les véhicules (conduit, garés, circulation, parkings) sont des sprites plats `ActorSprite3D` (`sprite.gdshader`), à `HEIGHT` 2 pour rester sur leur collision, sans contour, avec une ombre au sol vers le bas à droite (opacité 0,5) d'autant plus longue que le véhicule est haut (`SHADOW_LENGTHS` : scooter 2, voitures 3, camions 4,5 et 5,5 px), avec la caméra verticale en perspective (`fov` 60, 1 unité 3D = 1 px du monde ; rendu 720×405 agrandi ×2). Les voitures de parking viennent de la constante `PARKED` de la ville jouée (nœud `Parked`), elles ne sont plus peintes dans `ground.png`. `VehicleModel3D`, `outline.gdshader` et `tools/blender/vehicles.py` sont inutilisés (conservés). `TrafficLights3D` suit `City.light_state` : un feu par arrivée, avec bande à la couleur du feu sur la ligne d'arrêt de la seule voie d'arrivée (rappel pâle derrière) et, à l'américaine, un boîtier horizontal suspendu au-dessus de la voie d'arrivée (rouge, orange, vert de gauche à droite pour le conducteur), tourné vers le conducteur (incliné de `TILT` 42° ; plus droit, la caméra verticale ne verrait plus les lampes), avec épaisseur, visières et faisceau de la lampe allumée vers les véhicules (`beam`), à `ARM_BACK` (42 px) avant le centre, au bout d'une potence dont le poteau est planté sur le trottoir à droite (`POLE_SIDE` 44), avec ombre au sol ; `GordonSprite3D` recopie Gordon à pied, vu à la verticale comme dans GTA 1 (planche `Gordon/city-walk.png` : 48×48, 4 images de marche, ligne 2 les bras tendus ; échelle 1/3, hauteur 3, tourné vers `CityGordon.heading`, carton devant lui s'il porte) et `City3D` pose une flèche au pare-chocs arrière quand il a les mains vides ; Le scooter du joueur est un `ScooterSprite3D` : Gordon (image 0, hauteur 3) assis dessus quand il le conduit ; `CityVehicle.fallen` le remplace par le profil couché (`fallen_texture_of`, `FALLEN_REGION`), sans phares ni feux stop, flèche arrière au-dessus de lui ; `CityGordon.pose` (THROWN, DOWN, RISING) choisit l'image à terre. `CustomerMarker3D` (anneau et flèche avant la livraison, carton et coche après) suit `visible` et `done` des `CustomerMarker`, invisibles (ils ne portent que la position et `done`). Petites textures générées par `tools/city3dSprites.py`. `CityProps` pose arbres et mobilier (`tools/blender/props.py`) en un `MultiMesh` par type depuis `TREES` et `FURNITURE` de la ville jouée, sans collision, bancs et lampadaires tournés vers la rue ; halos des lampadaires selon `night`. Aucun objet à moins de `POLE_CLEARANCE` (24 px) d'un poteau de feu (`TrafficLights3D.pole_spots`) : il est omis. La couleur des sommets est affichée telle quelle (pas de conversion linéaire). Le canevas n'est pas décalé : tout élément d'écran passe par `_to_screen`.
-**Effets** (`CityEffects`, véhicule conduit seul, affichage seul) : traces (`SKID_MAX` 200 segments recyclés, si `slip` > 0,25 ou frein à main au-dessus de 40), fumée (départ, frein à main), 8 débris au choc (couleur de la carrosserie), feux stop, phares au sol (un seul faisceau, élargi selon le véhicule) quand `night` > 0. Réserves fixes en `MultiMesh`, avancées par `City3D._physics_process` (figées à l'arrestation), effacées au signal `City.vehicle_activated` ; choc par `City.crashed`, point de contact déduit de `knock`.
+**Effets** (`CityEffects`, véhicule conduit seul, affichage seul) : traces (`SKID_MAX` 200 segments recyclés, si `slip` > 0,25 ou frein à main au-dessus de 40), fumée (départ, frein à main), 8 débris au choc (couleur de la carrosserie), feux stop, phares au sol (un seul faisceau, élargi selon le véhicule) quand `night` > 0. Réserves fixes en `MultiMesh`, avancées par `City3D._physics_process` (figées à l'arrestation), effacées au signal `City.vehicle_activated` ; choc par `City.crashed`, point de contact déduit de `knock` (`CityVehicle.contact_point`). Dommages : bosses (`CityVehicle.dents`, 8 au plus, rayon 2 à 5 px, dessinées par `sprite.gdshader` via `ActorSprite3D._show_dents` ; profil du scooter couché intact), fumée du capot sous 50 de vie, plus dense sous 25, noire à 0 (`_damage_smoke`), deux salves de débris à la destruction (signal `City.wrecked`).
 Captures : `godot --path . -s tools/city_shots.gd -- <dossier>`. Textures vues en 3D : `detect_3d/compress_to=0`.
 
 ## Conduite (`CityVehicle.gd`, valeurs dans `GlobalGame.VEHICLES`)
 
-| Type | accel | top_speed | turn | steer_rate | grip | brake | crash_keep |
-|---|---|---|---|---|---|---|---|
-| truck_big | 45 | 90 | 2,4 | 3,5 | 7 | 140 | 0,6 |
-| truck_med | 80 | 115 | 3,1 | 5 | 9 | 200 | 0,45 |
-| car | 120 | 160 | 4,0 | 7 | 11 | 260 | 0,3 |
-| ecar (boutique) | 165 | 145 | 4,0 | 7 | 11 | 260 | 0,28 |
-| scooter | 200 | 130 | 4,8 | 10 | 15 | 300 | 0,1 |
+| Type | accel | top_speed | turn | steer_rate | grip | brake | crash_keep | fragility |
+|---|---|---|---|---|---|---|---|---|
+| truck_big | 45 | 90 | 2,4 | 3,5 | 7 | 140 | 0,6 | 0,5 |
+| truck_med | 80 | 115 | 3,1 | 5 | 9 | 200 | 0,45 | 0,7 |
+| car | 120 | 160 | 4,0 | 7 | 11 | 260 | 0,3 | 1,0 |
+| ecar (boutique) | 165 | 145 | 4,0 | 7 | 11 | 260 | 0,28 | 1,1 |
+| scooter | 200 | 130 | 4,8 | 10 | 15 | 300 | 0,1 | 1,6 |
 
 - Fonctions : `drive`, `_turn`, `_advance`, `_scrape`, `rebound`, `bump`, `take_crash`, `park`, `leave`.
 - Réglages : `TURN_SPEED`, `FAST_TURN`, `STEER_RETURN`, `HANDBRAKE_*`, `KNOCK_*`, `SCRAPE_*`.
@@ -70,9 +70,11 @@ Captures : `godot --path . -s tools/city_shots.gd -- <dossier>`. Textures vues e
 
 ## Chocs entre véhicules
 
+- Dommages : chaque choc compté (mur au-delà de `CRASH_SPEED`, circulation, véhicule garé ; un seul par `CRASH_COOLDOWN` ; ni mouton, ni casse, ni feu rouge) retire `impact * DAMAGE_RATIO (0,15) * fragility` de `health` (`HEALTH_MAX` 100 ; `CityVehicle.take_damage`, `City._on_crash`, signal `damaged`). Pas de réparation. À zéro (`_wreck`, `_update_wreck`) : `WRECK_DELAY` 1,5 s sans commandes (chrono et circulation continuent), bannière `CITY_WRECKED`, scooter couché, colis non livrés perdus, sans amende, puis `_next_vehicle`. La saisie l'emporte sur la casse, la casse sur la chute.
+
 - Murs : capsule du `CharacterBody2D`. Entre véhicules : carrosserie affichée, rectangle aux coins coupés (`body_half`, `body_outline`, `BODY_CHAMFER` 2) et axes séparateurs (`_contact`).
 - Seul le véhicule conduit heurte : circulation, véhicules garés au dépôt, voitures de parking (`PARKED` de la ville jouée, comptées comme au dépôt). La circulation reste dans les rues et ne croise aucun parking.
-- Police (`Busted`) : à la taille de `body_half("car")`, arrêtée à 3 px de la carrosserie.
+- Police (`Busted`) : `police.png` dérivée de la voiture (2 images de 54×80, gyrophare), à la taille de `body_half("car")`, arrêtée à 3 px de la carrosserie.
 
 ## Feux et circulation
 
@@ -101,7 +103,7 @@ Captures : `godot --path . -s tools/city_shots.gd -- <dossier>`. Textures vues e
 | HUD | `_refresh_hud`, `_update_timer_hud`, `_tick_alert`, `_banner`, `_refresh_hint` |
 | Bilan | `_show_summary`, `summary_notes`, `delivered_boxes`, `required_boxes` |
 
-HUD en trois panneaux de 38 px (`City.tscn` : `VehiclePanel`, `GoalPanel` centré par `Ui.keep_between`, `InfoPanel`) ; l'aide du bas (`Hint`) a un fond ajusté au texte.
+HUD en trois panneaux de 38 px (`City.tscn` : `VehiclePanel`, `GoalPanel` centré par `Ui.keep_between`, `InfoPanel`) ; `VehiclePanel` porte les feux (`%RedLights`) et la jauge de vie du véhicule (`%HealthBar`, `PixelBar` : verte, orange à 60 `HEALTH_WORN`, rouge clignotante à 30 `HEALTH_LOW` ; `health_color`, `_update_health_hud`) ; l'aide du bas (`Hint`) a un fond ajusté au texte.
 
 Annexes : `Busted` (arrestation), `RedLightLives` (feux restants), `CustomerMarker` (position et état du client), `TrafficLights` (couleurs des feux).
 Ordre des véhicules : `src/UI/Controls/DriveOrderPicker.gd` (signal `order_confirmed`). Tactile : `DRIVE_BUTTONS`, `WALK_BUTTONS` (à pied, avec joystick ; un seul actif, `_use_touch`), `PICKER_BUTTONS`.

@@ -23,6 +23,12 @@ const PUFF_LIFE := 0.5
 const PUFF_PERIOD := 0.12
 const PUFF_HEIGHT := 3.0
 const PUFF_COLOR := Color(0.72, 0.72, 0.75, 0.7)
+# Fumee du capot : sous ces seuils de vie, [periode, taille, couleur]
+const WORN_HEALTH := 50.0
+const BAD_HEALTH := 25.0
+const WORN_SMOKE := [0.35, 3.0, Color(0.65, 0.65, 0.68, 0.75)]
+const BAD_SMOKE := [0.15, 3.5, Color(0.33, 0.32, 0.34, 0.85)]
+const WRECK_SMOKE := [0.08, 4.5, Color(0.08, 0.07, 0.08, 0.9)]
 # En dessous, le vehicule est a l'arret : le prochain depart fume
 const START_SPEED := 5.0
 
@@ -56,6 +62,7 @@ var _debris_slots: Array[Dictionary] = []
 var _puff_next := 0
 var _debris_next := 0
 var _puff_wait := 0.0
+var _damage_wait := 0.0
 var _stopped := true
 var _random := RandomNumberGenerator.new()
 var _puff_material: StandardMaterial3D
@@ -105,6 +112,7 @@ func setup(city: City) -> void:
 	_city = city
 	city.vehicle_activated.connect(clear)
 	city.crashed.connect(_on_crash)
+	city.wrecked.connect(_on_wreck)
 
 
 ## Teinte de l'heure ; les phares ne s'allument qu'avec la nuit
@@ -129,6 +137,7 @@ func clear() -> void:
 	_puff_next = 0
 	_debris_next = 0
 	_puff_wait = 0.0
+	_damage_wait = 0.0
 	_stopped = true
 	_wheels.clear()
 	_rig.visible = false
@@ -147,6 +156,7 @@ func step(delta: float, throttle: float, handbrake: bool) -> void:
 	var locked := handbrake and pace > SKID_HANDBRAKE_SPEED
 	_skid(vehicle, locked or (absf(vehicle.slip) > SKID_SLIP and pace > START_SPEED))
 	_smoke(vehicle, delta, throttle, locked)
+	_damage_smoke(vehicle, delta)
 	var braking := pace > 1.0 and (handbrake or throttle * vehicle.speed < 0.0)
 	_follow(vehicle, braking)
 
@@ -244,10 +254,31 @@ func _smoke(vehicle: CityVehicle, delta: float, throttle: float, locked: bool) -
 		var at := _local(vehicle, -vehicle.half_size.y * signf(vehicle.speed),
 				_random.randf_range(-vehicle.half_size.x, vehicle.half_size.x) * 0.8)
 		var drift := away * _random.randf_range(6.0, 16.0)
-		_puff_slots[_puff_next] = {"pos": Vector3(at.x, PUFF_HEIGHT, at.y),
-				"velocity": Vector3(drift.x, 4.0, drift.y), "age": 0.0, "color": PUFF_COLOR, "size": PUFF_SIZE}
-		_place(_puffs, _puff_next, _puff_slots[_puff_next], PUFF_LIFE)
-		_puff_next = (_puff_next + 1) % PUFF_MAX
+		_add_puff(at, Vector3(drift.x, 4.0, drift.y), PUFF_COLOR, PUFF_SIZE)
+
+
+## Fumee continue du capot d'un vehicule abime
+func _damage_smoke(vehicle: CityVehicle, delta: float) -> void:
+	_damage_wait -= delta
+	if vehicle.health >= WORN_HEALTH or _damage_wait > 0.0:
+		return
+	var smoke: Array = WORN_SMOKE
+	if vehicle.health <= 0.0:
+		smoke = WRECK_SMOKE
+	elif vehicle.health < BAD_HEALTH:
+		smoke = BAD_SMOKE
+	_damage_wait = smoke[0]
+	var at := _local(vehicle, vehicle.half_size.y - 3.0,
+			_random.randf_range(-vehicle.half_size.x, vehicle.half_size.x) * 0.4)
+	_add_puff(at, Vector3(_random.randf_range(-6.0, 6.0), 8.0, _random.randf_range(-14.0, -6.0)),
+			smoke[2], smoke[1])
+
+
+func _add_puff(at: Vector2, velocity: Vector3, color: Color, size: float) -> void:
+	_puff_slots[_puff_next] = {"pos": Vector3(at.x, PUFF_HEIGHT, at.y),
+			"velocity": velocity, "age": 0.0, "color": color, "size": size}
+	_place(_puffs, _puff_next, _puff_slots[_puff_next], PUFF_LIFE)
+	_puff_next = (_puff_next + 1) % PUFF_MAX
 
 
 ## Eclats d'un objet percute, projetes vers l'avant
@@ -260,14 +291,17 @@ func _on_crash() -> void:
 	var vehicle := _driven()
 	if vehicle == null:
 		return
-	var normal := vehicle.knock.normalized()
-	if normal == Vector2.ZERO:
-		normal = -Vector2.from_angle(vehicle.heading)
-	# Sortie de la carrosserie dans la direction de l'obstacle
-	var local := (-normal).rotated(-(vehicle.heading + PI / 2)).abs()
-	var reach := minf(vehicle.half_size.x / maxf(local.x, 0.001), vehicle.half_size.y / maxf(local.y, 0.001))
-	var contact := vehicle.position - normal * reach
-	_throw_debris(contact, normal, body_color(vehicle.kind))
+	_throw_debris(vehicle.contact_point(), vehicle.crash_normal(), body_color(vehicle.kind))
+
+
+## Vehicule detruit : deux salves, vers l'avant et vers l'arriere
+func _on_wreck() -> void:
+	var vehicle := _driven()
+	if vehicle == null:
+		return
+	var forward := Vector2.from_angle(vehicle.heading)
+	for normal: Vector2 in [forward, -forward]:
+		_throw_debris(vehicle.position, normal, body_color(vehicle.kind))
 
 
 func _throw_debris(contact: Vector2, normal: Vector2, color: Color) -> void:

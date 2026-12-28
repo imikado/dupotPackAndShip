@@ -41,6 +41,16 @@ const BOUNCE_SPEED := 20.0
 # (jamais moins : le vehicule ne peut pas s'y coincer)
 const SCRAPE_RATIO := 0.5
 const SCRAPE_DECEL := 250.0
+# Dommages : points perdus = vitesse du choc x DAMAGE_RATIO x fragilite du type
+const HEALTH_MAX := 100.0
+const DAMAGE_RATIO := 0.15
+# Bosses : rayon (px du monde) du plus petit au plus gros choc (DENT_FULL_LOSS points),
+# et retrait depuis le bord pour tomber sur la carrosserie
+const DENT_MAX := 8
+const DENT_RADIUS_MIN := 2.0
+const DENT_RADIUS_MAX := 5.0
+const DENT_FULL_LOSS := 30.0
+const DENT_INSET := 1.5
 
 var kind := "car"
 # Colis restants : [{ca, address}]
@@ -58,6 +68,12 @@ var last_motion := Vector2.ZERO
 var state := State.PARKED
 # Scooter couche apres une chute : la vue montre son profil
 var fallen := false
+# Vie restante ; a zero le vehicule est hors service
+var health := HEALTH_MAX
+# Vitesse du dernier choc (px/s), consommee par take_damage
+var impact := 0.0
+# Bosses : x, y dans le repere du vehicule (px du monde, nez vers -y), z = rayon
+var dents: Array[Vector3] = []
 
 var _crash_time := 0.0
 # Zone opaque de chaque image, calculee une fois
@@ -161,6 +177,7 @@ func motion() -> Vector2:
 func rebound(normal: Vector2, closing: float) -> bool:
 	if closing < BOUNCE_SPEED:
 		return false
+	impact = closing
 	if motion().dot(normal) < 0.0:
 		bump()
 		speed = -speed
@@ -174,6 +191,48 @@ func take_crash() -> bool:
 		return false
 	_crash_time = CRASH_COOLDOWN
 	return true
+
+
+## Retire la vie du dernier choc et rend les points perdus (0 sans choc mesure)
+func take_damage() -> float:
+	var before := health
+	var fragility: float = GlobalGame.VEHICLES[kind].fragility
+	health = maxf(health - impact * DAMAGE_RATIO * fragility, 0.0)
+	impact = 0.0
+	if health < before:
+		_add_dent(before - health)
+	return before - health
+
+
+## Direction de l'obstacle vers nous au dernier choc : l'elan du rebond
+func crash_normal() -> Vector2:
+	var normal := knock.normalized()
+	if normal == Vector2.ZERO:
+		normal = -Vector2.from_angle(heading)
+	return normal
+
+
+## Point touche : sortie de la carrosserie dans la direction de l'obstacle
+func contact_point() -> Vector2:
+	var normal := crash_normal()
+	var local := (-normal).rotated(-(heading + PI / 2)).abs()
+	var reach := minf(half_size.x / maxf(local.x, 0.001), half_size.y / maxf(local.y, 0.001))
+	return position - normal * reach
+
+
+## Au-dela de DENT_MAX, la bosse la plus proche grossit
+func _add_dent(lost: float) -> void:
+	var limit := (half_size - Vector2.ONE * DENT_INSET).max(Vector2.ZERO)
+	var at := (contact_point() - position).rotated(-(heading + PI / 2)).clamp(-limit, limit)
+	var size := lerpf(DENT_RADIUS_MIN, DENT_RADIUS_MAX, minf(lost / DENT_FULL_LOSS, 1.0))
+	if dents.size() < DENT_MAX:
+		dents.append(Vector3(at.x, at.y, size))
+		return
+	var near := 0
+	for i in dents.size():
+		if at.distance_to(Vector2(dents[i].x, dents[i].y)) < at.distance_to(Vector2(dents[near].x, dents[near].y)):
+			near = i
+	dents[near].z = minf(maxf(dents[near].z, size) + 0.5, DENT_RADIUS_MAX)
 
 
 func _kick(normal: Vector2, closing: float) -> void:
@@ -243,11 +302,12 @@ func _advance(delta: float) -> void:
 	var hit := move_and_collide(direction * speed * delta)
 	if hit == null:
 		return
-	var impact := absf(direction.dot(hit.get_normal()) * speed)
-	if impact > CRASH_SPEED:
+	var closing := absf(direction.dot(hit.get_normal()) * speed)
+	if closing > CRASH_SPEED:
+		impact = closing
 		# Un vehicule lourd encaisse : il rebondit peu et repart vite
 		speed *= -0.4 * (1.0 - float(GlobalGame.VEHICLES[kind].crash_keep))
-		_kick(hit.get_normal(), impact)
+		_kick(hit.get_normal(), closing)
 		if take_crash():
 			crashed.emit()
 	else:

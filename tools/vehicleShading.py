@@ -22,16 +22,42 @@ FRAME = 150
 
 PAINT = {
     "car": (88, 24, 18),
-    "truck": (42, 60, 55),
-    "big_truck": (85, 35, 43),
+    "truck": (38, 140, 84),
+    "big_truck": (170, 40, 54),
     "scooter": (171, 63, 55),
 }
-BOX = (89, 89, 89)
+BOX = (150, 156, 166)
 GLASS = [(78, 112, 162), (53, 121, 217)]
 HUBS = [(76, 76, 76), (80, 83, 89)]
 CHASSIS = [(38, 38, 38), (64, 64, 64), (51, 51, 51)]
 SEAT = (26, 26, 26)
 SHADOW = (0, 0, 0, 97)
+
+# Phares : teintes que Recolor et traffic_cars ne repeignent pas
+LENS = (255, 246, 200)
+GLINT = (255, 255, 255)
+AMBER = (206, 168, 60)
+# Couleur du contour deja present dans chaque sprite
+RIM = {"car": (30, 9, 7), "truck": (14, 72, 44), "big_truck": (98, 18, 32)}
+# Coin haut gauche : de dessus le phare gauche, de profil celui de l'image 0
+HEAD_UP = {"car": (57, 3), "truck": (57, 8), "big_truck": (57, 8)}
+HEAD_SIDE = {"car": (121, 76), "truck": (129, 78), "big_truck": (135, 77)}
+# L : verre, W : reflet, A : ambre, R : cerclage, . : rien
+LAMP_UP = [
+    "LWWLLLLLR",
+    "LWLLLLLLR",
+    "LLLLLLLLR",
+    "AAAAAAAAR",
+    "RRRRRRRR.",
+]
+LAMP_SIDE = [
+    ".RRRR.",
+    "RLLWWL",
+    "RLLLWL",
+    "RLLLLL",
+    "RAAAAA",
+    ".RRRR.",
+]
 
 
 def shade(color, factor):
@@ -243,16 +269,42 @@ def apply(im, factors):
             px[p] = shade(px[p], f)
 
 
+def headlights(kind, view, src, im):
+    """Phares peints dans la sortie, apres le modele : ils ne sont pas assombris."""
+    colors = {"L": LENS, "W": GLINT, "A": AMBER, "R": RIM[kind]}
+    px = im.load()
+    if view == "up":
+        lamp, (x0, y0) = LAMP_UP, HEAD_UP[kind]
+    else:
+        lamp, (x0, y0) = LAMP_SIDE, HEAD_SIDE[kind]
+        # La carrosserie vibre : meme ecart que le haut de la peinture
+        first = src[0]
+        src = src[1]
+        y0 += (min(p[1] for p in pixels(src, [PAINT[kind]]))
+               - min(p[1] for p in pixels(first, [PAINT[kind]])))
+    for j, row in enumerate(lamp):
+        for i, key in enumerate(row):
+            if key == ".":
+                continue
+            # De dessus : le phare droit en miroir de l'axe x = 78,5
+            for x in (x0 + i, 157 - x0 - i) if view == "up" else (x0 + i,):
+                if px[x, y0 + j][3] == 255:
+                    px[x, y0 + j] = colors[key] + (255,)
+
+
 def main():
     for kind in PAINT:
         for view in ("up", "right"):
             name = "%s_idle_%s.png" % (kind, view)
             sheet = Image.open(os.path.join(SOURCES, name)).convert("RGBA")
+            first = sheet.crop((0, 0, FRAME, sheet.height))
             for x in range(0, sheet.width, FRAME):
                 frame = sheet.crop((x, 0, x + FRAME, sheet.height))
                 factors = top(kind, frame) if view == "up" else side(kind, frame)
                 out = frame.copy()
                 apply(out, factors)
+                if kind in HEAD_UP:
+                    headlights(kind, view, frame if view == "up" else (first, frame), out)
                 if view == "right":
                     hub_lights(out)
                     ground_shadow(kind, out)

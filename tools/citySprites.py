@@ -4,7 +4,9 @@
 - city_buildings.png   : atlas des immeubles et des arbres ;
 - CityDecor.tscn       : scene editable (un Sprite2D + collision par immeuble) ;
 - traffic-<n>.png      : la voiture vue de dessus repeinte pour la circulation.
-- police.png           : voiture de police (seule avec l'argument "police").
+- police.png, police-icon.png : voiture de police, derivee de la voiture, et
+  l'icone de sa carte (seules avec l'argument "police", a relancer apres
+  vehicleShading.py).
 L'argument "traffic" n'ecrit que les traffic-<n>.png.
 Les sprites des vehicules (Vehicle/<dir>/<dir>_idle_up.png) sont dessines a la
 main (tools/vehicles/, modeles par vehicleShading.py) : ce script ne les
@@ -551,35 +553,54 @@ def traffic_cars():
 
 
 def police_car():
-    """Voiture de police vue de dessus (nez en haut), 2 images de gyrophare."""
-    sheet = Image.new("RGBA", (32, 24), (0, 0, 0, 0))
-    dark, white, black = (20, 20, 28, 255), (232, 234, 242, 255), (44, 48, 66, 255)
-    glass, red, blue = (96, 150, 196, 255), (240, 60, 60, 255), (70, 120, 255, 255)
+    """Voiture de police vue de dessus (nez en haut), 2 images de gyrophare :
+    la voiture du joueur en livree noire et blanche."""
+    car = Image.open(os.path.join(VEH, "car", "car_idle_up.png")).convert("RGBA")
+    # Pixels pleins seulement : la taille exacte de CityVehicle.body_of("car")
+    car = car.crop(car.getchannel("A").point(lambda a: 255 if a > 127 else 0).getbbox())
+    black, white, outline = (44, 48, 66), (232, 234, 242), (20, 20, 28)
+    px = car.load()
+    for y in range(car.height):
+        # Toit et portieres blancs ; capot, ailes et coffre noirs
+        roof = 34 <= y < 60
+        for x in range(car.width):
+            r, g, b, a = px[x, y]
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            # Meme critere de rouge que traffic_cars
+            if not ((h < 0.06 or h > 0.94) and s > 0.4 and v > 0.08):
+                continue
+            if v < 0.16:
+                c = outline
+            elif roof:
+                # Paliers du modele resserres pour ne pas saturer le blanc
+                c = rgb(white, min(1.0, (v / 0.47) ** 0.5))
+            else:
+                c = rgb(black, v / 0.35)
+            px[x, y] = tuple(c[:3]) + (a,)
+    dark, red, blue = outline + (255,), (240, 60, 60), (70, 120, 255)
+    sheet = Image.new("RGBA", (car.width * 2, car.height), (0, 0, 0, 0))
     for frame in range(2):
-        d = ImageDraw.Draw(sheet)
-        x = frame * 16
-        for wy in (4, 16):
-            rect(d, x + 1, wy, 14, 5, dark)
-        rect(d, x + 3, 0, 10, 24, dark)
-        rect(d, x + 2, 1, 12, 22, dark)
-        rect(d, x + 3, 1, 10, 22, black)
-        rect(d, x + 3, 8, 10, 9, white)
-        # Modele : flancs sombres, toit clair au centre
-        for fx in (x + 3, x + 12):
-            rect(d, fx, 2, 1, 20, rgb(black, 0.65))
-            rect(d, fx, 8, 1, 9, rgb(white, 0.68))
-        rect(d, x + 6, 2, 4, 4, rgb(black, 1.35))
-        rect(d, x + 6, 10, 4, 2, (255, 255, 255, 255))
-        rect(d, x + 4, 7, 8, 3, glass)
-        rect(d, x + 4, 17, 8, 2, glass)
-        # Reflet des vitres
-        rect(d, x + 6, 7, 2, 1, rgb(glass, 1.35))
-        rect(d, x + 5, 8, 2, 1, rgb(glass, 1.35))
-        rect(d, x + 4, 1, 2, 1, (255, 232, 150, 255))
-        rect(d, x + 10, 1, 2, 1, (255, 232, 150, 255))
-        rect(d, x + 3, 12, 5, 3, red if frame == 0 else rgb(red, 0.4))
-        rect(d, x + 8, 12, 5, 3, blue if frame == 1 else rgb(blue, 0.4))
+        im = car.copy()
+        d = ImageDraw.Draw(im)
+        # Gyrophare en travers du toit, centre sur l'axe
+        rect(d, 12, 43, 30, 9, dark)
+        for i, (x, color) in enumerate(((13, red), (30, blue))):
+            on = i == frame
+            rect(d, x, 44, 11, 7, rgb(color, 1.0 if on else 0.4))
+            rect(d, x, 49, 11, 2, rgb(color, 0.75 if on else 0.3))
+            if on:
+                rect(d, x + 2, 45, 4, 2, tuple(k + (255 - k) * 2 // 3 for k in color))
+        rect(d, 24, 44, 6, 7, (200, 204, 214, 255))
+        rect(d, 25, 45, 4, 2, (255, 255, 255, 255))
+        sheet.paste(im, (frame * car.width, 0))
     return sheet
+
+
+def police_icon(sheet):
+    """Icone de la carte "bribe" : la premiere image reduite au tiers."""
+    im = sheet.crop((0, 0, sheet.width // 2, sheet.height)).resize((18, 27), Image.NEAREST)
+    im.putalpha(im.getchannel("A").point(lambda a: 255 if a > 127 else 0))
+    return im
 
 
 def main():
@@ -594,7 +615,9 @@ def main():
     # Police et circulation sont communes a toutes les villes
     if not VARIANT:
         # "police" : ne genere que cette image, sans toucher au decor
-        police_car().save(os.path.join(CITY, "police.png"))
+        police = police_car()
+        police.save(os.path.join(CITY, "police.png"))
+        police_icon(police).save(os.path.join(CITY, "police-icon.png"))
         if sys.argv[1:] == ["police"]:
             return
         for i, im in enumerate(cars):

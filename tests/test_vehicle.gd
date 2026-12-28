@@ -184,3 +184,69 @@ func test_the_counter_stays_clear_of_the_body_and_the_gauge() -> void:
 			var gauge := Rect2(vehicle._hurry_bar.position, vehicle._hurry_bar.size)
 			assert_false(counter.intersects(_body_drawn(vehicle)), "%s x%s caisse" % [kind, value])
 			assert_false(counter.intersects(gauge), "%s x%s jauge" % [kind, value])
+
+
+# Les camions doivent etre aussi vifs que le scooter (hors bleu des vitres)
+func test_trucks_are_as_vivid_as_the_scooter() -> void:
+	for kind: String in ["truck_med", "truck_big"]:
+		var image := CityVehicle.texture_of(kind).get_image()
+		var vivid := 0
+		for y in image.get_height():
+			for x in image.get_width():
+				var pixel := image.get_pixel(x, y)
+				if pixel.a > 0.5 and pixel.s > 0.55 and pixel.v > 0.5 and (pixel.h < 0.52 or pixel.h > 0.72):
+					vivid += 1
+		assert_true(vivid > 500, "%s : %d pixels vifs" % [kind, vivid])
+
+
+const LENS := Color8(255, 246, 200)
+
+
+# Rectangle des pixels pleins d'une image
+func _solid_rect(image: Image) -> Rect2i:
+	var rect := Rect2i()
+	for y in image.get_height():
+		for x in image.get_width():
+			if image.get_pixel(x, y).a > 0.5:
+				var pixel := Rect2i(x, y, 1, 1)
+				rect = pixel if rect.size == Vector2i.ZERO else rect.merge(pixel)
+	return rect
+
+
+func _lens_pixels(image: Image) -> Array[Vector2i]:
+	var found: Array[Vector2i] = []
+	for y in image.get_height():
+		for x in image.get_width():
+			if image.get_pixel(x, y).to_rgba32() == LENS.to_rgba32():
+				found.append(Vector2i(x, y))
+	return found
+
+
+func test_headlights_on_both_front_corners() -> void:
+	for kind: String in ["car", "ecar", "truck_med", "truck_big"]:
+		var image := CityVehicle.texture_of(kind).get_image()
+		var body := _solid_rect(image)
+		var middle := body.position.x + body.size.x / 2.0
+		var left := 0
+		var right := 0
+		for p in _lens_pixels(image):
+			assert_true(p.y < body.position.y + body.size.y / 4.0, "%s : phare hors de l'avant" % kind)
+			if p.x + 0.5 < middle:
+				left += 1
+			else:
+				right += 1
+		assert_true(left >= 15 and right >= 15, "%s : %d / %d" % [kind, left, right])
+
+
+func test_headlight_in_every_profile_frame() -> void:
+	for kind: String in ["car", "ecar", "truck_med", "truck_big"]:
+		var dir: String = GlobalGame.VEHICLES[kind].sprite_dir
+		var texture: Texture2D = load("res://src/Actors/Props/Vehicle/%s/%s_idle_right.png" % [dir, dir])
+		var sheet := texture.get_image()
+		for i in 3:
+			var image := sheet.get_region(Rect2i(150 * i, 0, 150, sheet.get_height()))
+			var body := _solid_rect(image)
+			var found := _lens_pixels(image)
+			assert_true(found.size() >= 10, "%s image %d : %d" % [kind, i, found.size()])
+			for p in found:
+				assert_true(p.x >= body.position.x + body.size.x * 2 / 3.0, "%s image %d" % [kind, i])

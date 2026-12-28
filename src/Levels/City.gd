@@ -12,6 +12,10 @@ extends Node2D
 ## Pour les effets de la vue 3D
 signal vehicle_activated
 signal crashed
+## Le vehicule conduit a perdu de la vie
+## Le vehicule conduit est hors service
+signal wrecked
+signal damaged
 
 # Grille des rues (memes mesures que tools/citySprites.py)
 const GRID := CityLayout.GRID
@@ -77,6 +81,13 @@ const FALL_DOWN_TIME := 0.9
 const FALL_RISE_TIME := 0.4
 # Sortie en douceur de Gordon hors du scooter couche, px par tick
 const FALL_PUSH_STEP := 2.0
+# Attente sur un vehicule detruit avant de passer au suivant
+const WRECK_DELAY := 1.5
+## Jauge de vie : orange a partir de HEALTH_WORN, rouge a partir de HEALTH_LOW
+const HEALTH_WORN := 60.0
+const HEALTH_LOW := 30.0
+const HEALTH_GREEN := Color8(51, 194, 71)
+const HEALTH_ORANGE := Color8(232, 120, 24)
 enum ThrowResult { PERFECT, DELIVERED, MISSED }
 # Chrono : secondes de base, puis secondes accordees par colis charge
 const TIME_BASE := 25.0
@@ -152,6 +163,7 @@ const WALK_BUTTONS := {
 @onready var _banner_label: Label = %Banner
 @onready var _lights_hud: RedLightLives = %RedLights
 @onready var _gps_hud: GpsHud = %Gps
+@onready var _health_bar: PixelBar = %HealthBar
 
 var _vehicles: Array[CityVehicle] = []
 # Clients : {ca, address, vehicle, ci, pos, done, box, marker}
@@ -168,6 +180,9 @@ var _on_foot := false
 var _fall_pending := false
 var _fall_time := 0.0
 var _fall_direction := Vector2.ZERO
+# Vie a zero, traitee apres les collisions et le feu rouge ; puis attente
+var _wreck_pending := false
+var _wreck_time := 0.0
 var _left_depot := false
 # Vehicule vide : retour au parking avant de prendre le suivant
 var _returning := false
@@ -535,6 +550,7 @@ func _red_light_fault(vehicle: CityVehicle, came_from: Vector2) -> void:
 func _bust(vehicle: CityVehicle, came_from: Vector2) -> void:
 	_busted = true
 	_fall_pending = false
+	_cancel_wreck()
 	GlobalAudio.engine_stop()
 	_close_map()
 	_get_in()
@@ -676,6 +692,7 @@ func _activate(rank: int) -> void:
 	_order_index = rank
 	_current = _order[rank]
 	_fall_pending = false
+	_cancel_wreck()
 	_get_in()
 	var vehicle := _vehicles[_current]
 	vehicle.state = CityVehicle.State.DRIVEN
@@ -693,6 +710,9 @@ func _activate(rank: int) -> void:
 	# Nouveau vehicule : feux remis a neuf ; deja dans un carrefour = pas de faute
 	_red_faults = 0
 	_lights_hud.burnt = 0
+	_health_bar.reset(vehicle.health)
+	_health_bar.fill_color = health_color(vehicle.health)
+	_health_bar.modulate.a = 1.0
 	_crossing = intersection_at(vehicle.position)
 	for c in _customers:
 		c.marker.visible = c.vehicle == _current
@@ -716,7 +736,7 @@ func _activate(rank: int) -> void:
 ## au depot ni pendant le vol d'un colis
 func open_map() -> void:
 	if !map_enabled or _choosing or !_started or _ended or _busted or _returning \
-			or !_flight.is_empty() or _gordon.pose != CityGordon.Pose.WALK:
+			or _wreck_time > 0.0 or !_flight.is_empty() or _gordon.pose != CityGordon.Pose.WALK:
 		return
 	var from := _player_pos()
 	var parcels: Array[Dictionary] = []
@@ -795,6 +815,8 @@ func _next_vehicle() -> void:
 	_close_map()
 	_get_in()
 	var vehicle := _vehicles[_current]
+	# Un scooter detruit reste couche pendant son fondu
+	vehicle.fallen = vehicle.health <= 0.0 and vehicle.kind == "scooter"
 	vehicle.leave()
 	for c in _customers:
 		if c.vehicle == _current and !c.done:
@@ -873,7 +895,7 @@ func _update_left_depot() -> void:
 ## Touche action, a pied seulement : livrer, prendre ou remettre un colis
 func interact() -> void:
 	# Ejecte : rien avant d'etre releve
-	if !_started or !_on_foot or _gordon.pose != CityGordon.Pose.WALK:
+	if !_started or _wreck_time > 0.0 or !_on_foot or _gordon.pose != CityGordon.Pose.WALK:
 		return
 	var vehicle := _vehicles[_current]
 	# Scooter couche : aucun colis a y prendre
@@ -905,7 +927,7 @@ func interact() -> void:
 
 ## Touche vehicle : descendre, remonter ou relever le scooter
 func use_vehicle() -> void:
-	if !_started:
+	if !_started or _wreck_time > 0.0:
 		return
 	var vehicle := _vehicles[_current]
 	if !_on_foot:
@@ -1028,6 +1050,45 @@ static func _slid(time: float) -> float:
 	return FALL_SLIDE * (1.0 - left * left)
 
 
+# --- vehicule detruit -------------------------------------------------------------
+
+## Vie a zero : le vehicule reste sur place, ses colis non livres sont perdus
+func _wreck(vehicle: CityVehicle) -> void:
+	_wreck_pending = false
+	_fall_pending = false
+	_wreck_time = WRECK_DELAY
+	vehicle.speed = 0.0
+	vehicle.knock = Vector2.ZERO
+	vehicle.slip = 0.0
+	# Scooter couche, Gordon reste a bord pour la logique
+	vehicle.fallen = vehicle.kind == "scooter"
+	GlobalAudio.engine_stop()
+	_close_map()
+	_reset_skip()
+	_flight = {}
+	GlobalAudio.play_sfx("break")
+	_banner("CITY_WRECKED")
+	wrecked.emit()
+
+
+## Aucune commande n'agit ; les touches tenues sont retenues pour ne rien
+## declencher ensuite
+func _update_wreck(delta: float) -> void:
+	_action_was_down = Input.is_action_pressed("action")
+	_vehicle_was_down = Input.is_action_pressed("vehicle")
+	_throw_was_down = Input.is_action_pressed("throw")
+	_gps_was_down = Input.is_action_pressed("gps")
+	_update_camera(delta)
+	_wreck_time -= delta
+	if _wreck_time <= 0.0:
+		_next_vehicle()
+
+
+func _cancel_wreck() -> void:
+	_wreck_pending = false
+	_wreck_time = 0.0
+
+
 # --- lancer depuis le volant ------------------------------------------------------
 
 ## Seuls les colis normaux et dores se lancent
@@ -1071,7 +1132,7 @@ func _throw_target() -> Dictionary:
 
 ## Lance le colis du client vise ; roll (dans le disque unite) impose l'ecart
 func throw_parcel(roll := Vector2.INF) -> void:
-	if !_started or _on_foot or !_flight.is_empty():
+	if !_started or _wreck_time > 0.0 or _on_foot or !_flight.is_empty():
 		return
 	var c := _throw_target()
 	if c.is_empty():
@@ -1228,6 +1289,7 @@ func _stop_round() -> void:
 		_tip.visible = false
 	GlobalAudio.engine_stop()
 	_fall_pending = false
+	_cancel_wreck()
 	_get_in()
 	_ended = true
 	_started = false
@@ -1461,6 +1523,7 @@ func _process(delta: float) -> void:
 		_stage_time -= delta
 		_update_timer_hud()
 		_tick_alert()
+		_update_health_hud()
 		if _stage_time <= 0.0:
 			_time_up()
 	elif _time_up_left > 0.0:
@@ -1478,6 +1541,9 @@ func _physics_process(delta: float) -> void:
 	for car in _traffic:
 		car.advance(delta)
 	if !_started:
+		return
+	if _wreck_time > 0.0:
+		_update_wreck(delta)
 		return
 	var vehicle := _vehicles[_current]
 	var down := Input.is_action_pressed("action")
@@ -1505,6 +1571,10 @@ func _physics_process(delta: float) -> void:
 		_update_left_depot()
 		var top: float = GlobalGame.VEHICLES[vehicle.kind].top_speed
 		GlobalAudio.engine(absf(vehicle.speed) / top, GlobalGame.VEHICLES[vehicle.kind].electric)
+		# La casse l'emporte sur la chute
+		if _wreck_pending:
+			_wreck(vehicle)
+			return
 		if _fall_pending:
 			_fall_off()
 	var throwing := Input.is_action_pressed("throw")
@@ -1542,6 +1612,8 @@ func _physics_process(delta: float) -> void:
 ## La touche de lancer : lance le colis s'il y a un client, sinon au volant
 ## klaxonne
 func _on_throw_key() -> void:
+	if _wreck_time > 0.0:
+		return
 	var flying := !_flight.is_empty()
 	throw_parcel()
 	if _on_foot or flying or !_flight.is_empty():
@@ -1589,7 +1661,7 @@ func gps_target() -> Dictionary:
 
 
 func _refresh_gps() -> void:
-	_gps_hud.visible = _started and !_choosing
+	_gps_hud.visible = _started and !_choosing and _wreck_time <= 0.0
 	if !_gps_hud.visible:
 		return
 	var target := gps_target()
@@ -1744,6 +1816,15 @@ func blocks_car(car: TrafficCar) -> bool:
 
 
 func _on_crash(strength: float) -> void:
+	if _current >= 0 and !_on_foot:
+		var vehicle := _vehicles[_current]
+		if vehicle.take_damage() > 0.0:
+			_health_bar.fill_color = health_color(vehicle.health)
+			_health_bar.set_value_animated(vehicle.health)
+			damaged.emit()
+			# Rien n'est detruit ici : on est au milieu des collisions
+			if vehicle.health <= 0.0:
+				_wreck_pending = true
 	crashed.emit()
 	if _current >= 0 and !_on_foot and _vehicles[_current].kind == "scooter":
 		_fall_pending = true
@@ -1827,6 +1908,19 @@ func _update_timer_hud() -> void:
 	_time_label.add_theme_color_override("font_color", Ui.COLOR_RED if danger else Ui.COLOR_TEXT)
 	# Clignote sous 10 s, comme les cartons
 	_time_label.modulate.a = 0.35 if danger and fmod(_stage_time, 0.5) < 0.2 else 1.0
+
+
+## Couleur de la jauge de vie : verte, orange, puis rouge
+static func health_color(health: float) -> Color:
+	if health <= HEALTH_LOW:
+		return Ui.COLOR_RED
+	return HEALTH_ORANGE if health <= HEALTH_WORN else HEALTH_GREEN
+
+
+## La jauge clignote doucement quand le vehicule est au plus mal
+func _update_health_hud() -> void:
+	var low := _current >= 0 and _vehicles[_current].health <= HEALTH_LOW
+	_health_bar.modulate.a = 0.45 if low and fmod(_stage_time, 0.8) < 0.3 else 1.0
 
 
 ## Un tic par seconde sous ALERT_SECONDS
