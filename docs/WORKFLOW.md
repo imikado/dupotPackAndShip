@@ -57,7 +57,8 @@ Deux parties ne se déroulent pas à l'identique malgré la graine : `capture.gd
 
 ```bash
 ./export_html5.sh && ./generate_itchio.sh   # web + visuels itch.io
-./export_snap.sh [--install]                # snap (snapcraft)
+./export_snap.sh [--install]                # snap (snapcraft, ou son image podman s'il est absent)
+./upload_snap.sh [canal]                     # publie le dernier snap (stable par défaut ; --login : refaire la connexion)
 ./export_flathub.sh                         # bundle Flathub (captures commitées et poussées)
 ./update_version.sh [X.Y.Z "changement"…]  # nouvelle version
 ```

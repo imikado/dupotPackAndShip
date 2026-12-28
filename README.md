@@ -158,6 +158,7 @@ Helper scripts (set `GODOT` if Godot isn't in your `PATH`):
 |---|---|
 | `./export_html5.sh` | Exports the web build to `export/html5` and zips it for itch.io |
 | `./export_snap.sh` | Exports the Linux build and packs it as a snap |
+| `./upload_snap.sh [channel]` | Uploads the latest snap to the Snap Store (`stable` by default) |
 | `./export_flathub.sh` | Exports the `.pck` and builds `export/Linux/bundle.tar.gz` for the Flathub manifest (screenshots must be committed and pushed) |
 | `./update_version.sh [X.Y.Z "change"…]` | Adds a release to the Flathub appdata and copies its version to `project.godot` and `snapcraft.yaml` |
 | `./generate_itchio.sh` | Builds the itch.io cover, banner, embed background and `export/itchio/ITCHIO.md` from the screenshots (needs `python3-pil`) |

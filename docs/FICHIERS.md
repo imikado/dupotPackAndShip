@@ -17,7 +17,7 @@
 | `run_tests.sh`, `tests/` | tests : `TestRunner.tscn` (lanceur), `TestCase.gd` (assertions), `test_*.gd` |
 | `flake.nix` | environnement NixOS : godot, python3 + Pillow, ffmpeg, zip |
 | `export_presets.cfg` | presets « Web » et « Linux » (pck séparé, pour le snap) |
-| `export_html5.sh`, `export_snap.sh`, `export_flathub.sh` | builds web (+ zip itch.io), snap et bundle Flathub |
+| `export_html5.sh`, `export_snap.sh`, `export_flathub.sh`, `upload_snap.sh` | builds web (+ zip itch.io), snap et bundle Flathub ; envoi au Snap Store |
 | `update_version.sh` | version : `<release>` de l'appdata → `project.godot` et `snapcraft.yaml` |
 | `generate_media.sh`, `generate_itchio.sh` | captures, GIF, visuels itch.io |
 | `export/` | `.gdignore` ; screenshots, promo, icons, itchio, Linux/snap (`snapcraft.yaml`, `build-snap.sh`, `update-version.sh`), Linux/flatpak (appdata = suivi des releases, desktop) ; html5 et binaires ignorés par git |

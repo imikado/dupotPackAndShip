@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Exporte Pack & Ship pour le Snap Store : génère l'exécutable et le .pck
 # (preset « Linux ») dans export/Linux/snap/, puis construit le .snap avec
-# export/Linux/snap/build-snap.sh.
+# export/Linux/snap/build-snap.sh (snapcraft s'il est installé, sinon son image
+# officielle dans podman : snapcraft n'existe plus dans nixpkgs).
+# NixOS : se relance tout seul dans nix develop (flake.nix) si un outil manque.
 #
 # Usage :
 #   ./export_snap.sh            # export + pack
@@ -9,6 +11,23 @@
 set -e
 
 cd "$(dirname "$0")"
+
+# Sans snapcraft, build-snap.sh a besoin de podman
+TOOLS=(godot unsquashfs)
+command -v snapcraft >/dev/null || TOOLS+=(podman)
+ORIG_ARGS=("$@"); . tools/nix-shell-reenter.sh "${TOOLS[@]}"
+
+# Vérifié avant l'export, qui est long
+for c in "${TOOLS[@]:1}"; do
+	if ! command -v "$c" >/dev/null; then
+		echo "$c introuvable : l'installer, ou sous NixOS quitter ce shell et relancer (il date d'avant la mise à jour de flake.nix)" >&2
+		exit 1
+	fi
+done
+if [ "${1:-}" = "--install" ] && ! command -v snap >/dev/null; then
+	echo "--install demande snapd (commande snap), absent de cette machine : relancer sans --install" >&2
+	exit 1
+fi
 
 GODOT="${GODOT:-$(command -v godot || echo "$HOME/apps/Godot_v4.7.2-stable_linux.x86_64")}"
 PRESET="Linux"
@@ -58,10 +77,5 @@ chmod 755 "$BINARY"
 
 echo "Binaire : $BINARY ($(du -h "$BINARY" | cut -f1))"
 echo "Pck     : $PCK ($(du -h "$PCK" | cut -f1))"
-
-if ! command -v snapcraft >/dev/null; then
-	echo "snapcraft introuvable : export fait, .snap non construit (Ubuntu : sudo snap install snapcraft --classic ; absent de nixpkgs)" >&2
-	exit 1
-fi
 
 "$SNAP_DIR/build-snap.sh" "$@"

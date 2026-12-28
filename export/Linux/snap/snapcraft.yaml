@@ -1,20 +1,36 @@
 title: Pack & Ship
 name: dupot-pack-and-ship
 base: core24
-version: "0.2.0"
-summary: Fill every warehouse order before its timer runs out
+version: "0.3.0"
+summary: Pack the orders, load the vehicles, deliver across the city
 description: |
-  Gordon the wolf works the night shift at the warehouse. Orders keep rolling in on the conveyor belt,
-  each box asks for its products, and the clock is ticking. Grab the products off the shelves and fill
-  every order before its timer runs out. Miss one and you lose a heart. Lose three and the shift is over!
+  Gordon the wolf works the night shift. Each shift has 3 stages: pack the orders in the warehouse,
+  load the vehicles at the dock, then drive through the city and deliver. Your score is the revenue of
+  the parcels that reach their customers. Lose all three hearts and the game is over!
 
-  - Run, dash and throw: carry one product at a time, or hold the button to throw it straight into a box
-  - 6 levels that speed up as you ship: more products per order, less time, a 4th product with its own cabinet
-  - Combos and express bonuses, special boxes (gold, fragile, giant)
-  - Canon Rex fires the order boxes onto the conveyor, the T-Rex brings new crates and power-ups
-  - Warehouse trouble: a sleepy sheep naps in the aisles and pees on the floor, broken shelves, rush hour
-  - Keyboard (AZERTY / QWERTY) or gamepad, every key can be changed and tested before playing
-  - High scores and 3 difficulty levels, in English and French
+  Stage 1: the warehouse
+  - Take the products off the shelves and fill each box before its timer runs out
+  - Run, dash, or hold the button to throw a product straight into a box
+  - Combos, express bonuses and special boxes (gold, fragile, giant)
+  - Canon Rex fires the boxes onto the conveyor, the T-Rex restocks the shelves
+  - Watch out for the sleepy sheep, broken shelves and rush hour
+
+  Stage 2: the loading dock
+  - Choose your fleet: big truck, small truck, car or electric scooter, each with its price
+  - Drive the forklift, carry the parcels by hand or throw them into the vehicles
+  - Group the parcels by district for a bonus, and remember what you loaded where
+
+  Stage 3: the city
+  - Deliver 90% of the parcels before the timer runs out, on foot or with a throw from the wheel
+  - Pick your next customer on the city map and follow the arrow
+  - Mind the traffic, the red lights and the bodywork: a wrecked vehicle loses its parcels
+  - Three 3D towns seen from above, by day and by night
+
+  And also
+  - Levels that speed up after each shift, 3 difficulty levels and high scores
+  - Upgrade cards, shop, contracts and achievements
+  - Keyboard (AZERTY / QWERTY), gamepad or touch screen, with keys you can change and test
+  - In English and French
 
   A remake of Logistique en Folie.
   This Game was made with Godot 4.7.2

@@ -15,6 +15,8 @@
             (python3.withPackages (p: [ p.pillow ])) # warehouseSprites.py, generate_icons.py, generate_itchio.sh
             ffmpeg                                 # generate_media.sh (GIF)
             zip                                    # export_html5.sh
+            podman                                 # export_snap.sh (image officielle de snapcraft)
+            squashfsTools                          # export_snap.sh (contrôle du .snap)
           ];
           # godot du shell, prioritaire sur celui du système ou de ~/apps
           shellHook = ''
